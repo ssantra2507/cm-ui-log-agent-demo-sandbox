@@ -1936,44 +1936,46 @@ describe('CMValidators', () => {
       expect(result).toBeNull();
     });
 
-    it('should clear errors when no duplicates and existing errors present', () => {
-      const validator = cmv.userFieldsNoDuplicateValidator('Type');
-      const formControl = new UntypedFormControl('');
-      formControl.setErrors({ required: true });
+    // Production shape: the validator sits on the field's own control (field.formControl === control), so
+    // Angular assigns its result to control.errors. The validator itself must not call setErrors.
+    const attachToOwnControl = (rows: unknown[]) => {
       const parentForm = new UntypedFormGroup({
-        field1: new UntypedFormControl('x'),
-        field1Data: new UntypedFormControl([
-          { Type: { OID: 1 } },
-          { Type: { OID: 2 } },
-        ]),
+        field1Data: new UntypedFormControl(rows),
       });
-      const ctrl = parentForm.get('field1');
-      const field = {
-        templateOptions: { fieldID: 'field1Data' },
-        formControl,
-      } as any;
-      validator(ctrl, field);
-      expect(formControl.errors).toEqual({ required: true });
+      const ctrl = parentForm.get('field1Data');
+      const field = { templateOptions: { fieldID: 'field1Data' }, formControl: ctrl } as any;
+      const validator = cmv.userFieldsNoDuplicateValidator('Type');
+      ctrl.addValidators((c) => validator(c, field));
+      return { parentForm, ctrl };
+    };
+
+    it('should mark the control invalid with duplicates through normal validation', () => {
+      const { ctrl } = attachToOwnControl([{ Type: { OID: 1 } }, { Type: { OID: 1 } }]);
+      ctrl.updateValueAndValidity();
+      expect(ctrl.errors).toEqual({ duplicates: true });
     });
 
-    it('should set errors to null when no duplicates and no other errors', () => {
+    it('should clear a stale duplicates error once the duplicate is gone', () => {
+      const { ctrl } = attachToOwnControl([{ Type: { OID: 1 } }, { Type: { OID: 1 } }]);
+      ctrl.updateValueAndValidity();
+      ctrl.setValue([{ Type: { OID: 1 } }, { Type: { OID: 2 } }]);
+      expect(ctrl.errors).toBeNull();
+    });
+
+    it('should not call setErrors from inside validation', () => {
       const validator = cmv.userFieldsNoDuplicateValidator('Type');
-      const formControl = new UntypedFormControl('');
-      formControl.setErrors({ duplicates: true });
       const parentForm = new UntypedFormGroup({
-        field1: new UntypedFormControl('x'),
-        field1Data: new UntypedFormControl([
-          { Type: { OID: 1 } },
-          { Type: { OID: 2 } },
-        ]),
+        field1Data: new UntypedFormControl([{ Type: { OID: 1 } }, { Type: { OID: 1 } }]),
       });
-      const ctrl = parentForm.get('field1');
-      const field = {
-        templateOptions: { fieldID: 'field1Data' },
-        formControl,
-      } as any;
-      validator(ctrl, field);
-      expect(formControl.errors).toBeNull();
+      const ctrl = parentForm.get('field1Data');
+      spyOn(ctrl, 'setErrors').and.callThrough();
+      validator(ctrl, { templateOptions: { fieldID: 'field1Data' }, formControl: ctrl } as any);
+      expect(ctrl.setErrors).not.toHaveBeenCalled();
+    });
+
+    it('should treat numeric and string OIDs the same', () => {
+      expect(cmv.hasDuplicateMultiSelectValue([{ Type: { OID: 1 } }, { Type: { OID: '1' } }], 'Type')).toBeTrue();
+      expect(cmv.hasDuplicateMultiSelectValue([{ Type: {} }, { Type: {} }], 'Type')).toBeFalse();
     });
 
     it('should return null when fieldValue is empty', () => {
@@ -1988,6 +1990,36 @@ describe('CMValidators', () => {
         formControl: new UntypedFormControl(''),
       } as any;
       expect(validator(ctrl, field)).toBeNull();
+    });
+  });
+
+  describe('checkDuplicateMultiSelectValue (explicit call)', () => {
+    const setup = (rows: unknown[]) => {
+      const parentForm = new UntypedFormGroup({ field1Data: new UntypedFormControl(rows) });
+      const formControl = new UntypedFormControl('');
+      const field = { templateOptions: { fieldID: 'field1Data' }, formControl } as any;
+      return { ctrl: parentForm.get('field1Data'), field, formControl };
+    };
+
+    it('should add duplicates while keeping other errors', () => {
+      const { ctrl, field, formControl } = setup([{ Type: { OID: 1 } }, { Type: { OID: 1 } }]);
+      formControl.setErrors({ required: true });
+      expect(cmv.checkDuplicateMultiSelectValue(ctrl, field, 'Type')).toEqual({ duplicates: true });
+      expect(formControl.errors).toEqual({ required: true, duplicates: true });
+    });
+
+    it('should drop only the duplicates error when resolved', () => {
+      const { ctrl, field, formControl } = setup([{ Type: { OID: 1 } }, { Type: { OID: 2 } }]);
+      formControl.setErrors({ required: true, duplicates: true });
+      expect(cmv.checkDuplicateMultiSelectValue(ctrl, field, 'Type')).toBeNull();
+      expect(formControl.errors).toEqual({ required: true });
+    });
+
+    it('should set errors to null when nothing else remains', () => {
+      const { ctrl, field, formControl } = setup([{ Type: { OID: 1 } }, { Type: { OID: 2 } }]);
+      formControl.setErrors({ duplicates: true });
+      cmv.checkDuplicateMultiSelectValue(ctrl, field, 'Type');
+      expect(formControl.errors).toBeNull();
     });
   });
 

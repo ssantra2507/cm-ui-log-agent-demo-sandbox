@@ -203,6 +203,21 @@ describe('HorizontalWrapperComponent', () => {
       component.getLabel('<b>Test</b>');
       expect(mockSanitizer.bypassSecurityTrustHtml).toHaveBeenCalledWith('<b>Test</b>');
     });
+
+    it('should return the same instance for an unchanged label, so [innerHTML] is not rewritten each pass', () => {
+      mockSanitizer.bypassSecurityTrustHtml.and.callFake((value: string) => ({ value }) as never);
+      const first = component.getLabel('<b>Test</b>');
+      expect(component.getLabel('<b>Test</b>')).toBe(first);
+      expect(mockSanitizer.bypassSecurityTrustHtml).toHaveBeenCalledTimes(1);
+    });
+
+    it('should re-wrap when the label changes', () => {
+      mockSanitizer.bypassSecurityTrustHtml.and.callFake((value: string) => ({ value }) as never);
+      const first = component.getLabel('<b>Before</b>');
+      const second = component.getLabel('<b>After</b>');
+      expect(second).not.toBe(first);
+      expect(mockSanitizer.bypassSecurityTrustHtml).toHaveBeenCalledWith('<b>After</b>');
+    });
   });
 
   describe('isRadioControl', () => {

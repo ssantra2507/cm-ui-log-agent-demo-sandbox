@@ -5,7 +5,7 @@ import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 
 /** component declarator for the Formly Horizontal Wrapper component */
@@ -268,9 +268,26 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     }
     return this.tooltipPosition;
   }
+  /** `getLabel`'s last input, so an unchanged label hands back the same `SafeHtml` instance */
+  private lastLabel: string;
+  /** `getLabel`'s last output */
+  private lastLabelHtml: SafeHtml;
+
   //*if any tag in label contains style attribute it is not recognizing by innerHTML so by using the below method we can able to render the styles */
-  public getLabel(label: string) {
-    return this.sanitizer.bypassSecurityTrustHtml(label);
+  /**
+   * Memoized on the label string. This is an `[innerHTML]` template binding, and Angular compares bindings
+   * by reference: a fresh `bypassSecurityTrustHtml` wrapper on every call reads as a changed value, so every
+   * change-detection pass rewrote — and re-parsed — every field's label. On a 1000-field preview that held
+   * the main thread near 100% for as long as the preview stayed open.
+   * @param label - the field's label HTML
+   * @returns the label as trusted HTML; the same instance for as long as the label is unchanged
+   */
+  public getLabel(label: string): SafeHtml {
+    if (label !== this.lastLabel || !this.lastLabelHtml) {
+      this.lastLabel = label;
+      this.lastLabelHtml = this.sanitizer.bypassSecurityTrustHtml(label);
+    }
+    return this.lastLabelHtml;
   }
   /**
    * Check the fieldtype is Radio Group

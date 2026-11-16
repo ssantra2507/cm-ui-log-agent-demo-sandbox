@@ -1,3 +1,10 @@
+// Base .modal-content forces min-height: 490px and resize: both (cm-core/styles/modal.scss:69,73); this dialog is
+// one radio group tall and should not be resizable.
+::ng-deep .rde-export-file-dialog .modal-content {
+  min-height: unset;
+  resize: none;
+}
+
 // sympl-radio-group's default item markup leaves the radio circle and its label on separate baselines (same bug
 // fixed in order-by-modal / document-definition-editor's order-by). Force each option onto one flex row so the
 // circle sits centered with its label text.

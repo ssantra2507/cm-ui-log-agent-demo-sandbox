@@ -170,8 +170,20 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** Subscription to visibility changes - tracked separately to prevent accumulation */
   private visibilityChangeSubscription: Subscription;
 
+  /**
+   * Set in `ngOnDestroy`. Fields still have deferred work in flight when this component goes away — the
+   * 1s `onChange()` timers in the date / select / select-from-list fields, the deferred on-load rule pass in
+   * `initForm` — and each of those would re-claim the root `RulesService` context for this dead component
+   * (a released context reads as "differs", so they would call `establishContext()`), leaking it again
+   * straight after `ngOnDestroy` released it.
+   */
+  private destroyed = false;
+
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
+    if (this.destroyed) {
+      return;
+    }
     if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
       this.establishContext();
     }
@@ -402,6 +414,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    // Hand the root rules context back (to the previous live owner, or to nobody) so it does not keep
+    // this component and its whole form reachable after it is gone.
+    this.rulesService.releaseContext(this);
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
     this.visibilityChangeSubscription?.unsubscribe();
@@ -416,6 +432,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
+    // A destroyed component must never (re-)claim the root context - see `destroyed`.
+    if (this.destroyed) {
+      return;
+    }
     this.rulesService.setContext(this);
 
     // Unsubscribe previous visibility change subscription to prevent accumulation
@@ -765,6 +785,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
+        // Closed before this deferred pass ran: running it now would drive the rules engine against
+        // whichever surface holds the context instead of this (dead) form.
+        if (this.destroyed) {
+          return;
+        }
         if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
           this.establishContext();
         }

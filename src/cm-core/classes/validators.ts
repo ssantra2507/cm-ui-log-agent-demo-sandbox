@@ -757,32 +757,55 @@ export class CMValidators {
 
   /**User field no duplicate validator for multi dictionary */
   userFieldsNoDuplicateValidator(keyValue: string) {
-    // If multi select dictionary has duplicate entries it is invalid
+    // If multi select dictionary has duplicate entries it is invalid.
+    // Pure on purpose: Angular assigns this validator's result to the control's errors right after it runs, so
+    // calling `setErrors()` from inside it (as `checkDuplicateMultiSelectValue` does) changed nothing but
+    // re-propagated status through every ancestor group on every validation pass, which on a 1000-field
+    // form was the largest single cost of rendering it.
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      const result = this.checkDuplicateMultiSelectValue(control, field, keyValue);
-      return result;
+      const fieldID = field?.templateOptions?.fieldID;
+      // During validation the parent's `value` still holds the previous value (a group refreshes after its
+      // children), so read the control directly when it is the field's own control.
+      const fieldValue = control?.parent?.get(fieldID) === control ? control.value : control?.parent?.value[fieldID];
+      return this.hasDuplicateMultiSelectValue(fieldValue, keyValue) ? { duplicates: true } : null;
     };
   }
 
+  /**
+   * Whether a multi-select dictionary value holds the same OID more than once.
+   * @param fieldValue - the multi-select rows
+   * @param keyValue - the row property holding the dictionary item
+   * @returns true when a duplicate OID is found
+   */
+  hasDuplicateMultiSelectValue(fieldValue, keyValue: string): boolean {
+    if (!fieldValue || !(fieldValue.length > 0)) {
+      return false;
+    }
+    const seen = new Set<unknown>();
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < fieldValue.length; i++) {
+      const oid = fieldValue[i]?.[keyValue]?.OID;
+      if (oid !== undefined) {
+        if (seen.has(String(oid))) {
+          return true;
+        }
+        seen.add(String(oid));
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Explicit (outside-validation) duplicate check that also writes the result onto the field's control,
+   * keeping any other errors it has. Used by `formly-select`'s `onChange`.
+   */
   checkDuplicateMultiSelectValue(control, field, keyValue) {
     let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
     if (fieldValue && fieldValue.length > 0) {
-      let compare = ',';
-      let dFound = false;
       let existingError = { ...field.formControl.errors };
       //delete the duplicates error, to handle formcontrol.valid statement
       delete existingError?.duplicates;
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < fieldValue.length; i++) {
-        if (fieldValue[i][keyValue]?.OID !== undefined) {
-          if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
-            dFound = true;
-            break;
-          } else {
-            compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
-          }
-        }
-      }
+      const dFound = this.hasDuplicateMultiSelectValue(fieldValue, keyValue);
       if (dFound) {
         field.formControl.setErrors({ ...existingError, duplicates: true });
       } else {
