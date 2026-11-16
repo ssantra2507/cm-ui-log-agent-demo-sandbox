@@ -221,6 +221,76 @@ describe('EmergencyAccessModalComponent', () => {
     });
   });
 
+  describe('ngAfterViewInit native input debounce', () => {
+    let textarea: HTMLTextAreaElement;
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      textarea = document.createElement('textarea');
+      const wrapper = document.createElement('div');
+      wrapper.appendChild(textarea);
+      component.mode = 'activate';
+      component.ngOnInit();
+      (component as unknown as { reasonFieldRef: { nativeElement: HTMLElement } }).reasonFieldRef = {
+        nativeElement: wrapper,
+      };
+    });
+
+    afterEach(() => {
+      jasmine.clock().uninstall();
+    });
+
+    it('should not update the form control until 150ms after the last keystroke', () => {
+      component.ngAfterViewInit();
+      textarea.value = 'a';
+      textarea.dispatchEvent(new Event('input'));
+
+      jasmine.clock().tick(100);
+      expect(component.form.controls.Reason.value).toBe('');
+
+      jasmine.clock().tick(50);
+      expect(component.form.controls.Reason.value).toBe('a');
+    });
+
+    it('should collapse a burst of keystrokes within the debounce window into a single update', () => {
+      component.ngAfterViewInit();
+      textarea.value = 'a';
+      textarea.dispatchEvent(new Event('input'));
+      jasmine.clock().tick(50);
+      textarea.value = 'ab';
+      textarea.dispatchEvent(new Event('input'));
+      jasmine.clock().tick(50);
+      textarea.value = 'abc';
+      textarea.dispatchEvent(new Event('input'));
+
+      jasmine.clock().tick(100);
+      expect(component.form.controls.Reason.value).toBe('');
+
+      jasmine.clock().tick(50);
+      expect(component.form.controls.Reason.value).toBe('abc');
+    });
+
+    it('should stop updating the form control once destroyed, even if the debounce timer was pending', () => {
+      component.ngAfterViewInit();
+      textarea.value = 'a';
+      textarea.dispatchEvent(new Event('input'));
+      component.ngOnDestroy();
+
+      jasmine.clock().tick(150);
+      expect(component.form.controls.Reason.value).toBe('');
+    });
+
+    it('should remove the native input listener on destroy so further input events are ignored', () => {
+      component.ngAfterViewInit();
+      component.ngOnDestroy();
+      textarea.value = 'a';
+      textarea.dispatchEvent(new Event('input'));
+
+      jasmine.clock().tick(150);
+      expect(component.form.controls.Reason.value).toBe('');
+    });
+  });
+
   describe('onClose', () => {
     it('should clear saved and hide the modal', () => {
       component.saved = true;
