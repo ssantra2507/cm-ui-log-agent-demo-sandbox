@@ -125,6 +125,8 @@ export class CertificationComponent
   extends ModuleComponent<EncounterPayer, HCMCertificationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  static readonly PAYER_DETAILS_TAB_NAME = 'Payer details';
+
   saveOnly: number;
   lastDocumentStatus: boolean;
   public getTabReferences(): { ByField; ByTab? } {
@@ -1473,7 +1475,7 @@ export class CertificationComponent
 
   public selectedTabWithInfo(event) {
     this.cmcasemanagement.setIsTabSwitched(event?.detail?.name);
-    this.isPayerDetailsTabActive = event?.detail?.name === 'Payer details';
+    this.isPayerDetailsTabActive = event?.detail?.name === CertificationComponent.PAYER_DETAILS_TAB_NAME;
   }
   validateForm(event) {
     this.documentGenerateSelected = event;
