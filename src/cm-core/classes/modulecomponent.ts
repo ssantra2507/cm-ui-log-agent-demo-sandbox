@@ -13,7 +13,7 @@ import {
   Optional,
   ViewChild,
   ViewChildren,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
@@ -702,6 +702,31 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  /** Function codes for which this popup must not fire from `showRecordLockedOnLoadMessage`:
+   *  - `PMHI` (Medical History inquiry) is forced read-only for a reason other than lock
+   *    contention, so its `LockMessage` isn't about a lock to report here.
+   *  - `URC`/`URE`/`URAD` (Certification, Concurrent Review, Avoidable/Denied Days entry —
+   *    AB#1799819) already show the lock-contention popup from the pre-navigation `lockCheck`
+   *    in `Navigation.routeToPage()`. For every other module that check's load leaves
+   *    `LockMessage` empty on the second open, so this method is a no-op there; these three
+   *    modules' API response still populates `LockMessage` on that same load, so without this
+   *    exclusion the user sees the "Record is Locked" popup a second time after choosing
+   *    "Open as Read-Only" on the first one. */
+  private static readonly SUPPRESS_LOCK_MESSAGE_ON_LOAD: readonly MidasFunctions[] = [
+    MidasFunctions.PMHI,
+    MidasFunctions.URCI,
+    MidasFunctions.URI,
+    MidasFunctions.URADI,
+    MidasFunctions.URDPI,
+    MidasFunctions.URSI,
+  ];
+
+  /** True when this module's functionCode is in `SUPPRESS_LOCK_MESSAGE_ON_LOAD` — see that
+   *  array's doc comment for why each entry is there. */
+  private isLockMessageSuppressedForFunction(): boolean {
+    return ModuleComponent.SUPPRESS_LOCK_MESSAGE_ON_LOAD.includes(this.functionCode);
+  }
+
   /** showRecordLockedOnLoadMessage - prompts the user after a load that came back locked, offering
    * Cancel (leave the form) or Open as Read-Only (stay on the form in read-only state).
    *
@@ -716,7 +741,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   protected showRecordLockedOnLoadMessage(formdata: T, onReadOnly?: () => void): void {
     const lockMessage = formdata?.LockMessage;
-    if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
+    if (!lockMessage || this.isLockMessageSuppressedForFunction()) {
       // Read-only for a reason other than lock contention - nothing to report.
       return;
     }
@@ -855,7 +880,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (alloyButtons?.length) {
       const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) => {
         const btnWords = getWords(btn.innerText);
-        return searchWords.every(sw => btnWords.some(bw => bw === sw));
+        return searchWords.every((sw) => btnWords.some((bw) => bw === sw));
       });
       if (matchingButton) {
         (matchingButton as HTMLElement).click();
