@@ -1189,8 +1189,13 @@ export class EncounterComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** Build Data

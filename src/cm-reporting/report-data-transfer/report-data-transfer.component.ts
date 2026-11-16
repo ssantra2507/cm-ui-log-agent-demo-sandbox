@@ -640,7 +640,12 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     compileLog.FunctionCode = this.functionCode as MidasFunctions;
     compileLog.ReportName = selectedIndicator?.Name || '';
 
-    this.accessLogService.addAuditLog(compileLog).subscribe();
+    // AB#1778958: close the compile row as soon as it is written, or it kept a blank Date/Time Out
+    this.accessLogService.addAuditLog(compileLog).subscribe((logID: number) => {
+      if (logID > 0) {
+        this.accessLogService.addAuditLog({ ...compileLog, EntryLog: false, OID: logID }).subscribe();
+      }
+    });
   }
 
   /** Clears all form fields in place (both the embedded Report Data Transfer tab and the

@@ -890,8 +890,10 @@ export class SystemSecurityComponent
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
-    accessLog.EntryLog = true;
-    accessLog.OID = 0;
+    // AB#1778958: a close (Cancel) exits the tab's own Access row; everything else is a new row
+    const isExit = action === AccessLogAction.Cancel;
+    accessLog.EntryLog = !isExit;
+    accessLog.OID = isExit ? existingId : 0;
 
     if (accessLog.Action === null) {
       return;
@@ -906,7 +908,7 @@ export class SystemSecurityComponent
     // leak once the response (or error) arrives.
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
-        if (!existingId) {
+        if (!existingId && !isExit) {
           this.tabAccessLogIds.set(tab.id, response);
         }
       },
@@ -1377,6 +1379,13 @@ export class SystemSecurityComponent
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseHeldLocks(lockOID);
+    // AB#1778958: close every tab's Access row - the base class only knows AccessLogID, which this page never uses
+    if (!this.pageCleanup) {
+      this.allTabs
+        .filter((tab) => this.tabAccessLogIds.get(tab.id) > 0)
+        .forEach((tab) => this.logTabAccessLog(tab, AccessLogAction.Cancel));
+      this.tabAccessLogIds.clear();
+    }
     super.cleanupPage(0);
   }
 

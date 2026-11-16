@@ -1641,15 +1641,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param oid the OID returned by the save, or null to leave the existing OID untouched
    */
   protected postAccessLogUpdate(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    if (oid !== null) {
-      this.accessLog.OID = oid;
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
     }
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      if (!this.AccessLogID) {
-        this.AccessLogID = response;
-      }
-    });
+    // AB#1778958: its own finished row (closed by AccessLogService as it is written). It was posted as an exit
+    // with the RECORD's OID - closing an unrelated ^MPLOG row - and its id became the page's AccessLogID.
+    this.accesslogService
+      .addAuditLog({
+        ...this.accessLog,
+        Action: action,
+        OID: oid ?? this.accessLog.OID,
+        EntryLog: true,
+        DataSaved: true,
+      })
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   /** closeAccessLog - called from unsubscribeHandler -
@@ -1662,7 +1667,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (!this.AccessLogSaved || fromCloseEvent) {
       this.closeEvent = 'Destroy';
       this.AccessLogSaved = true;
-      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      // AB#1778958: not on pagehide (fromCloseEvent) - a refresh restores the pill with this row and closes it
+      // later, and a second exit on the same row would leave a stray row in the report
+      if (!fromCloseEvent) {
+        this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      }
     }
     return;
   }

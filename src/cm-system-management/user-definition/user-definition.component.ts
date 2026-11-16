@@ -2132,9 +2132,8 @@ export class UserDefinitionComponent
     // `accessLogAdd` (modulecomponent.ts:1317) carries it as `UserDefinitionOID`, which is the field legacy
     // itself populates. The guard keeps the base's intended safety net for the one case its doc describes —
     // a Create whose entry log never landed.
-    if (action === AccessLogAction.Create && savedOID > 0 && !this.AccessLogID) {
-      this.postAccessLogUpdate(action, savedOID);
-    }
+    // AB#1778958: no follow-up Create - with no entry row the save's Create is already its own (closed) row, so
+    // posting again wrote a duplicate Create
 
     this.userOID = savedOID || this.userOID;
     this.isNewRecord = false;
@@ -2453,9 +2452,6 @@ export class UserDefinitionComponent
           // ordinary save exit log, NOT `DataDeletedUsingFunction`, so this stays Modify rather than becoming
           // an AccessLogAction.Delete.
           this.afterAccessLoggedSave(action);
-          if (action === AccessLogAction.Create && result.UserOID > 0 && !this.AccessLogID) {
-            this.postAccessLogUpdate(action, result.UserOID);
-          }
 
           // Reflect the soft delete: both fields blank, LockedOut untouched, same OID.
           this.headerForm?.patchValue({ Password: '', UserID: '' }, { emitEvent: false });

@@ -57,8 +57,19 @@ export class AccessLogService {
    * @return HTTP post object
    */
   public addNoActionAuditLog(log: AccessLog) {
+    // AB#1778958: a finished no-action row (EntryLog + DataSaved, e.g. a Focus Definition delete) is closed as it is
+    // written, through the same no-action door so the exit keeps the blank Action
+    const exitLog: AccessLog = log?.EntryLog === true && log?.DataSaved === true ? { ...log, EntryLog: false } : null;
     return this.zone.runOutsideAngular(() => {
-      return this.apiCoreService.addExitAccessLog(log);
+      return this.apiCoreService.addExitAccessLog(log).pipe(
+        tap((logID: number) => {
+          if (exitLog && logID > 0) {
+            this.apiCoreService.addExitAccessLog({ ...exitLog, OID: logID }).subscribe({
+              error: (err) => console.error('Error adding audit log', err),
+            });
+          }
+        })
+      );
     });
   }
 

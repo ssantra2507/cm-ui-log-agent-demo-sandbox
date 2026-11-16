@@ -3956,7 +3956,8 @@ export class FormDefinitionComponent
     // legacy's `mobjFocDefn.Name` carries at this point.
     this.accessLog.FocusName = `${this.name} ** Deleted **`;
     this.accessLog.Application = AccessLogApplication.Web;
-    this.subSink.sink = this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
+    // AB#1778958: not on subSink - the delete closes the pill, whose teardown cancelled the post (and its exit)
+    this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
       error: (err) => console.error('Error adding audit log', err),
     });
   }

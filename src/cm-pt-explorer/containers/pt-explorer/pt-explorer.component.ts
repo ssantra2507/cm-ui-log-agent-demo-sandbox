@@ -165,7 +165,7 @@ export class PtExplorerComponent
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
     this.closeEvent = 'Destroy';
-    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    // AB#1778958: no exit on pagehide - a refresh restores the pill with this row, which closes it later
   }
 
   /** Constructor for current instance
@@ -281,7 +281,7 @@ export class PtExplorerComponent
     }
 
     this.patientService.leaveExplorer();
-    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    // AB#1778958: no exit here - a pill switch keeps the row (restored with the pill); cleanupPage closes it
     super.ngOnDestroy();
   }
 
@@ -1317,8 +1317,9 @@ export class PtExplorerComponent
     accessLog.FunctionCode = 'NAV';
     accessLog.NonPatientName = this.patientName;
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
-      if (!this.accessLogID) {
+    // AB#1778958: not on subSink - the close is posted as the page is torn down
+    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+      if (!this.accessLogID && action !== AccessLogAction.Cancel) {
         this.accessLogID = response;
       }
     });
@@ -1326,6 +1327,12 @@ export class PtExplorerComponent
 
   /** Clean Up Page */
   cleanupPage() {
+    // AB#1778958: the pill is closing - exit its NAV row (Access / Data Saved No), once
+    if (this.accessLogID > 0) {
+      this.closeEvent = 'Destroy';
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+      this.accessLogID = 0;
+    }
     // Close pill and remove pill tracking data from session
     this.purgeSelf();
     // Remove patient from patient service

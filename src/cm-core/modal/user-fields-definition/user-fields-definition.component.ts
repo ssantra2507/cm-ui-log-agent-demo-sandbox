@@ -124,8 +124,16 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = this.functioncode;
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+    // AB#1778958: the Submit row has nothing else to close it (the modal closes at once), so it is closed as soon
+    // as it is written; not on subSink, which the modal's teardown cancelled
+    const exitTemplate = { ...accessLog };
+    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
       this.accessLogID = response;
+      if (action === AccessLogAction.Access && response > 0) {
+        this.accessLogService
+          .addAuditLog(this.accessLogService.setAccessLogAction(AccessLogAction.Cancel, response, exitTemplate))
+          .subscribe();
+      }
     });
   }
 

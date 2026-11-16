@@ -955,10 +955,13 @@ export class RuleIndicatorProcessingComponent
     }
     this.accesslogService.addAuditLog(this.buildAccessLog(AccessLogAction.Access, 0, functionCode)).subscribe({
       next: (pairLogID: number) => {
-        if (action === AccessLogAction.Access) {
+        if (!(pairLogID > 0)) {
           return;
         }
-        this.accesslogService.addAuditLog(this.buildAccessLog(action, pairLogID, functionCode)).subscribe({
+        // AB#1778958: a plain Access (tab/rail click) is closed straight away too (Cancel -> Access exit), or
+        // the row kept a blank Date/Time Out
+        const exitAction = action === AccessLogAction.Access ? AccessLogAction.Cancel : action;
+        this.accesslogService.addAuditLog(this.buildAccessLog(exitAction, pairLogID, functionCode)).subscribe({
           error: (err) => console.error('Error adding audit log', err),
         });
       },

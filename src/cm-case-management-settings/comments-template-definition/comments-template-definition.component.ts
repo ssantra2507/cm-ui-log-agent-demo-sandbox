@@ -1156,7 +1156,9 @@ export class CommentsTemplateDefinitionComponent
     this.accessLog.OID = oid ?? 0;
     this.accessLog.FunctionCode = this.functionCode;
     this.accessLog.DataSaved = true;
-    this.subSink.sink = this.accessLogService.addAuditLog(this.accessLog).subscribe();
+    // AB#1778958: its own finished row (AccessLogService closes it as it is written) - never an exit against the record OID
+    this.accessLog.EntryLog = true;
+    this.accessLogService.addAuditLog(this.accessLog).subscribe();
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────
