@@ -12,7 +12,14 @@ import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { Idle } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
 import { ToastrService } from 'ngx-toastr';
-import { AuthService, Configuration, BASE_PATH } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  Configuration,
+  BASE_PATH,
+  DictionaryService as ApiDictionaryService,
+  NeonatalService as ApiNeonatalService,
+  QMService as ApiQMService,
+} from 'projects/cm-midas-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { HomeService } from 'src/cm-services/public-api';
 import { FavoritesService } from 'src/cm-services/public-api';
@@ -79,6 +86,11 @@ describe('SociodemographicInfoComponent', () => {
         { provide: FavoritesService, useValue: {} },
         AuthService,
         CMValidators,
+        // LockingService now depends on the generated QMService and NeonatalService, which are @Injectable()
+        // (not providedIn:'root'), so they must be provided here (same fix as favoritelookup.component.spec.ts).
+        ApiQMService,
+        ApiNeonatalService,
+        ApiDictionaryService,
       ],
     }).compileComponents();
 
@@ -224,6 +236,29 @@ describe('SociodemographicInfoComponent', () => {
       inlineErrorSubject.next(true);
       const notes = (fa[0] as FormGroup).get('Notes');
       // Notes should not have the 'incorrect' error set by checkNoteValid
+      expect(notes.errors).toBeNull();
+    });
+  });
+
+  // AB#1804621 - inlineError is a root BehaviorSubject; an unreleased subscription kept every closed DP form alive.
+  describe('ngOnDestroy (AB#1804621)', () => {
+    it('should release the inlineError subscription', () => {
+      component.ngOnInit();
+      const before = inlineErrorSubject.observers.length;
+
+      component.ngOnDestroy();
+
+      expect(inlineErrorSubject.observers.length).toBe(before - 1);
+    });
+
+    it('should not touch the form when inlineError emits after destroy', () => {
+      component.selectedIndex = 0;
+      component.ngOnInit();
+      component.ngOnDestroy();
+
+      inlineErrorSubject.next(true);
+
+      const notes = (component.getControls(component.theForm, 'SDOHTerms')[0] as FormGroup).get('Notes');
       expect(notes.errors).toBeNull();
     });
   });

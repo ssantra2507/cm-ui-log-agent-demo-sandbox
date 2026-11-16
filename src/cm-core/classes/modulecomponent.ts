@@ -352,8 +352,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       ?.subscribe((data: interQualDataType) =>
         this.appVarOnChange(data?.data?.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
       );
-    window.addEventListener('storage', this.storageListener);
+    // Keep the exact function registered here: subclasses that redeclare `storageListener` as their own arrow
+    // field replace `this.storageListener` after this constructor runs, so ngOnDestroy's
+    // removeEventListener(this.storageListener) would otherwise never remove this one, and window would
+    // retain the destroyed form (AB#1804621).
+    this.registeredBaseStorageListener = this.storageListener;
+    window.addEventListener('storage', this.registeredBaseStorageListener);
   }
+
+  /** The base `storage` listener registered in the constructor (see AB#1804621). Removed in ngOnDestroy. */
+  private registeredBaseStorageListener: (event: StorageEvent) => void;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValueData(data: any) {
@@ -975,6 +983,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ngOnDestroy() {
     this.spinner?.hide();
     window.removeEventListener('storage', this.storageListener);
+    window.removeEventListener('storage', this.registeredBaseStorageListener);
 
     this.attachModalRef?.hide();
 

@@ -8,6 +8,7 @@ import {
   Input,
   OnChanges,
   OnInit,
+  OnDestroy,
   Output,
   ViewChild,
   ViewEncapsulation,
@@ -15,7 +16,6 @@ import {
   ChangeDetectionStrategy,
   inject,
   NgZone,
-  OnDestroy
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -571,7 +571,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  /** Releases the window listeners and subscriptions; none of them were released before. */
+  /** Releases the window listeners and subscriptions; none of them were released before. `subSink` holds the
+   *  root `commonProperties.inlineError` subscription, which otherwise kept the host form alive (AB#1804621). */
   ngOnDestroy(): void {
     window.removeEventListener('scroll', this.scrollListener, true);
     window.removeEventListener('orientationchange', this.onOrientationChange);

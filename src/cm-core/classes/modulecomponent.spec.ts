@@ -1376,6 +1376,62 @@ describe('ModuleComponent', () => {
       expect((component as any).baseSubSink['_subs'].length).toBe(0);
     });
 
+    // AB#1804621 - the constructor registers `storageListener` on window. Subclasses that redeclare
+    // `storageListener` as their own arrow field replace it afterwards, so ngOnDestroy must also remove the
+    // exact function the constructor registered, or window keeps the destroyed form alive.
+    // Listeners are invoked directly rather than via window.dispatchEvent: other specs in this file leave
+    // ModuleComponent instances undestroyed, and a real window event would reach their listeners too.
+    describe('base storage listener (AB#1804621)', () => {
+      const docUpdated = new StorageEvent('storage', { key: 'doc-updated' });
+
+      it('should keep a reference to the listener registered in the constructor', () => {
+        expect((component as any).registeredBaseStorageListener).toBeDefined();
+        expect((component as any).registeredBaseStorageListener).toBe(component.storageListener);
+      });
+
+      it('should remove both the current and the constructor-registered listener', () => {
+        const registered = (component as any).registeredBaseStorageListener;
+        component.storageListener = () => undefined; // what a subclass field redeclaration does
+        spyOn(window, 'removeEventListener').and.callThrough();
+
+        component.ngOnDestroy();
+
+        expect(window.removeEventListener).toHaveBeenCalledWith('storage', registered);
+        expect(window.removeEventListener).toHaveBeenCalledWith('storage', component.storageListener);
+      });
+
+      it('should remove the constructor-registered listener even when storageListener was redeclared', () => {
+        const registered = (component as any).registeredBaseStorageListener;
+        component.storageListener = () => undefined; // subclass override replaces the field
+        const removed: EventListenerOrEventListenerObject[] = [];
+        spyOn(window, 'removeEventListener').and.callFake((type: string, fn: EventListenerOrEventListenerObject) => {
+          if (type === 'storage') removed.push(fn);
+        });
+
+        component.ngOnDestroy();
+
+        expect(removed).toContain(registered);
+        expect(registered).not.toBe(component.storageListener);
+      });
+
+      it('should still refresh the document count on doc-updated (registered listener behaviour unchanged)', () => {
+        spyOn(component, 'countOfList').and.callFake(() => undefined);
+
+        (component as any).registeredBaseStorageListener(docUpdated);
+
+        expect(component.countOfList).toHaveBeenCalled();
+        expect(coreService.listOfDocument.set).toHaveBeenCalledWith(true);
+      });
+
+      it('should ignore storage events with other keys', () => {
+        spyOn(component, 'countOfList').and.callFake(() => undefined);
+
+        (component as any).registeredBaseStorageListener(new StorageEvent('storage', { key: 'something-else' }));
+
+        expect(component.countOfList).not.toHaveBeenCalled();
+      });
+    });
+
     it('should hide attachModalRef if set', () => {
       const mockRef = jasmine.createSpyObj('BsModalRef', ['hide']);
       component.attachModalRef = mockRef;
