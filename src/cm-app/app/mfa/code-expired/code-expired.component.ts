@@ -24,8 +24,6 @@ import { MfaResendTrackingService } from 'src/cm-app/app/mfa/mfa-resend-tracking
 export class CodeExpiredComponent extends CleanUpComponent {
   /** emitted when the user clicks "Resend code" */
   @Output() resendCode = new EventEmitter<void>();
-  /** emitted when the user clicks "Change delivery method" */
-  @Output() changeDeliveryMethod = new EventEmitter<void>();
   /** emitted when the user confirms cancellation — caller handles showing the sign-in-cancelled dialog */
   @Output() cancelRequested = new EventEmitter<void>();
 
@@ -51,11 +49,6 @@ export class CodeExpiredComponent extends CleanUpComponent {
     this.formClosed = true;
     this.resendCode.emit();
     this.codeExpiredRef.hide();
-  }
-
-  /** notifies the caller the user wants to switch delivery method */
-  public onChangeDeliveryMethod(): void {
-    this.changeDeliveryMethod.emit();
   }
 
   public close(): void {
