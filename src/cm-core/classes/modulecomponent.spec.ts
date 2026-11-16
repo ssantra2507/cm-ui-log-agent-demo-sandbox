@@ -1355,6 +1355,15 @@ describe('ModuleComponent', () => {
       expect(spinner.hide).toHaveBeenCalled();
     });
 
+    // AB#1799473 - ModuleComponent.ngOnDestroy does not call super.ngOnDestroy(), so it must release
+    // OpenComponent's constructor-time subscriptions (showRules$) itself.
+    it('should release the OpenComponent base subscriptions', () => {
+      spyOn<any>(component, 'unsubscribeBaseSubscriptions').and.callThrough();
+      component.ngOnDestroy();
+      expect((component as any).unsubscribeBaseSubscriptions).toHaveBeenCalled();
+      expect((component as any).baseSubSink['_subs'].length).toBe(0);
+    });
+
     it('should hide attachModalRef if set', () => {
       const mockRef = jasmine.createSpyObj('BsModalRef', ['hide']);
       component.attachModalRef = mockRef;

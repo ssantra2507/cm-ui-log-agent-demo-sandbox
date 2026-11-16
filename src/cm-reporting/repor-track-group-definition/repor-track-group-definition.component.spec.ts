@@ -262,8 +262,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     it('should restore sortField and sortOrder from session storage', () => {
       withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: -1 });
       fixture.detectChanges();
-      expect(component.sortField).toBe('groupName');
-      expect(component.sortOrder).toBe(-1);
+      expect(component.sortField()).toBe('groupName');
+      expect(component.sortOrder()).toBe(-1);
     });
 
     it('should apply the restored sort to the API response on load', () => {
@@ -280,8 +280,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     it('should default sortField to empty string and sortOrder to 1 when absent from stored data', () => {
       withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1 });
       fixture.detectChanges();
-      expect(component.sortField).toBe('');
-      expect(component.sortOrder).toBe(1);
+      expect(component.sortField()).toBe('');
+      expect(component.sortOrder()).toBe(1);
     });
   });
 
@@ -462,8 +462,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
 
       component.onHeaderClick('groupName');
 
-      expect(component.sortField).toBe('groupName');
-      expect(component.sortOrder).toBe(1);
+      expect(component.sortField()).toBe('groupName');
+      expect(component.sortOrder()).toBe(1);
       expect(component.currentPage()).toBe(1);
       expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'Mango', 'Zebra']);
     });
@@ -479,16 +479,16 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       component.onHeaderClick('groupName');
       component.onHeaderClick('groupName');
 
-      expect(component.sortOrder).toBe(-1);
+      expect(component.sortOrder()).toBe(-1);
       expect(component.groups().map((r) => r.groupName)).toEqual(['Zebra', 'Alpha']);
     });
 
     it('should reset to ascending when a different column is clicked', () => {
-      component.sortField = 'groupName';
-      component.sortOrder = -1;
+      component.sortField.set('groupName');
+      component.sortOrder.set(-1);
       component.onHeaderClick('functionName');
-      expect(component.sortField).toBe('functionName');
-      expect(component.sortOrder).toBe(1);
+      expect(component.sortField()).toBe('functionName');
+      expect(component.sortOrder()).toBe(1);
     });
 
     it('should sort case-insensitively', () => {
@@ -560,8 +560,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     });
 
     it('should preserve active sort when loadGroups reloads after a save/delete', () => {
-      component.sortField = 'groupName';
-      component.sortOrder = -1;
+      component.sortField.set('groupName');
+      component.sortOrder.set(-1);
 
       const fresh = [
         { groupName: 'Zebra', functionName: '' },
@@ -822,8 +822,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     it('should store the search term, page, and sort state for pill restore', () => {
       component.searchTerm.set('alpha');
       component.currentPage.set(3);
-      component.sortField = 'functionName';
-      component.sortOrder = -1;
+      component.sortField.set('functionName');
+      component.sortOrder.set(-1);
       const state = (component as any).getDataToStore();
       expect(state).toEqual({
         functionCode: 'RTGD',
@@ -831,6 +831,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
         pageNumber: 3,
         sortField: 'functionName',
         sortOrder: -1,
+        cachedGroups: [],
         // Sheet fields are always present; with no drawer open they carry the closed defaults.
         sheetOpen: false,
         sheetMode: 'create',

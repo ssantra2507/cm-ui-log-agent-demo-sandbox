@@ -192,7 +192,7 @@
             [attr.data-testid]="'listing-header-' + column.field"
             (click)="onSortClick(column)"
           >
-            <span class="listing-header-cell__label">{{ column.header }}</span>
+            <span class="listing-header-cell__label" [title]="column.header">{{ column.header }}</span>
             @if (isSortable(column)) {
             <i class="si-sm listing-header-cell__sort-icon" [ngClass]="sortIcon(column)"></i>
             }
