@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnDestroy, AfterViewInit, ChangeDetectionStrategy, ViewChildren, QueryList } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -7,6 +7,8 @@ import { Subscription } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { PatientService } from 'src/cm-services/public-api';
 import { Patient } from 'src/cm-model/patient';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { DictionaryMultRComponent } from 'src/cm-core/controls/dictionarymultr/dictionarymultr.component';
 
 @Component({
   selector: 'cm-app-series-general',
@@ -16,7 +18,7 @@ import { Patient } from 'src/cm-model/patient';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './series-general.component.scss',
 })
-export class SeriesGeneralComponent implements OnDestroy {
+export class SeriesGeneralComponent implements OnDestroy, AfterViewInit {
   @Input() theForm: FormGroup;
   @Input() multiSelect;
   @Input() isInquiry: boolean;
@@ -28,13 +30,31 @@ export class SeriesGeneralComponent implements OnDestroy {
   protected encounterOID: number;
   private patientData: Patient;
 
-  constructor(private hcmService: HCMService, private patientService: PatientService) {
+  @ViewChildren(DictionaryMultRComponent) dictMultrComponents: QueryList<DictionaryMultRComponent>;
+
+  constructor(
+    private hcmService: HCMService,
+    private patientService: PatientService,
+    private uiControlComponentService?: UIControlComponentService
+  ) {
     this.isTabDevice = isIOSDevice();
     this.patientData = this.patientService.getPatient();
     this.encounterOID = this.patientData?.Info?.EncounterOID;
   }
 
-  protected onUIControlValueChange($event): void {
+  ngAfterViewInit(): void {
+    if (this.uiControlComponentService) {
+      this.dictMultrComponents.forEach((uiComponent) => {
+        this.uiControlComponentService?.addUIControlNameToList(uiComponent?.fgName);
+      });
+    }
+  }
+
+  public onUIControlValueChange(uiControlName: string, uiControlValue: unknown): void {
+    this.uiControlComponentService?.onUIControlValueChange(uiControlName, uiControlValue);
+  }
+
+  protected onDRGValueChange($event): void {
     if ($event?.OID) {
       this.hcmSub = this.hcmService?.getHCMEntryDRGLOS($event?.OID).subscribe((value) => {
         this.theForm?.get('LOSGeometric').setValue(value?.GeometricLengthOfStay);

@@ -1850,6 +1850,46 @@ describe('SupportServicesEntryComponent', () => {
       const postData = setHCMSpy.calls.mostRecent().args[1];
       expect(postData.Data.PatientSupportServices).toBeNull();
     });
+
+    it('should strip secure comment markers from posted SeriesExtendedScreenData without mutating the tab data', () => {
+      component['theData'] = {
+        EncounterOID: 1,
+        LockID: 0,
+        LockMessage: '',
+        ExtScreenID: 0,
+        Extended: null,
+        HCM: null,
+        InternalEncID: 0,
+        LastUpdate: '',
+        PatientOID: 100,
+        PatientSupportServices: [{ OID: 1, EpisodeExtScreenID: 10 }],
+        UpdateBy: '',
+        PayerPrincipal: null,
+        PayerCertification: null,
+      } as any;
+      component.status = 'Incomplete';
+      const childData = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+      (component as any).child = { userFieldsData: () => childData };
+
+      const setHCMSpy = spyOn(HCMServiceMock, 'setHCMSupport').and.returnValue(of({ OID: 1 } as any));
+      spyOn(component as any, 'updateSeriesUserFields');
+      spyOn(component.theForm, 'markAsPristine');
+      spyOn(component as any, 'afterSuccessfulSave');
+      spyOn((component as any).openItemsService, 'setItemIsDirty');
+
+      component['deleteEntry']();
+
+      const postData = setHCMSpy.calls.mostRecent().args[1] as any;
+      expect(postData.SeriesExtendedScreenData.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(postData.SeriesExtendedScreenData.Data[1].DisplayValue).toBe('plain');
+      expect(childData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    });
   });
 
   describe('deleteSupportServiceEntry', () => {
@@ -1912,6 +1952,37 @@ describe('SupportServicesEntryComponent', () => {
       await component['saveData']();
 
       expect(component['formState']).toBe('Create');
+    });
+
+    it('should strip secure comment markers from posted user field data without mutating the tab data', async () => {
+      const buildMarked = () =>
+        ({
+          RootField: { Fields: [] },
+          Data: [
+            { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+            { FieldID: 'T1', DisplayValue: 'plain' },
+          ],
+        }) as any;
+      const episodeData = buildMarked();
+      const seriesData = buildMarked();
+      const setHCMSpy = spyOn(HCMServiceMock, 'setHCMSupport').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn(component as any, 'afterSave');
+      spyOn(component as any, 'sharedProcessSessionStorageData');
+      spyOn(component as any, 'sharedDocumentListSave');
+      spyOn(component as any, 'accessLogApi');
+
+      (component as any).child = { userFieldsData: () => episodeData, processOnSaveRules: () => Promise.resolve(true) };
+      (component as any).seriesUserFields = { userFieldsData: () => seriesData, processOnSaveRules: () => Promise.resolve(true) };
+
+      await component['saveData']();
+
+      const postData = setHCMSpy.calls.mostRecent().args[1] as any;
+      expect(postData.SeriesExtendedScreenData.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(postData.SeriesExtendedScreenData.Data[1].DisplayValue).toBe('plain');
+      expect(postData.EpisodeExtendedScreenData.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(postData.EpisodeExtendedScreenData.Data[1].DisplayValue).toBe('plain');
+      expect(seriesData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+      expect(episodeData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
     });
 
     describe('user field validation', () => {

@@ -1320,6 +1320,28 @@ describe('NeonatalComponent', () => {
       );
     });
 
+    // Secure-comment $C(4) markers are stripped from the posted ExtScreenData only, not from component state.
+    it('should strip secure-comment markers from the posted ExtScreenData but keep them on the component', () => {
+      const ext = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+      component.extScreenData = ext;
+      (component as any).child = {
+        theForm: { markAsPristine: jasmine.createSpy('mp') },
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue(ext),
+      };
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      const sentExt = mockNeonatalService.setNeonatal.calls.mostRecent().args[0].ExtScreenData as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    });
+
     it('should pass SaveOnly=0 on save & close', () => {
       mockNeonatalService.setNeonatal.and.returnValue(of(88));
       (component as any).saveData(true);
