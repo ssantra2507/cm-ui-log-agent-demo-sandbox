@@ -40,8 +40,8 @@ const flushValidatorAttach = (): void => {
   pendingValidatorAttach.clear();
   const ancestors = new Set<AbstractControl>();
   // Each field (and each ancestor refresh) is isolated, as it was when every field had its own timer: one
-  // throwing validator must not leave the rest of the batch without validators. Errors are re-thrown
-  // asynchronously afterwards, so they still reach Angular's ErrorHandler like the old per-field timer did.
+  // throwing validator must not leave the rest of the batch without validators. Whatever is collected here
+  // is re-thrown asynchronously below, so it still reaches Angular's ErrorHandler like the old timer did.
   const errors: unknown[] = [];
   for (const component of batch) {
     try {
@@ -64,11 +64,15 @@ const flushValidatorAttach = (): void => {
         errors.push(error);
       }
     });
-  errors.forEach((error) =>
+  // One timer however many fields failed. A timer each would undo the batching above: under Zone.js every
+  // timer is a full change-detection pass, so one broken validator shared by every field of a 1000-field
+  // form would cost the ~1000 passes this function exists to avoid.
+  if (errors.length) {
+    const error = errors.length === 1 ? errors[0] : new AggregateError(errors);
     setTimeout(() => {
       throw error;
-    })
-  );
+    });
+  }
 };
 
 //Enum for field control default width

@@ -262,7 +262,13 @@
               "../cm-services/core/form-definition.service.spec.ts",
               "../cm-services/core/menu.service.spec.ts",
               "../cm-services/core/rules-tab.service.spec.ts",
-              "../cm-case-management-settings/**/*.spec.ts"
+              "../cm-case-management-settings/**/*.spec.ts",
+              "../cm-core/controls/date/date.component.spec.ts",
+              "../cm-core/directives/long-press-tooltip.directive.spec.ts",
+              "../cm-core/directives/skip-offscreen-fields.directive.spec.ts",
+              "../cm-core/tabcomponents/user-fields/templates/formly-base.component.spec.ts",
+              "../cm-core/tabcomponents/user-fields/templates/text/formly-text.component.spec.ts",
+              "../cm-core/tabcomponents/user-fields/wrappers/horizontal-wrapper.component.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

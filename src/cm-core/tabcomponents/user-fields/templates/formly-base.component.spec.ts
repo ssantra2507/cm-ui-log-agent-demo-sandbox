@@ -238,6 +238,35 @@ describe('FormlyBaseComponent', () => {
       expect(group.updateValueAndValidity).toHaveBeenCalledTimes(1);
     }));
 
+    it('should surface many failures through one timer, not one per field', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      new UntypedFormGroup({ a, b });
+      const first = new Error('first validator failed');
+      const second = new Error('second validator failed');
+      const failingA = fieldFor(a, [Validators.required]);
+      const failingB = fieldFor(b, [Validators.required]);
+      spyOn(failingA, 'applyFieldValidators').and.throwError(first);
+      spyOn(failingB, 'applyFieldValidators').and.throwError(second);
+
+      failingA.ngAfterViewInit();
+      failingB.ngAfterViewInit();
+
+      // Spy after the flush is already scheduled, so this counts only what the flush itself schedules.
+      // A timer per error is a change-detection pass per failing field - the cost the batching removes.
+      const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough();
+      let thrown: unknown;
+      try {
+        tick();
+      } catch (error) {
+        thrown = error;
+      }
+
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+      expect(thrown instanceof AggregateError).toBeTrue();
+      expect((thrown as AggregateError).errors).toEqual([first, second]);
+    }));
+
     it('should drain every field in one timer and refresh the shared parent once', fakeAsync(() => {
       const a = new UntypedFormControl('');
       const b = new UntypedFormControl('');
