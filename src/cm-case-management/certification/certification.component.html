@@ -104,7 +104,6 @@
                     (removeHistory)="deleteHistoryItem($event)"
                     (cloneRow)="cloneHistoryController($event)"
                     (totalCertDaysChange)="onTotalCertDaysChange($event)"
-                    (rowExpandChange)="isCertEditActive = $event"
                   ></cm-app-certifications-tab>
                   }
                 </sympl-tab>
@@ -177,6 +176,5 @@
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode || disableTabsAndFields"
-    [class.payer-details-tab]="isPayerDetailsTabActive || isCertEditActive"
   ></cm-app-footer>
 </form>

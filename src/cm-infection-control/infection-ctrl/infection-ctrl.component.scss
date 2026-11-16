@@ -51,7 +51,7 @@ label.required {
 // `padding-right` is referenced as a template class (see html) but was never defined here, so it was
 // a no-op — Certification's own footer defines the same class with this value; match it.
 .padding-right {
-  padding-right: 1.9rem !important;
+  padding-right: 2.35rem !important;
 }
 
 // The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
@@ -163,7 +163,7 @@ cm-tab-user-fields ::ng-deep .tab-body {
 }
 
 .padding-right {
-  padding-right: 1.9rem !important;
+  padding-right: 1.6rem !important;
 }
 
 // The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
