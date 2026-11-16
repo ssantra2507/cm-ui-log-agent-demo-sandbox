@@ -931,6 +931,14 @@ export class RulesService {
           case BaseFieldTypes.YesNoUnknown:
           case BaseFieldTypes.YesNoNABlank:
           case BaseFieldTypes.YesNoUnknownBlank: {
+            // A plain screen checkbox (e.g. Priority) bound via AppVar emits a real boolean,
+            // but YesNo conditions compare against the legacy 'Y'/'N' UserEntered values.
+            if (typeof value === 'boolean') {
+              value = value ? 'Y' : 'N';
+            }
+            if (typeof checkValue === 'boolean') {
+              checkValue = checkValue ? 'Y' : 'N';
+            }
             //This is a grid-based value, have 'label' and 'value' fields
             if (value?.value !== null && value?.value !== undefined) {
               value = value?.value;
