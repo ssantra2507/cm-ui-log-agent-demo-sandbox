@@ -9,8 +9,18 @@ export abstract class StorageService {
   private itemSources: Map<string, BehaviorSubject<string>> = new Map();
   /**Override in child class to pass the storage type */
   protected abstract get storage(): Storage;
-  /* Constructor - Added event listner for storage to notify using Behavioural Subject in case of changes */
-  constructor() {
+  /** True once the cross-tab `storage` listener has been registered for this instance. */
+  private storageListenerAdded = false;
+
+  /** Registers the `storage` listener that pushes cross-tab changes into `itemSources`. Deferred to the
+   *  first `getItem()` - the only consumer of `itemSources` - rather than added in the constructor: the
+   *  listener is never removed, and `OpenComponent` (plus several other components) default-construct a
+   *  new instance per component, so an eager listener pinned one service per opened form (AB#1799473). */
+  private ensureStorageListener(): void {
+    if (this.storageListenerAdded) {
+      return;
+    }
+    this.storageListenerAdded = true;
     addEventListener('storage', (event: StorageEvent) => {
       if (event.key) {
         if (this.itemSources.has(event.key)) {
@@ -37,6 +47,7 @@ export abstract class StorageService {
    * @returns Observable of T
    */
   public getItem<T>(key: string, defaultValue?: T): Observable<T> {
+    this.ensureStorageListener();
     if (!this.itemSources.has(key)) {
       //to add the value from storage in case of refresh or reopen
       this.itemSources.set(key, new BehaviorSubject<string>(this.storage.getItem(key)));

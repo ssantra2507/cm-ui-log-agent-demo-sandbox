@@ -161,7 +161,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   /** Ng Destory */
   public ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    window.removeEventListener('resize', this.onscreenResize, true);
   }
 
   /** Handle Change Event
