@@ -55,6 +55,7 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
 
   private valueChangesSubscription?: Subscription;
   private nativeInputListener?: () => void;
+  private nativeInputDebounceTimer?: ReturnType<typeof setTimeout>;
 
   readonly form = new FormGroup({
     Reason: new FormControl<string>('', { nonNullable: true, updateOn: 'change' }),
@@ -95,15 +96,18 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
       // Get the native textarea element inside the cm-comment component
       const textarea = this.reasonFieldRef.nativeElement.querySelector('textarea');
       if (textarea) {
-        // Listen to native 'input' events (fires on every keystroke) to trigger immediate validation
+        // Listen to native 'input' events to trigger immediate validation.
+        // Debounced so a long field doesn't re-run the full setValue/validity pass on every keystroke.
         this.nativeInputListener = () => {
-          // Update the form control value from the textarea
-          const currentValue = textarea.value;
-          if (this.form.controls.Reason.value !== currentValue) {
-            this.form.controls.Reason.setValue(currentValue);
-            this.form.controls.Reason.updateValueAndValidity();
-            this.cdr.detectChanges();
-          }
+          clearTimeout(this.nativeInputDebounceTimer);
+          this.nativeInputDebounceTimer = setTimeout(() => {
+            const currentValue = textarea.value;
+            if (this.form.controls.Reason.value !== currentValue) {
+              this.form.controls.Reason.setValue(currentValue);
+              this.form.controls.Reason.updateValueAndValidity();
+              this.cdr.detectChanges();
+            }
+          }, 150);
         };
         textarea.addEventListener('input', this.nativeInputListener);
       }
@@ -112,6 +116,7 @@ export class EmergencyAccessModalComponent implements OnInit, AfterViewInit, OnD
 
   ngOnDestroy(): void {
     this.valueChangesSubscription?.unsubscribe();
+    clearTimeout(this.nativeInputDebounceTimer);
 
     // Clean up the native event listener
     if (this.nativeInputListener && this.reasonFieldRef) {

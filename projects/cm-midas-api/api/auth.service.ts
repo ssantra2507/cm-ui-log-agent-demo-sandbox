@@ -17,6 +17,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { ActivateEmergencyAccessRequest } from '../model/activateEmergencyAccessRequest';
 import { AuthResult } from '../model/authResult';
 import { CompleteMfaLoginRequest } from '../model/completeMfaLoginRequest';
 import { EmailHyperlinkNavigation } from '../model/emailHyperlinkNavigation';
@@ -815,15 +816,12 @@ export class AuthService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public activateEmergencyAccess(reason?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
-    public activateEmergencyAccess(reason?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
-    public activateEmergencyAccess(reason?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
-    public activateEmergencyAccess(reason?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public activateEmergencyAccess(body?: ActivateEmergencyAccessRequest, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
+    public activateEmergencyAccess(body?: ActivateEmergencyAccessRequest, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
+    public activateEmergencyAccess(body?: ActivateEmergencyAccessRequest, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
+    public activateEmergencyAccess(body?: ActivateEmergencyAccessRequest, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         let headers = this.defaultHeaders;
-        if (reason !== undefined && reason !== null) {
-            headers = headers.set('reason', String(reason));
-        }
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -843,10 +841,19 @@ export class AuthService {
 
         // to determine the Content-Type header
         const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
         ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
 
         return this.httpClient.request<AuthResult>('post',`${this.basePath}/api/Auth/ActivateEmergencyAccess`,
             {
+                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

@@ -1,37 +1,48 @@
 <div class="p-3" data-testid="emergency-access-modal">
   @if (blocked) {
-  <!-- AB#1778217: at least one pill open — block Activate/End with a close-your-forms notice -->
-  <div class="d-flex justify-content-end pb-2">
-    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="onClose()" data-testid="emergency-access-close"></sympl-icon>
+  <!-- AB#1801113: matches cm-message's warning-dialog shape - icon above title, Cancel + OK, no close X -->
+  <div class="row my-3">
+    <sympl-icon name="si-alert-diamond" size="xl" class="text-center"></sympl-icon>
+  </div>
+  <div class="row my-3">
+    <div class="col modal-title text-center">{{ isActivate ? 'Activate Emergency Access' : 'End Emergency Access' }}</div>
   </div>
 
-  <div class="text-center mb-3">
-    <div class="modal-title">{{ isActivate ? 'Activate Emergency Access' : 'End Emergency Access' }}</div>
-  </div>
-
-  <div class="text-center py-3" data-testid="emergency-access-blocked">
-    <p class="modal-body-text mb-0">
+  <div class="row my-3 mx-3" data-testid="emergency-access-blocked">
+    <p class="col modal-body-text pe-3 text-center mb-0">
       Close any open forms before {{ isActivate ? 'activating' : 'ending' }} Emergency Access.
     </p>
   </div>
 
-  <div class="d-flex justify-content-center pt-4">
-    <sympl-primary-button text="OK" (click)="onClose()" data-testid="emergency-access-ok"></sympl-primary-button>
+  <div class="row my-3">
+    <div class="col d-flex justify-content-center">
+      <sympl-secondary-button text="Cancel" class="m-2" (click)="onClose()" data-testid="emergency-access-close"></sympl-secondary-button>
+      <sympl-primary-button text="OK" class="m-2" (click)="onClose()" data-testid="emergency-access-ok"></sympl-primary-button>
+    </div>
   </div>
   } @else {
-  <!-- AB#1778217: Help only, no title bar/Close X -->
-  <div class="d-flex justify-content-end pb-2">
-    <sympl-tertiary-button
-      icon="si-help-circle"
-      text="Help"
-      (click)="onHelp()"
-      data-testid="emergency-access-help"
-    ></sympl-tertiary-button>
-  </div>
-
   @if (isActivate) {
-  <div class="text-center mb-3">
-    <div class="modal-title">Activate Emergency Access</div>
+  <!-- AB#1801113: title + icon-only Help on one row, matching the Settings modal header -->
+  <div class="row mb-3">
+    <div class="col flex-grow-1 modal-title">Activate Emergency Access</div>
+    <div class="col-3 text-end">
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        aria-label="Help"
+        class="header-icon"
+        (click)="onHelp()"
+        data-testid="emergency-access-help"
+      ></sympl-icon>
+      <sympl-icon
+        name="si-x"
+        size="md"
+        aria-label="Close"
+        class="header-icon"
+        (click)="onClose()"
+        data-testid="emergency-access-close-icon"
+      ></sympl-icon>
+    </div>
   </div>
 
   <!-- AB#1778217: hand-built, not sympl-message-bar -- that stays hidden until shown imperatively -->
@@ -39,17 +50,20 @@
     <sympl-icon name="si-alert-triangle" size="md" color="warning" class="warning-banner-icon"></sympl-icon>
     <div class="warning-banner-text">
       <p class="fw-bold mb-1">WARNING!</p>
+      <p class="mb-2">This function is intended for EMERGENCY USE ONLY.</p>
+      <p class="mb-2">
+        Activation of Emergency Access allows special access to patient data. Activation will be logged and
+        notification emails will be distributed.
+      </p>
       <p class="mb-0">
-        This function is intended for EMERGENCY USE ONLY. Activation of Emergency Access allows special
-        access to patient data. Activation will be logged and notification emails will be distributed. Use
-        the End Emergency Access option or log off to end this functionality and return to your normal
+        Use the End Emergency Access menu item or log off to end this functionality and return to your normal
         access.
       </p>
     </div>
   </div>
 
   <form [formGroup]="form" class="pt-3">
-    <label for="emergencyAccessReason" class="form-label pb-1 required">Reason for Activation:</label>
+    <label for="emergencyAccessReason" class="reason-label pb-1 required">Reason for Activation:</label>
     <cm-comment
       #reasonField
       id="emergencyAccessReason"
@@ -62,11 +76,11 @@
   </form>
 
   <div class="d-flex justify-content-end align-items-center gap-2 pt-3">
-    <sympl-tertiary-button
-      text="Close"
+    <sympl-secondary-button
+      text="Cancel"
       (click)="onClose()"
       data-testid="emergency-access-close"
-    ></sympl-tertiary-button>
+    ></sympl-secondary-button>
     <sympl-primary-button
       text="OK"
       [disabled]="isOkDisabled"
@@ -75,26 +89,43 @@
     ></sympl-primary-button>
   </div>
   } @else {
-  <!-- AB#1778217: End mode mirrors the "Terminate session" confirm dialog, header styled like Activate's -->
-  <div class="text-center mb-3">
-    <div class="modal-title">End Emergency Access</div>
+  <!-- AB#1801113: End mode mirrors the app's Caution-dialog convention (cm-message), not Activate's form header -->
+  <div class="d-flex justify-content-end">
+    <sympl-icon
+      name="si-help-circle"
+      size="md"
+      aria-label="Help"
+      class="header-icon"
+      (click)="onHelp()"
+      data-testid="emergency-access-help"
+    ></sympl-icon>
+  </div>
+  <div class="row my-3">
+    <sympl-icon name="si-alert-diamond" size="xl" class="text-center"></sympl-icon>
+  </div>
+  <div class="row my-3">
+    <div class="col modal-title text-center">End Emergency Access</div>
   </div>
 
-  <div class="text-center py-3" data-testid="emergency-access-end-confirm">
-    <p class="modal-body-text mb-0">Click OK to end Emergency Access. Your normal access will be restored.</p>
+  <div class="row my-3 mx-3" data-testid="emergency-access-end-confirm">
+    <p class="col modal-body-text pe-3 text-center mb-0">Click OK to end Emergency Access. Your normal access will be restored.</p>
   </div>
 
-  <div class="d-flex justify-content-center align-items-center gap-3 pt-4">
-    <sympl-tertiary-button
-      text="Cancel"
-      (click)="onClose()"
-      data-testid="emergency-access-close"
-    ></sympl-tertiary-button>
-    <sympl-primary-button
-      text="End Emergency Access"
-      (click)="onOk()"
-      data-testid="emergency-access-ok"
-    ></sympl-primary-button>
+  <div class="row my-3">
+    <div class="col d-flex justify-content-center">
+      <sympl-secondary-button
+        text="Cancel"
+        class="m-2"
+        (click)="onClose()"
+        data-testid="emergency-access-close"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        text="End Emergency Access"
+        class="m-2"
+        (click)="onOk()"
+        data-testid="emergency-access-ok"
+      ></sympl-primary-button>
+    </div>
   </div>
   }
   }

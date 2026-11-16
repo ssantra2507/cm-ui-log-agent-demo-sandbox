@@ -673,7 +673,7 @@ export class AuthenticationService {
    * @returns Observable to the re-login AuthResult (new token/session)
    */
   public activateEmergencyAccess(reason: string): Observable<AuthResult> {
-    return this.authService.activateEmergencyAccess(reason);
+    return this.authService.activateEmergencyAccess({ Reason: reason });
   }
 
   /** End Emergency Access for the current user — legacy's Tools > "End Emergency Access" (AB#1778217). Same

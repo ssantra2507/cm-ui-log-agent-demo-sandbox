@@ -1,3 +1,4 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
@@ -11,9 +12,10 @@
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
-// Form labels
-.form-label {
-  @include typography-content('bodysm', --alloy-alias-color-text-default);
+// Reason label — matches Settings modal's website-cred-label token + left padding (AB#1801113)
+.reason-label {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  padding-left: 0.625 * symplr-tools.get-spacing('sm');
 }
 
 // AB#1778217: same hand-built warning-banner rules as record-delete-tab.component.scss / move-encounter-sidebar.component.scss.
@@ -40,4 +42,10 @@
 // the `[rows]` binding — pierce it with ::ng-deep so the Reason field renders at the taller height.
 :host ::ng-deep cm-comment textarea {
   height: 220px;
+}
+
+// Header icons (Help/Close) don't carry a pointer cursor on their own — Settings' equivalents get it
+// for free from `.modal-header` (cm-core/styles/modal.scss); this modal has no such wrapper.
+.header-icon {
+  cursor: pointer;
 }
