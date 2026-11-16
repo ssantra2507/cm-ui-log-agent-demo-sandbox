@@ -9,6 +9,10 @@
 .lower-btn-row {
   padding-right: 2.65rem;
 }
+
+:host-context(body.sidebar-is-open) .lower-btn-row {
+  padding-right: 1.7rem;
+}
 .new-encounter-buttons .lower-btn-row {
   position: relative;
 }

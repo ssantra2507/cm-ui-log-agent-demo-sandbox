@@ -1,6 +1,14 @@
 // Import shared form-with-outer-scroll pattern
 @use 'src/cm-app/form-tabs-alloy-migration' as form-scroll;
 
+.padding-right {
+  padding-right: 0.6rem !important;
+}
+
+.content-wrapper-sidebar-open > cm-risk-mgmt-employee-health > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.6rem !important;
+}
+
 // Apply shared outer-scroll pattern for Employee Health
 .employee-health-form {
   @include form-scroll.form-with-outer-scroll('cm-risk-mgmt-employee-health');
