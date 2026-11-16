@@ -336,18 +336,23 @@ export class RulesService {
     this.context = context;
     if (context) {
       // Most recent claim last, so `releaseContext` can hand the context back to whoever held it before.
-      this.liveContexts = this.liveContexts.filter((live) => live !== context);
-      this.liveContexts.push(context);
+      this.liveContexts = this.liveContexts.filter((ref) => {
+        const live = ref.deref();
+        return live !== undefined && live !== context;
+      });
+      this.liveContexts.push(new WeakRef(context));
     }
   }
 
   /**
    * Every context that has claimed this service and not yet released it, oldest first.
    *
-   * Only live owners belong here: each `cm-tab-user-fields` releases itself in `ngOnDestroy`, so this list
-   * never keeps a destroyed component reachable — which is the whole point of `releaseContext`.
+   * Held as `WeakRef`s so this list can never be what keeps an owner alive. `cm-tab-user-fields` releases
+   * itself in `ngOnDestroy`, but an owner that claimed and never released (none today: `setContext` has a
+   * single caller) would otherwise be pinned by this root service, which is the leak `releaseContext` exists
+   * to fix. Such an entry drops out once its owner is collected.
    */
-  private liveContexts: ContextInterface[] = [];
+  private liveContexts: WeakRef<ContextInterface>[] = [];
 
   /**
    * Releases a context whose owner is being destroyed.
@@ -364,9 +369,12 @@ export class RulesService {
    * @param context - the context whose owner is going away
    */
   public releaseContext(context: ContextInterface): void {
-    this.liveContexts = this.liveContexts.filter((live) => live !== context);
+    this.liveContexts = this.liveContexts.filter((ref) => {
+      const live = ref.deref();
+      return live !== undefined && live !== context;
+    });
     if (this.context === context) {
-      this.context = this.liveContexts[this.liveContexts.length - 1] ?? null;
+      this.context = this.liveContexts[this.liveContexts.length - 1]?.deref() ?? null;
     }
   }
   /**

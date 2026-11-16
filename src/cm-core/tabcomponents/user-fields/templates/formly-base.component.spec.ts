@@ -219,6 +219,25 @@ describe('FormlyBaseComponent', () => {
       return c;
     };
 
+    it('should keep processing the batch when one field throws, then surface the error', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      const group = new UntypedFormGroup({ a, b });
+      spyOn(group, 'updateValueAndValidity').and.callThrough();
+      const boom = new Error('validator failed');
+      const failing = fieldFor(a, [Validators.required]);
+      spyOn(failing, 'applyFieldValidators').and.throwError(boom);
+
+      failing.ngAfterViewInit();
+      fieldFor(b, [Validators.required]).ngAfterViewInit();
+      // The flush finishes the whole batch, then re-throws on its own timer (run within the same tick here),
+      // so the error still reaches the ErrorHandler instead of being swallowed.
+      expect(() => tick()).toThrow(boom);
+
+      expect(b.errors).toEqual({ required: true });
+      expect(group.updateValueAndValidity).toHaveBeenCalledTimes(1);
+    }));
+
     it('should drain every field in one timer and refresh the shared parent once', fakeAsync(() => {
       const a = new UntypedFormControl('');
       const b = new UntypedFormControl('');

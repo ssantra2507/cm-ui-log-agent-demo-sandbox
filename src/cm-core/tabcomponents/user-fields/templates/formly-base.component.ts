@@ -39,15 +39,36 @@ const flushValidatorAttach = (): void => {
   const batch = [...pendingValidatorAttach];
   pendingValidatorAttach.clear();
   const ancestors = new Set<AbstractControl>();
+  // Each field (and each ancestor refresh) is isolated, as it was when every field had its own timer: one
+  // throwing validator must not leave the rest of the batch without validators. Errors are re-thrown
+  // asynchronously afterwards, so they still reach Angular's ErrorHandler like the old per-field timer did.
+  const errors: unknown[] = [];
   for (const component of batch) {
-    const control = component.applyFieldValidators();
-    for (let p = control?.parent; p; p = p.parent) ancestors.add(p);
+    try {
+      const control = component.applyFieldValidators();
+      for (let p = control?.parent; p; p = p.parent) ancestors.add(p);
+    } catch (error) {
+      errors.push(error);
+      // The control may already carry the new validators; still refresh its ancestors.
+      for (let p = component.formControl?.parent; p; p = p.parent) ancestors.add(p);
+    }
   }
   // Deepest first, `onlySelf`, so each group recomputes from already-current children exactly once and still
   // emits its own valueChanges/statusChanges once, as it did before (just not once per field).
   [...ancestors]
     .sort((a, b) => controlDepth(b) - controlDepth(a))
-    .forEach((group) => group.updateValueAndValidity({ onlySelf: true }));
+    .forEach((group) => {
+      try {
+        group.updateValueAndValidity({ onlySelf: true });
+      } catch (error) {
+        errors.push(error);
+      }
+    });
+  errors.forEach((error) =>
+    setTimeout(() => {
+      throw error;
+    })
+  );
 };
 
 //Enum for field control default width

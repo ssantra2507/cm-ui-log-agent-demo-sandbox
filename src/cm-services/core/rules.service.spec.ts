@@ -326,6 +326,14 @@ describe('RulesService', () => {
         appVarData: {},
       }) as unknown as ContextInterface;
 
+    it('should hold live owners only weakly, so an owner that never releases is not pinned', () => {
+      service.setContext(makeContext());
+      service.setContext(makeContext());
+      const live = (service as any).liveContexts as unknown[];
+      expect(live.length).toBe(2);
+      live.forEach((ref) => expect(ref instanceof WeakRef).toBeTrue());
+    });
+
     it('should drop the context when its only owner is released, so nothing keeps it reachable', () => {
       const only = makeContext();
       service.setContext(only);

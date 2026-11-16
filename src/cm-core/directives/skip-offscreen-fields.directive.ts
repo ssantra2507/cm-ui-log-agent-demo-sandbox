@@ -1,17 +1,22 @@
 import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy, inject } from '@angular/core';
 
-/** Class put on a `formly-field` that is far outside the scroll viewport. */
+/** Class put on a row's block-level box while it is far outside the scroll viewport. */
 export const OFFSCREEN_SKIP_CLASS = 'cm-offscreen-skip';
 
 const STYLE_ID = 'cm-offscreen-skip-style';
 
 /*
- * `display: block` because `content-visibility` has no effect on inline boxes, and `formly-field` is an
- * inline custom element. It is a class rule, not an inline style, so formly's own inline
- * `display: none` (a field hidden by a rule) still wins. The measured size goes inline per element (see
- * below), so a skipped field keeps its exact footprint and the scroll position never jumps.
+ * Only `content-visibility`. `display` is never changed: the class goes on a box that is already block-level
+ * (see `blockBoxOf`), so skipping and un-skipping a row cannot move it, and the measured size set inline next
+ * to it is the size of that same box.
  */
-const STYLE = `.${OFFSCREEN_SKIP_CLASS} { display: block; content-visibility: auto; }`;
+const STYLE = `.${OFFSCREEN_SKIP_CLASS} { content-visibility: auto; }`;
+
+/** Display values whose box `content-visibility` applies to (it has no effect on inline boxes). */
+const BLOCK_LEVEL = new Set(['block', 'flex', 'grid', 'flow-root', 'list-item', 'table']);
+
+/** How long the DOM must be quiet before rows are (re)scanned, so a render burst costs one scan. */
+const RESCAN_DELAY_MS = 150;
 
 /** Adds the skip rule to the document once. */
 const ensureStyle = (doc: Document): void => {
@@ -22,6 +27,26 @@ const ensureStyle = (doc: Document): void => {
   style.id = STYLE_ID;
   style.textContent = STYLE;
   doc.head.appendChild(style);
+};
+
+/**
+ * The outermost already-block-level box of a row: the `formly-field` itself when it is block-level (a flex item
+ * is blockified, which covers most rows), else down through its single-child chain of inline wrappers
+ * (`formly-field` > wrapper host > ...). `undefined` when there is none (no box yet, hidden by a rule, or real
+ * inline content): such a row is left alone and tried again on the next scan.
+ */
+const blockBoxOf = (field: Element): HTMLElement | undefined => {
+  const view = field.ownerDocument.defaultView;
+  for (let el: Element | null = field; el; el = el.children.length === 1 ? el.children[0] : null) {
+    const { display } = view.getComputedStyle(el);
+    if (BLOCK_LEVEL.has(display)) {
+      return el as HTMLElement;
+    }
+    if (display !== 'inline' && display !== 'contents') {
+      return undefined;
+    }
+  }
+  return undefined;
 };
 
 /** Nearest scrolling ancestor, or `null` (the viewport). */
@@ -65,7 +90,11 @@ export class SkipOffscreenFieldsDirective implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
   private intersection: IntersectionObserver | undefined;
   private mutation: MutationObserver | undefined;
+  /** Boxes being watched. */
   private readonly observed = new Set<Element>();
+  /** Each `formly-field`'s resolved box; re-resolved when that box is replaced (a wrapper re-rendered). */
+  private readonly resolved = new WeakMap<Element, Element>();
+  private rescanTimer: ReturnType<typeof setTimeout> | undefined;
 
   ngAfterViewInit(): void {
     if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') {
@@ -80,19 +109,26 @@ export class SkipOffscreenFieldsDirective implements AfterViewInit, OnDestroy {
         rootMargin: margin,
       });
       // Fields render after this hook (formly is lazy, user-fields sits behind @defer, tabs re-render).
-      this.mutation = new MutationObserver(() => this.observeFields());
+      this.mutation = new MutationObserver(() => this.scheduleRescan());
       this.mutation.observe(this.host, { childList: true, subtree: true });
       this.observeFields();
     });
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.rescanTimer);
     this.intersection?.disconnect();
     this.mutation?.disconnect();
     this.observed.clear();
   }
 
-  /** Starts watching every `formly-field` under the host that is not watched yet, and forgets removed ones. */
+  /** Debounced `observeFields`. */
+  private scheduleRescan(): void {
+    clearTimeout(this.rescanTimer);
+    this.rescanTimer = setTimeout(() => this.observeFields(), RESCAN_DELAY_MS);
+  }
+
+  /** Starts watching the block box of every `formly-field` not resolved yet, and forgets removed boxes. */
   private observeFields(): void {
     for (const el of Array.from(this.observed)) {
       if (!el.isConnected) {
@@ -100,10 +136,18 @@ export class SkipOffscreenFieldsDirective implements AfterViewInit, OnDestroy {
         this.observed.delete(el);
       }
     }
-    this.host.querySelectorAll('formly-field').forEach((el) => {
-      if (!this.observed.has(el)) {
-        this.observed.add(el);
-        this.intersection?.observe(el);
+    this.host.querySelectorAll('formly-field').forEach((field) => {
+      if (this.resolved.get(field)?.isConnected) {
+        return;
+      }
+      const box = blockBoxOf(field);
+      if (!box) {
+        return;
+      }
+      this.resolved.set(field, box);
+      if (!this.observed.has(box)) {
+        this.observed.add(box);
+        this.intersection?.observe(box);
       }
     });
   }
@@ -119,7 +163,7 @@ export class SkipOffscreenFieldsDirective implements AfterViewInit, OnDestroy {
         continue;
       }
       const { width, height } = entry.boundingClientRect;
-      // A field hidden by a rule (display: none) has no box: leave it alone.
+      // A row hidden by a rule (display: none) has no box: leave it alone.
       if (!width && !height) {
         continue;
       }
