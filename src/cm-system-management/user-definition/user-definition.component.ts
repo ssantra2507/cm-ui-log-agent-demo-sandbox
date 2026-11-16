@@ -2123,17 +2123,9 @@ export class UserDefinitionComponent
     // already closed the entry log)
     this.afterAccessLoggedSave(action);
 
-    // Only when there was no entry log to close. Legacy writes exactly ONE exit log per save
-    // (UserDefinition.vb:3486-3492: `DataSaved = True`, `EntryLog = False`, `OID = Me.AccessLogID`), and
-    // because this screen always posts an entry log on open — for a new record too
-    // (UserDefinition.vb:3680-3690, the Add path) — `AccessLogID` is normally already set and
-    // `setAccessLogAction` has just produced that exact row. Re-posting with the record OID on top of it
-    // would append a second row legacy never writes. The record OID is not lost either way: the DP case in
-    // `accessLogAdd` (modulecomponent.ts:1317) carries it as `UserDefinitionOID`, which is the field legacy
-    // itself populates. The guard keeps the base's intended safety net for the one case its doc describes —
-    // a Create whose entry log never landed.
-    // AB#1778958: no follow-up Create - with no entry row the save's Create is already its own (closed) row, so
-    // posting again wrote a duplicate Create
+    // AB#1778958: no follow-up postAccessLogUpdate. logAccessOnSave's accessLogAdd already wrote the save row -
+    // closing the entry row, or, when the entry id never landed, as its own closed row - so a follow-up Create
+    // would be a duplicate. The record OID travels as `UserDefinitionOID` (the DP case in accessLogAdd).
 
     this.userOID = savedOID || this.userOID;
     this.isNewRecord = false;

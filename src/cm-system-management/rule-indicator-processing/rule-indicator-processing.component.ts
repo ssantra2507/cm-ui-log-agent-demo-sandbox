@@ -946,7 +946,7 @@ export class RuleIndicatorProcessingComponent
    * same row as the real action, with `DataSaved` following from it. Correlating to the page's own
    * `AccessLogID` (the one entry log `logEntryAccess()` posts on open) was the bug — every action ended up
    * updating *that* row instead of creating its own, so later actions overwrote earlier ones. A plain
-   * `Access` (tab click) is the entry call alone — nothing to close. Each row still names which section
+   * `Access` (tab click) is closed straight away too (AB#1778958: a `Cancel` exit, sent as Access). Each row still names which section
    * (Worklist Rules → STPW, Indicators → STP) the action actually touched.
    */
   private logAction(action: AccessLogAction, functionCode: MidasFunctions): void {

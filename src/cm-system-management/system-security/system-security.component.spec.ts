@@ -737,8 +737,13 @@ describe('SystemSecurityComponent', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       component.saveForm(true);
 
-      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
+      // The Modify, then (AB#1778958) the close's exit on SD's Access row - a Save & close ends every tab row.
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      expect(accessLogService.addAuditLog.calls.argsFor(0)[0].Action).toBe(AccessLogAction.Modify);
+      const exit = accessLogService.addAuditLog.calls.argsFor(1)[0];
+      expect(exit.Action).toBe(AccessLogAction.Cancel);
+      expect(exit.EntryLog).toBeFalse();
+      expect(exit.FunctionCode).toBe('SD');
     });
 
     it('logs Modify for only the one tab the user accessed, when a no-op save has nothing dirty', () => {
