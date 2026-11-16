@@ -29,7 +29,7 @@
   // sibling of the container, not nested inside its padding). Measured via
   // devtools: default 2.35rem left the last button ~28px short of the
   // content border once .container-fluid's own gutter and the Bootstrap
-  // col's padding are accounted for; 1rem here closes that gap.
+  // col's padding are accounted for; 1.8rem here closes that gap.
   --cm-form-footer-padding-right: 1.8rem;
 
   .position-absolute {
