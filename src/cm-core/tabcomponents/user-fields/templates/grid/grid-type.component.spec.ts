@@ -1194,6 +1194,40 @@ describe('DatatableTypeComponent', () => {
       expect(setCurrentRow).toHaveBeenCalledWith(0);
       expect(setCurrentRow).toHaveBeenCalledWith(1);
     }));
+
+    // ── Grid rule row tracking: the blank last row must not steal the current row ──
+
+    it('should not move the current row to the blank last row when addGridRow clears it', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[1]);
+      component.clearItem(fa.controls[1]);
+      tick(100);
+
+      expect(setCurrentRow).not.toHaveBeenCalled();
+    }));
+
+    it('should still move the current row to a non-last row cleared to empty', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[0]);
+      fa.controls[0].get('col1').setValue('');
+      tick(100);
+
+      expect(setCurrentRow).toHaveBeenCalledWith(0);
+    }));
   });
 
   describe('findInvalidControls', () => {

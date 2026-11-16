@@ -29,7 +29,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -1038,7 +1038,11 @@ export class NeonatalComponent
     this.sharedDocumentListSave();
 
     this.subSink.sink = this.neonatalService
-      .setNeonatal({ Data: payload, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      .setNeonatal({
+        Data: payload,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response < 0) {

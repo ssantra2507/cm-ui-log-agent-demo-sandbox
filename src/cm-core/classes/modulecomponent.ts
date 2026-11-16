@@ -341,7 +341,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.theForm = this.getReactiveForm();
     this.navStartEventSubscribe();
     if (this.loaderService) {
-      this.loaderService.isLoading.subscribe((v) => {
+      // Must be tracked: isLoading is a root BehaviorSubject, so an untracked subscription
+      // pins this component (and its detached DOM tree) in memory forever.
+      this.subSink.sink = this.loaderService.isLoading.subscribe((v) => {
         this.isLoading = v;
       });
     }
@@ -976,6 +978,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
     this.resetSubSink.unsubscribe();
+    // This override does not call super.ngOnDestroy(), so release OpenComponent's constructor-time
+    // subscriptions (`showRules$`) explicitly (AB#1799473).
+    this.unsubscribeBaseSubscriptions();
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */
@@ -1550,8 +1555,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * set the event and the accesslogsaved
    */
   navStartEventSubscribe() {
-    // this.navSubscription = this.router.events.subscribe((event: Event) => {
-    this.router.events.subscribe((event: Event) => {
+    // Stored so unsubscribeHandler() (called from ngOnDestroy) can release it. router.events lives for
+    // the app's lifetime, so an untracked subscription leaks every ModuleComponent instance.
+    // Several subclasses call this again after super(); drop the earlier subscription so it isn't doubled.
+    this.navSubscription?.unsubscribe();
+    this.navSubscription = this.router.events.subscribe((event: Event) => {
       if (event instanceof NavigationStart) {
         if (event.url !== '/login') {
           this.AccessLogSaved = true;

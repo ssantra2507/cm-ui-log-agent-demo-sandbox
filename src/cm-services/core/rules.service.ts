@@ -800,17 +800,26 @@ export class RulesService {
     return true;
   }
 
-  /** Parses a CheckBox value, handling the literal string "True"/"False" — `Boolean('False')` is `true` in JS. */
+  /** Parses a CheckBox value, handling the literal string "True"/"False"/"Yes"/"No"/"Y"/"N" — `Boolean('False')` is `true` in JS. */
   private toCheckboxBoolean(value: unknown): unknown {
     if (typeof value === 'string') {
       const normalized = value.trim().toLowerCase();
-      if (normalized === 'false') {
+      if (normalized === 'false' || normalized === 'no' || normalized === 'n') {
         return false;
       }
-      if (normalized === 'true') {
+      if (normalized === 'true' || normalized === 'yes' || normalized === 'y') {
         return true;
       }
+      // Empty string should be treated as falsy
+      if (normalized === '') {
+        return false;
+      }
     }
+    // For boolean values, return as-is
+    if (typeof value === 'boolean') {
+      return value;
+    }
+    // For other truthy values, convert to boolean
     return value ? Boolean(value) : value;
   }
 
@@ -1146,10 +1155,19 @@ export class RulesService {
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => {
             if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
               const nested = val[condition.FieldID];
-              return typeof nested === 'object' && nested !== null
-                ? Number(nested?.OID) > 0
-                : !!nested && nested !== '';
+              if (nested !== undefined) {
+                return typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) > 0;
+              }
             }
             return !!val; // for primitives in array
           });
@@ -1163,11 +1181,20 @@ export class RulesService {
           // true if all values are empty or OID=0
           let dictFieldCondition = value.every((val) => {
             if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
               const nested = val[condition.FieldID];
-              const rowHasValue = typeof nested === 'object' && nested !== null
-                ? Number(nested?.OID) > 0
-                : !!nested && nested !== '';
-              return !rowHasValue;
+              if (nested !== undefined) {
+                const rowHasValue = typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+                return !rowHasValue;
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) <= 0;
+              }
             }
             return !val; // for primitives in array
           });
@@ -2607,9 +2634,35 @@ export class RulesService {
     const fieldIDs = action?.FieldIDs || [];
 
     const tryRun = () => {
-      const allControlsReady = fieldIDs.every(
-        (fieldID) => !!this.context.theForm?.get(fieldID) || !!this.context.userFields?.get(fieldID)
-      );
+      // Check if ALL target fields' FormControls actually exist in the form
+      // (not just metadata in userFields — dynamically created fields may have metadata
+      // but their controls haven't been built yet, causing SetValue to fail silently)
+      const allControlsReady = fieldIDs.every((fieldID) => {
+        // Check main form
+        if (this.context.theForm?.get(fieldID)) {
+          return true;
+        }
+
+        // Check grid rows if this is a grid-based field
+        if (this.gridRows && (this.gridCurentRowIndex >= 0 || index >= 0)) {
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (this.gridRows[rowIndex]?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        // Check grid via MemberOf
+        const memberOf = this.context.userFields?.get(fieldID)?.MemberOf;
+        if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
+          const gridArray = this.context.theForm?.get(memberOf) as FormArray;
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (gridArray?.at(rowIndex)?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        return false;
+      });
 
       if (allControlsReady) {
         this.actionSetValue(action, conditionMet, index);
@@ -2619,7 +2672,7 @@ export class RulesService {
           tryRun();
         }, delay);
       } else {
-        console.warn('actionSetValue not called');
+        console.warn('actionSetValue not called - target field control(s) not ready after retries:', fieldIDs);
       }
     };
 

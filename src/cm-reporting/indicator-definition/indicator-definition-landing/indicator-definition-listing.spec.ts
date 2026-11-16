@@ -248,6 +248,22 @@ describe('indicator-definition-listing', () => {
     it('should show a dash for a blank status', () => {
       expect(column('Status').emptyText).toBe('—');
     });
+
+    it('should let the Monitoring and Status columns sort as text', () => {
+      for (const field of ['Monitoring', 'Status']) {
+        expect(column(field).sortable).withContext(field).not.toBe(false);
+        expect(column(field).dataType).withContext(field).toBe('string');
+      }
+    });
+
+    it('should sort Status on its trimmed text, a blank staying empty for emptyText', () => {
+      const value = column('Status').value;
+      expect(value(row({ Status: ' Inactive' }))).toBe('Inactive');
+      expect(value(row({ Status: 'Active ' }))).toBe('Active');
+      expect(value(row({ Status: '  ' }))).toBe('');
+      expect(value(row({ Status: undefined }))).toBe('');
+      expect(value(null)).toBe('');
+    });
   });
 
   describe('copy source stash', () => {

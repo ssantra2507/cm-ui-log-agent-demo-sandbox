@@ -27,7 +27,7 @@ import { EMPTY } from 'rxjs';
 import { filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
-import { updateFormValidity } from 'src/cm-core/classes/utilities';
+import { updateFormValidity, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -977,7 +977,7 @@ export class MemberRelationsComponent
     this.subSink.sink = this.memberRelationsService
       .setMemberRelations(
         this.memberRelationsEvent,
-        this.extScreenData?.RootField ? this.extScreenData : null,
+        this.extScreenData?.RootField ? withoutSecureCommentMarkers(this.extScreenData) : null,
         saveOnly
       )
       .subscribe(

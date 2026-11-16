@@ -1066,6 +1066,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       // Row might have been removed/reordered
       const index = this.formControl.controls.indexOf(control);
       if (index === -1) return;
+      // The blank last row addGridRow appends (and clears) must not steal the current row from the row being edited
+      if (index === this.formControl.controls.length - 1 && !hasValue(control)) return;
       this.setCurrentRow(index);
     });
   }

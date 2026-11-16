@@ -21,6 +21,7 @@ import {
   MAX_WINDOW_WIDTH_IPAD,
   markControlPathsTouched,
   touchedControlPaths,
+  withoutSecureCommentMarkers,
 } from './utilities';
 import {
   UntypedFormGroup,
@@ -2221,5 +2222,68 @@ describe('Utilities.getFocusStudyBasePath (AB#1797671)', () => {
       'http://WEBDEV4/MIDASWEB/PROVCMQIDB2/T11-1/FOCUSSTUDY/FRAMEWORK/WINAPPENTRYPOINT.ASPX',
       '/MidasWeb/FocusStudy/Framework/',
     ].forEach((parameter) => expect(Utilities.getFocusStudyBasePath(parameter)).toBe(inline(parameter)));
+  });
+});
+
+describe('withoutSecureCommentMarkers (Bug 1737738)', () => {
+  const MARK = String.fromCharCode(4);
+
+  it('should pass null and undefined through', () => {
+    expect(withoutSecureCommentMarkers(null)).toBeNull();
+    expect(withoutSecureCommentMarkers(undefined)).toBeUndefined();
+  });
+
+  it('should return the same reference when there is no Data or no marker', () => {
+    const noData = { RootField: { Fields: [] } };
+    const noMarker = { Data: [{ FieldID: 'A', DisplayValue: 'plain' }, { FieldID: 'B', DisplayValue: null }] };
+    expect(withoutSecureCommentMarkers(noData)).toBe(noData);
+    expect(withoutSecureCommentMarkers(noMarker)).toBe(noMarker);
+  });
+
+  it('should strip only the leading marker from every marked row, grid rows included', () => {
+    const screenData = {
+      Name: 'UF',
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}--- hdr ---\nnew` },
+        { FieldID: 'GRID_SC', RowID: 2, DisplayValue: `${MARK}grid comment` },
+        { FieldID: 'MID', DisplayValue: `a${MARK}b` },
+        { FieldID: 'T', DisplayValue: 'plain' },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data.map((d) => d.DisplayValue)).toEqual(['--- hdr ---\nnew', 'grid comment', `a${MARK}b`, 'plain']);
+    expect(result.Data[1].RowID).toBe(2);
+    expect(result.Name).toBe('UF');
+  });
+
+  it('should not mutate the input, and should reuse unmarked rows', () => {
+    const marked = { FieldID: 'SC', DisplayValue: `${MARK}new` };
+    const plain = { FieldID: 'T', DisplayValue: 'plain' };
+    const screenData = { Data: [marked, plain] };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result).not.toBe(screenData);
+    expect(result.Data).not.toBe(screenData.Data);
+    expect(screenData.Data[0]).toBe(marked);
+    expect(marked.DisplayValue).toBe(`${MARK}new`);
+    expect(result.Data[0]).not.toBe(marked);
+    expect(result.Data[1]).toBe(plain);
+  });
+
+  it('should strip only one leading marker and ignore non-string values', () => {
+    const screenData = {
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}${MARK}x` },
+        { FieldID: 'N', DisplayValue: 5 as unknown as string },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data[0].DisplayValue).toBe(`${MARK}x`);
+    expect(result.Data[1].DisplayValue).toBe(5 as unknown as string);
   });
 });
