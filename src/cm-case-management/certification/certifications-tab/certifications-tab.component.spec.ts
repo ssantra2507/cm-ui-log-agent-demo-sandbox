@@ -2,7 +2,15 @@ import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testin
 import { CertificationsTabComponent } from './certifications-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CommonModule } from '@angular/common';
-import { AuthService, CoreService, HomeService, PatientService, WorklistService } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  CoreService,
+  HomeService,
+  NeonatalService as ApiNeonatalService,
+  PatientService,
+  QMService as ApiQMService,
+  WorklistService,
+} from 'projects/cm-midas-api';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -49,6 +57,10 @@ describe('CertificationsTabComponent', () => {
         WorklistService,
         CMValidators,
         HomeService,
+        // LockingService now depends on the generated QMService and NeonatalService, which are @Injectable()
+        // (not providedIn:'root'), so they must be provided here (same fix as favoritelookup.component.spec.ts).
+        ApiQMService,
+        ApiNeonatalService,
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
     }).compileComponents();
@@ -95,6 +107,19 @@ describe('CertificationsTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  // AB#1804621 - inlineError is a root BehaviorSubject; release the subscription on destroy.
+  describe('ngOnDestroy (AB#1804621)', () => {
+    it('should release the inlineError subscription', () => {
+      const inlineError = TestBed.inject(CommonPropertiesService).inlineError;
+      component.ngAfterViewInit();
+      const before = inlineError.observers.length;
+
+      component.ngOnDestroy();
+
+      expect(inlineError.observers.length).toBe(before - 1);
+    });
   });
 
   describe('closeRowExpansion', () => {

@@ -8,6 +8,7 @@ import {
   Input,
   OnChanges,
   OnInit,
+  OnDestroy,
   Output,
   ViewChild,
   ViewEncapsulation,
@@ -48,7 +49,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './certifications-tab.component.scss',
 })
-export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnInit {
+export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
@@ -122,6 +123,12 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.isLargeScreen = window.innerHeight > window.innerWidth && window.innerWidth < 992 ? false : true;
     }, 100);
   };
+
+  /** Releases subscriptions on destroy. `commonProperties.inlineError` is a root BehaviorSubject, so an
+   *  unreleased subscription keeps this tab, and the whole host form's view, alive for the session (AB#1804621). */
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
 
   ngOnInit(): void {
     window.addEventListener('orientationchange', this.onOrientationChange);

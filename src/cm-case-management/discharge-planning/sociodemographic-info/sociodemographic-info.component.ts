@@ -4,6 +4,7 @@ import {
   EventEmitter,
   Input,
   OnInit,
+  OnDestroy,
   Output,
   ViewEncapsulation,
   ChangeDetectionStrategy
@@ -29,7 +30,7 @@ import { RaceEthnicityComponent } from '../race-ethnicity/race-ethnicity.compone
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sociodemographic-info.component.scss',
 })
-export class SociodemographicInfoComponent implements OnInit {
+export class SociodemographicInfoComponent implements OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() theModel;
   @Input() isInquiry: boolean;
@@ -51,6 +52,13 @@ export class SociodemographicInfoComponent implements OnInit {
     private commonProperties: CommonPropertiesService,
     private customValidators: CMValidators
   ) {}
+
+  /** Releases subscriptions on destroy. `commonProperties.inlineError` is a root BehaviorSubject, so an
+   *  unreleased subscription keeps this tab, and the whole host form's view, alive for the session (AB#1804621). */
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.initialConfig();
     this.checkNoteValid();

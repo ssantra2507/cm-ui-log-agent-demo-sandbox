@@ -371,7 +371,9 @@ export class RiskEventComponent
     }
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
 
-    this.riskEventService.notifyFromQM
+    // Tracked: notifyFromQM lives on a root service, so an untracked subscription pins every closed
+    // Risk Event form (and its DOM) for the session (AB#1804621). Released by super.ngOnDestroy().
+    this.subSink.sink = this.riskEventService.notifyFromQM
       .pipe(
         delay(1000),
         filter((val) => val)
@@ -545,9 +547,6 @@ export class RiskEventComponent
     }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
-    if (this.riskEventService.notifyFromQM.closed) {
-      this.riskEventService.notifyFromQM.unsubscribe();
-    }
     this.byPassEventDuplicate = false;
     this.ConfirmPopModal.unsubscribe();
   }

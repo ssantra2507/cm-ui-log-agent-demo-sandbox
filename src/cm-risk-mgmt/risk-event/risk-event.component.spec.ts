@@ -3709,22 +3709,44 @@ describe('RiskEventComponent', () => {
     }));
   });
 
-  describe('ngOnDestroy - notifyFromQM closed', () => {
-    it('should unsubscribe from notifyFromQM when closed', () => {
-      component['formValueChangeSubscription'] = [];
+  // AB#1804621 - notifyFromQM lives on a root service; the subscription is tracked in subSink and released on
+  // destroy (the old `if (notifyFromQM.closed) notifyFromQM.unsubscribe()` guard never ran and would have
+  // closed the shared emitter for every later Risk Event instance).
+  describe('ngOnDestroy - notifyFromQM subscription (AB#1804621)', () => {
+    beforeEach(() => {
+      spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
+      spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      spyOn(component, 'getSecureComments').and.callFake(() => null);
+      spyOn(component, 'countOfList').and.callFake(() => null);
+      spyOn(component as any, 'loadLocalDictionaries').and.callFake(() => null);
+      component.patient = { Info: { Name: 'Test' } } as any;
+      component.riskEvent = testData.riskEvent;
       component['ConfirmPopModal'] = { unsubscribe: jasmine.createSpy('unsubscribe') } as any;
-      // Simulate closed subject
-      const closedSubject = new Subject<boolean>();
-      closedSubject.complete();
-      Object.defineProperty(riskEventService, 'notifyFromQM', {
-        value: closedSubject,
-        writable: true,
-      });
+    });
+
+    it('should stop reacting to notifyFromQM after destroy', fakeAsync(() => {
+      component.ngOnInit();
+      tick(500);
+
+      component.ngOnDestroy();
+      (riskEventService as any).notifyFromQM.next(true);
+      tick(1500);
+
+      expect(component.isCopyToQmDisabled).toEqual(false);
+    }));
+
+    it('should release its notifyFromQM observer without closing the shared emitter', fakeAsync(() => {
+      const shared = (riskEventService as any).notifyFromQM as Subject<boolean>;
+      const before = shared.observers.length;
+      component.ngOnInit();
+      tick(500);
+      expect(shared.observers.length).toBe(before + 1);
 
       component.ngOnDestroy();
 
-      expect(sidebarCommentsService.setCommentSidebarStatus).toHaveBeenCalledWith(false);
-    });
+      expect(shared.observers.length).toBe(before);
+      expect(shared.closed).toBeFalse();
+    }));
   });
 
   describe('afterUserFieldsLoaded - EventNo subscription', () => {
