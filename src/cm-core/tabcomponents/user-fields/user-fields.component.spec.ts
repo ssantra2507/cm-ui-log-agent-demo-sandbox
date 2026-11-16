@@ -41,6 +41,7 @@ describe('UserFieldsComponent', () => {
   beforeEach(async () => {
     mockRulesService = {
       setContext: jasmine.createSpy('setContext'),
+      releaseContext: jasmine.createSpy('releaseContext'),
       setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
       setclikedsaveformStatus: jasmine.createSpy('setclikedsaveformStatus'),
       setGridControls: jasmine.createSpy('setGridControls'),
@@ -157,6 +158,29 @@ describe('UserFieldsComponent', () => {
     it('should call rulesService.setContext with this component', () => {
       component.establishContext();
       expect(mockRulesService.setContext).toHaveBeenCalledWith(component);
+    });
+
+    it('should release the rules context on destroy', () => {
+      component.ngOnDestroy();
+      expect(mockRulesService.releaseContext).toHaveBeenCalledWith(component);
+    });
+
+    // A late field timer (the 1s `onChange()` in date/select fields) used to re-claim the root context
+    // for the destroyed component, leaking it again right after it was released.
+    it('should not re-claim the rules context once destroyed', () => {
+      component.ngOnDestroy();
+      mockRulesService.setContext.calls.reset();
+      component.establishContext();
+      expect(mockRulesService.setContext).not.toHaveBeenCalled();
+    });
+
+    it('should ignore field changes that arrive after destroy', () => {
+      mockRulesService.processRuleByConditionalID = jasmine.createSpy('processRuleByConditionalID');
+      component.ngOnDestroy();
+      mockRulesService.setContext.calls.reset();
+      component.onChange('field1');
+      expect(mockRulesService.setContext).not.toHaveBeenCalled();
+      expect(mockRulesService.processRuleByConditionalID).not.toHaveBeenCalled();
     });
   });
 

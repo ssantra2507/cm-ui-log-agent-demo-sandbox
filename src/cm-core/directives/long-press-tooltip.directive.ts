@@ -23,11 +23,16 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
   @Input() isTextControl?: boolean = false;
 
   private _timeout: ReturnType<typeof setTimeout>;
+  /** The 1s title-measuring timer from `ngAfterViewInit`. */
   private _titleTimeout: ReturnType<typeof setTimeout>;
-  /** Teardown functions returned by `renderer.listen` on `document` / `window`. Unlike template and
-   *  `@HostListener` bindings, Angular does not remove these when the directive is destroyed, and the global
-   *  target then keeps the directive - and through it the whole host view - alive (AB#1799473). */
-  private readonly unlisteners: (() => void)[] = [];
+  /**
+   * Unlisten functions for the `document` click and `window` resize listeners. `Renderer2.listen` on a
+   * global target is not removed when the host is destroyed; the caller has to call the returned function.
+   * Without that, `document` and `window` kept every destroyed host (and, through it, its whole view) alive,
+   * and every later click ran the handler of every dead instance. A 1000-field Form Definition preview has
+   * several hundred of these hosts, so each open/close leaked the whole preview.
+   */
+  private unlisteners: Array<() => void> = [];
   constructor(
     private elementRef: ElementRef,
     private utils: Utilities,
@@ -43,9 +48,7 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
             this.clickOutside.emit();
             this.hideTooltip.emit();
           }
-        })
-      );
-      this.unlisteners.push(
+        }),
         this.renderer.listen(window, 'resize', () => {
           this.utils.setBsTooltipVisibility(true);
           this.hideTooltip.emit();
@@ -70,9 +73,9 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.unlisteners.forEach((unlisten) => unlisten());
-    this.unlisteners.length = 0;
-    clearTimeout(this._timeout);
+    this.unlisteners = [];
     clearTimeout(this._titleTimeout);
+    clearTimeout(this._timeout);
   }
 
   // listen to touch event and emit event after 1000 ms, for ipad

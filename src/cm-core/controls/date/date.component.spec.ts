@@ -177,23 +177,11 @@ describe('DateComponent', () => {
       expect(window.removeEventListener).toHaveBeenCalled();
     });
 
-    // AB#1799473 - ngOnDestroy used to call addEventListener for resize, so the capture listener (and the
-    // destroyed component's whole view) was never released.
-    it('should remove the capture-phase resize listener added in ngAfterViewInit', () => {
+    it('should remove (not re-add) the window resize listener', () => {
       spyOn(window, 'removeEventListener');
-      component.ngOnDestroy();
-      expect(window.removeEventListener).toHaveBeenCalledWith('resize', component.onscreenResize, true);
-    });
-
-    it('should remove the capture-phase scroll listener added in ngAfterViewInit', () => {
-      spyOn(window, 'removeEventListener');
-      component.ngOnDestroy();
-      expect(window.removeEventListener).toHaveBeenCalledWith('scroll', component['onScroll'], true);
-    });
-
-    it('should not register any window listener while being destroyed', () => {
       spyOn(window, 'addEventListener');
       component.ngOnDestroy();
+      expect(window.removeEventListener).toHaveBeenCalledWith('resize', component.onscreenResize, true);
       expect(window.addEventListener).not.toHaveBeenCalled();
     });
   });

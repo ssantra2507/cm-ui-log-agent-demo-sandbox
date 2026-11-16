@@ -1,4 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
+import { SkipOffscreenFieldsDirective } from 'src/cm-core/directives/skip-offscreen-fields.directive';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -90,7 +91,7 @@ export interface PreviewLoadFailure {
 @Component({
   standalone: true,
   selector: 'cm-form-preview-form',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, SkipOffscreenFieldsDirective],
   providers: [CMValidators],
   templateUrl: './form-preview-form.component.html',
   styleUrls: ['../../../cm-focus/focus-entry/focus-entry.component.scss', './form-preview-form.component.scss'],

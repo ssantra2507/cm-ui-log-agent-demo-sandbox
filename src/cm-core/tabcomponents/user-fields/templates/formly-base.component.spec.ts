@@ -1,6 +1,7 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { FormlyBaseComponent } from './formly-base.component';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 
 class TestFormlyBaseComponent extends FormlyBaseComponent {}
 
@@ -208,6 +209,94 @@ describe('FormlyBaseComponent', () => {
 
       expect(unsubscribeSpy).toHaveBeenCalled();
     });
+  });
+
+  describe('ngAfterViewInit - batched validator attach (1000-field preview CPU)', () => {
+    const fieldFor = (control: UntypedFormControl, validation: unknown[]) => {
+      const c = new TestFormlyBaseComponent();
+      (c as any).field = { key: 'k', data: { inGrid: false }, validators: { validation } };
+      Object.defineProperty(c, 'formControl', { value: control, configurable: true });
+      return c;
+    };
+
+    it('should keep processing the batch when one field throws, then surface the error', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      const group = new UntypedFormGroup({ a, b });
+      spyOn(group, 'updateValueAndValidity').and.callThrough();
+      const boom = new Error('validator failed');
+      const failing = fieldFor(a, [Validators.required]);
+      spyOn(failing, 'applyFieldValidators').and.throwError(boom);
+
+      failing.ngAfterViewInit();
+      fieldFor(b, [Validators.required]).ngAfterViewInit();
+      // The flush finishes the whole batch, then re-throws on its own timer (run within the same tick here),
+      // so the error still reaches the ErrorHandler instead of being swallowed.
+      expect(() => tick()).toThrow(boom);
+
+      expect(b.errors).toEqual({ required: true });
+      expect(group.updateValueAndValidity).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should surface many failures through one timer, not one per field', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      new UntypedFormGroup({ a, b });
+      const first = new Error('first validator failed');
+      const second = new Error('second validator failed');
+      const failingA = fieldFor(a, [Validators.required]);
+      const failingB = fieldFor(b, [Validators.required]);
+      spyOn(failingA, 'applyFieldValidators').and.throwError(first);
+      spyOn(failingB, 'applyFieldValidators').and.throwError(second);
+
+      failingA.ngAfterViewInit();
+      failingB.ngAfterViewInit();
+
+      // Spy after the flush is already scheduled, so this counts only what the flush itself schedules.
+      // A timer per error is a change-detection pass per failing field - the cost the batching removes.
+      const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough();
+      let thrown: unknown;
+      try {
+        tick();
+      } catch (error) {
+        thrown = error;
+      }
+
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+      expect(thrown instanceof AggregateError).toBeTrue();
+      expect((thrown as AggregateError).errors).toEqual([first, second]);
+    }));
+
+    it('should drain every field in one timer and refresh the shared parent once', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      const b = new UntypedFormControl('');
+      const group = new UntypedFormGroup({ a, b });
+      const root = new UntypedFormGroup({ group });
+      spyOn(group, 'updateValueAndValidity').and.callThrough();
+      spyOn(root, 'updateValueAndValidity').and.callThrough();
+      const setTimeoutSpy = spyOn(window, 'setTimeout').and.callThrough();
+
+      fieldFor(a, [Validators.required]).ngAfterViewInit();
+      fieldFor(b, [Validators.required]).ngAfterViewInit();
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1);
+      tick();
+
+      expect(a.errors).toEqual({ required: true });
+      expect(b.errors).toEqual({ required: true });
+      expect(group.updateValueAndValidity).toHaveBeenCalledTimes(1);
+      expect(root.updateValueAndValidity).toHaveBeenCalledTimes(1);
+      expect(root.status).toEqual('INVALID');
+    }));
+
+    it('should skip a field destroyed before the batch runs', fakeAsync(() => {
+      const a = new UntypedFormControl('');
+      new UntypedFormGroup({ a });
+      const c = fieldFor(a, [Validators.required]);
+      c.ngAfterViewInit();
+      c.ngOnDestroy();
+      tick();
+      expect(a.hasValidator(Validators.required)).toBeFalse();
+    }));
   });
 
   describe('ngAfterViewInit', () => {
