@@ -67,7 +67,7 @@ enum minWidth {
       #table
       id="grid"
       class="bootstrap"
-      [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
+      [class.footer-disabled]="fieldData.isInquiry"
       style="width: calc(100% + 1px);"
       [rows]="formControl.controls"
       [columns]="to.columns"
