@@ -12,8 +12,8 @@ import {
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, defaultIfEmpty, map, switchMap, take } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
 import { getStyledText, Utilities } from '../classes/utilities';
@@ -88,6 +88,10 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   @Input() public leadingTerms: DictTerm[] = [];
   @Input() public trailingTerms: DictTerm[] = [];
 
+  /** Awaited (first emission, errors swallowed) before every server lookup — typeahead and search modal.
+   * Opt-in, `null` by default so no existing consumer changes. For session-staged dictionaries that must be
+   * built first, e.g. User Report Definition's SQL Column Name (legacy `grdQuestions_BeforeDictionaryLookup`). */
+  @Input() public beforeLookup: (() => Observable<unknown>) | null = null;
 
   /** Placeholder text for the typeahead input, e.g. "Search employee...". Empty by default so a
    *  consumer that doesn't set one keeps today's blank-input look. */
@@ -422,7 +426,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
         // `DictLookupComponent.loadDictionaryData`'s own copy of this check for the modal path).
         const isUserFunctionsSearch = this.dictionaryList[this.dictionary] === DictionaryEnum.Favorites;
         const searchTerm = this.dictionary === 'Favorites' ? this.resolveFavoritesSearchTerm(this.valueName) : this.valueName;
-        this.getDictionaryAsObservable(searchTerm).subscribe(
+        this.runBeforeLookup().pipe(switchMap(() => this.getDictionaryAsObservable(searchTerm))).subscribe(
           (result: DictTerm[]) => {
             this.searching = false;
             if (result) {
@@ -650,6 +654,11 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       MaxToReturn: DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
     };
+  }
+
+  /** {@link beforeLookup}, normalised to one emission. Synchronous `of(null)` when unset — behaviour unchanged. */
+  protected runBeforeLookup(): Observable<unknown> {
+    return this.beforeLookup ? this.beforeLookup().pipe(take(1), defaultIfEmpty(null), catchError(() => of(null))) : of(null);
   }
 
   /** getDictionary calls the dictionary service and subscribes to the result from the service to populate the list

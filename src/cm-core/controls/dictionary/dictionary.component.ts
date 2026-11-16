@@ -330,6 +330,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * dictionary control with that result.
    */
   public openDictionarySearch(_index?, _item?, seed?): void {
+    // Wait for `beforeLookup` so the modal's first lookup can't race it; synchronous when unset.
+    this.runBeforeLookup().subscribe(() => this.showDictionarySearch(seed));
+  }
+
+  private showDictionarySearch(seed?): void {
     // Only allow dictionary seed if it is different than the fully selected object.
     let mySeed = seed ?? this.typeahead.nativeElement.value;
     if (!seed && this.value) {

@@ -355,6 +355,7 @@
             <cm-dictionary
               formControlName="SQLColumnName"
               [dictionary]="sqlColumnDictionary"
+              [beforeLookup]="sqlColumnBeforeLookup(grid)"
               lookuptitle="SQL Column Name"
               fieldLabelText="SQL Column Name"
               container="body"
