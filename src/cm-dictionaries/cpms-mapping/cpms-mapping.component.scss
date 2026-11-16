@@ -30,7 +30,7 @@
   // devtools: default 2.35rem left the last button ~28px short of the
   // content border once .container-fluid's own gutter and the Bootstrap
   // col's padding are accounted for; 1rem here closes that gap.
-  --cm-form-footer-padding-right: 1rem;
+  --cm-form-footer-padding-right: 1.8rem;
 
   .position-absolute {
     position: static !important;
@@ -39,6 +39,13 @@
   .global-actions {
     position: static !important;
   }
+}
+
+// When favorites sidebar opens, the global rule applies `width: 75%` to `.lower-button-bar`,
+// but this footer is position:static inside a flex column that is already within the 75%-wide
+// content area — causing double-shrinking. Reset to 100% to prevent this.
+:host-context(body.sidebar-is-open) ::ng-deep .lower-button-bar {
+  width: 100% !important;
 }
 
 // Content area fills available space and enables internal scrolling
