@@ -238,6 +238,14 @@
       gap: 16px;
     }
 
+    /* In a column too narrow for caption + gap + icon, the caption truncates rather than pushing the
+       sort icon past the cell's clipped edge (the full caption is in the tooltip). */
+    .listing-header-cell__label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .listing-header-cell__sort-icon {
       flex-shrink: 0;
     }
