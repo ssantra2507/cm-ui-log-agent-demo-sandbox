@@ -12,7 +12,7 @@ import {
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
-import { Observable, of } from 'rxjs';
+import { defer, Observable, of } from 'rxjs';
 import { catchError, defaultIfEmpty, map, switchMap, take } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
@@ -658,7 +658,8 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   /** {@link beforeLookup}, normalised to one emission. Synchronous `of(null)` when unset — behaviour unchanged. */
   protected runBeforeLookup(): Observable<unknown> {
-    return this.beforeLookup ? this.beforeLookup().pipe(take(1), defaultIfEmpty(null), catchError(() => of(null))) : of(null);
+    // `defer` so a hook that throws synchronously lands in `catchError` instead of escaping before subscription.
+    return this.beforeLookup ? defer(() => this.beforeLookup()).pipe(take(1), defaultIfEmpty(null), catchError(() => of(null))) : of(null);
   }
 
   /** getDictionary calls the dictionary service and subscribes to the result from the service to populate the list
