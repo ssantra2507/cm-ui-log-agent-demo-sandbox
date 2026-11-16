@@ -2358,6 +2358,34 @@ describe('ConcurrentReviewEntryComponent', () => {
       expect(afterSaveSpy).toHaveBeenCalledWith({ OID: 1, SubOID: 5 }, null);
     });
 
+    it('should strip secure comment markers from posted user field data without mutating the tab data', async () => {
+      const buildMarked = () =>
+        ({
+          RootField: { Fields: [] },
+          Data: [
+            { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+            { FieldID: 'T1', DisplayValue: 'plain' },
+          ],
+        }) as any;
+      const episodeData = buildMarked();
+      const seriesData = buildMarked();
+      (component['child'].userFieldsData as jasmine.Spy).and.returnValue(episodeData);
+      (component['seriesUserFields'].userFieldsData as jasmine.Spy).and.returnValue(seriesData);
+      const setHCMSpy = spyOn(component['hcmApiService'], 'setHCMEntry').and.returnValue(of({ OID: 1, SubOID: 5 } as any));
+      spyOn<any>(component, 'afterSave');
+      component.status = 'Pending';
+
+      await component['saveConcurrentReviewData']();
+
+      const postData = setHCMSpy.calls.mostRecent().args[1] as any;
+      expect(postData.SeriesExtendedScreenData.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(postData.SeriesExtendedScreenData.Data[1].DisplayValue).toBe('plain');
+      expect(postData.EpisodeExtendedScreenData.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(postData.EpisodeExtendedScreenData.Data[1].DisplayValue).toBe('plain');
+      expect(seriesData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+      expect(episodeData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    });
+
     it('should call resetStatusControls false when user field rules fail', async () => {
       (component['child'].processOnSaveRules as jasmine.Spy).and.returnValue(Promise.resolve(false));
       component.status = 'Pending';

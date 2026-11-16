@@ -53,7 +53,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { delay, filter, map, of, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -691,7 +691,11 @@ export class DischargePlanningComponent
     this.saveOnly = !saveAndClose ? 1 : null;
     this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      ?.setHCMDischargePlanning({
+        Data: this.theData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe((response) => {
         if (response !== -1) {
           if (response > 0) {

@@ -644,6 +644,24 @@ describe('EmergencyRoomComponent', () => {
       expect(toastServiceMock.ErrorToast).toHaveBeenCalled();
       expect(component.saveClicked).toBeFalse();
     });
+
+    // Verifies secure-comment $C(4) markers are stripped from the posted ExtScreenData only, not from component state.
+    it('should strip secure-comment markers from the saved ExtScreenData but keep them on the component', async () => {
+      component['theData'] = { OID: 1, DischargeDiagnosis: [] } as any;
+      component.extScreenData = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+      encounterServiceMock.setEmergencyRoom.and.returnValue(of(1));
+      await component.saveForm(false);
+      const sentExt = encounterServiceMock.setEmergencyRoom.calls.mostRecent().args[0].ExtScreenData as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    });
   });
 
   describe('loadUFOnSelect', () => {

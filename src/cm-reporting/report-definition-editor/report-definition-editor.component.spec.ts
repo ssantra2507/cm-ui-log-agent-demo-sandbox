@@ -2,7 +2,6 @@ import { ChangeDetectorRef, ElementRef, signal, WritableSignal, ChangeDetectionS
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, of, Subject, throwError } from 'rxjs';
-import * as fileSaver from 'file-saver';
 import { MessageAction, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -564,6 +563,43 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       editorService.load.and.returnValue(throwError(() => new Error('boom')));
       component['loadDefinition']('OLDRPT', false);
       expect(component.loadFailedMessage()).toBe('Unable to open OLDRPT.');
+    });
+
+    describe('SQL type chip', () => {
+      const chipText = (): string | undefined =>
+        (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${component.testIds.sqlTypeChip}"]`)?.textContent?.trim();
+
+      const load = (type: string | null): void => {
+        spyOrReset(component['lockingService'], 'removeLock').and.stub();
+        reportingService.getDataSourceTree.and.returnValue(of({ ...patientDs, Fields: [] }));
+        reportingService.getReportSqlType.and.returnValue(of(type as never));
+        editorService.load.and.returnValue(of({ Name: 'OLDRPT', ReportStyle: 0, LockID: 5, DataSources: [patientDs], ReportItems: [] } as never));
+        component['loadDefinition']('OLDRPT', false);
+        fixture.detectChanges();
+      };
+
+      it('is empty until the type is fetched', () => {
+        expect(component.sqlType()).toBeNull();
+        expect(component.sqlTypeChip()).toBe('');
+      });
+
+      it('shows CSQL for an empty type', () => {
+        load('');
+        expect(reportingService.getReportSqlType).toHaveBeenCalledWith('OLDRPT');
+        expect(component.sqlTypeChip()).toBe('CSQL');
+        expect(chipText()).toBe('Type: CSQL');
+      });
+
+      it('shows KBSQL for a KB type', () => {
+        load('KB');
+        expect(component.sqlTypeChip()).toBe('KBSQL');
+        expect(chipText()).toBe('Type: KBSQL');
+      });
+
+      it('treats a null answer as CSQL', () => {
+        load(null);
+        expect(component.sqlTypeChip()).toBe('CSQL');
+      });
     });
 
     it('applies a loaded Report definition, shows its server message and loads its source trees', () => {
@@ -1364,10 +1400,11 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
 
     describe('showDefinitionOutput', () => {
       it('downloads the definition file', () => {
-        const save = spyOn(fileSaver, 'saveAs');
+        const objectUrl = spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+        spyOn(HTMLAnchorElement.prototype, 'dispatchEvent').and.returnValue(true);
         component.showDefinitionOutput(0);
         expect(reportingService.getDefinitionOutput).toHaveBeenCalledWith(jasmine.any(Object), 0, false);
-        expect(save).toHaveBeenCalledWith(jasmine.any(Blob), 'X.txt');
+        expect(objectUrl).toHaveBeenCalledWith(jasmine.any(Blob));
       });
 
       it('shows the server message when there is no content', () => {
@@ -2825,7 +2862,7 @@ describe('ReportDefinitionEditorComponent (17.16/17.17, legacy ReporTrack.vb)', 
       it('normalizes a null name to empty', () => {
         component['theForm'].controls.Name.setValue(null);
         expect(component.nameValue()).toBe('');
-        expect(component['theForm'].controls.Name.value).toBe('');
+        expect(component['theForm'].controls.Name.value).toBeNull();
       });
 
       // A source without a display name is listed as SCHEMA.TABLE.

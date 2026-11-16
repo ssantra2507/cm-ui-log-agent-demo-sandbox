@@ -63,7 +63,7 @@ import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, 
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -482,6 +482,12 @@ export class ConcurrentReviewEntryComponent
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        // Setup AppVars for Series user fields - assignFields runs before loadTheData completes,
+        // so Series ExtScreenID must be subscribed manually after data loads
+        if (this.theData?.ExtScreenID) {
+          this.userFieldExtraKeys.push(this.theData.ExtScreenID);
+          this.setupAppVarsWithPromise({ ExtScreenID: this.theData.ExtScreenID }, this.theForm).subscribe();
+        }
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
@@ -755,8 +761,8 @@ export class ConcurrentReviewEntryComponent
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
       SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);

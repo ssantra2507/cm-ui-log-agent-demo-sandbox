@@ -68,7 +68,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -687,7 +687,11 @@ export class CertificationComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      ?.setHCMCert({
+        Data: this.theData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response !== -1) {

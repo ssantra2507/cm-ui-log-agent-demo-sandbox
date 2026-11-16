@@ -17,7 +17,7 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
@@ -682,7 +682,7 @@ export class MedicalHistoryComponent
     this.saveOnly = !saveAndClose ? 1 : null;
     this.saveBtnDisabledStatus = true;
     this.subSink.sink = this.registrationService
-      .saveMedicalHistory(this.theData, this.extScreenData, this.saveOnly)
+      .saveMedicalHistory(this.theData, withoutSecureCommentMarkers(this.extScreenData), this.saveOnly)
       .subscribe({
         next: (response: number) => {
           this.saveBtnDisabledStatus = false;

@@ -6,6 +6,7 @@ export const ReportDefinitionEditorTestIds = {
   page: 'report-definition-editor-page',
   fileStructureExplorer: 'report-definition-editor-file-structure-explorer',
   reportName: 'report-definition-editor-report-name',
+  sqlTypeChip: 'report-definition-editor-sql-type-chip',
   titleChip: 'report-definition-editor-title-chip',
   tracerChip: 'report-definition-editor-tracer-chip',
 

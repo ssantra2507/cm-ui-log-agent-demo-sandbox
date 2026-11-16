@@ -36,7 +36,7 @@ export class WorklistRuleDetailsModalComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly selectInvalidField = signal(true);
-  protected readonly typeDisplay = new FormControl<string>('');
+  protected readonly typeDisplay = new FormControl<string>({ value: '', disabled: true });
   private readonly bsModalRef = inject(BsModalRef);
   private readonly destroyRef = inject(DestroyRef);
 

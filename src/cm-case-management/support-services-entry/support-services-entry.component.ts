@@ -60,7 +60,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BehaviorSubject, delay, filter, map, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -864,8 +864,8 @@ export class SupportServicesEntryComponent
     const supportArr: HCMSupport = this.buildData();
     let postData: HCMSupportHCMExtendedScreen = {
       Data: supportArr,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -1222,7 +1222,7 @@ export class SupportServicesEntryComponent
     hcmSupport.PatientSupportServices = null;
     let postData: HCMSupportHCMExtendedScreen = {
       Data: hcmSupport,
-      SeriesExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
