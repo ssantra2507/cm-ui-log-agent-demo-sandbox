@@ -120,6 +120,29 @@ describe('CertificationsTabComponent', () => {
 
       expect(inlineError.observers.length).toBe(before - 1);
     });
+
+    it('should remove the same window scroll and orientationchange listeners it registered', () => {
+      spyOn(component, 'getSecureComments');
+      const added: { type: string; fn: EventListenerOrEventListenerObject; capture: unknown }[] = [];
+      const removed: { type: string; fn: EventListenerOrEventListenerObject; capture: unknown }[] = [];
+      spyOn(window, 'addEventListener').and.callFake((type: string, fn: EventListenerOrEventListenerObject, capture?: unknown) => {
+        added.push({ type, fn, capture });
+      });
+      spyOn(window, 'removeEventListener').and.callFake((type: string, fn: EventListenerOrEventListenerObject, capture?: unknown) => {
+        removed.push({ type, fn, capture });
+      });
+
+      component.ngOnInit();
+      component.ngOnDestroy();
+
+      for (const type of ['scroll', 'orientationchange']) {
+        const reg = added.find((a) => a.type === type);
+        expect(reg).withContext(`${type} registered`).toBeDefined();
+        expect(removed.some((r) => r.type === type && r.fn === reg.fn && r.capture === reg.capture))
+          .withContext(`${type} removed with the same reference`)
+          .toBeTrue();
+      }
+    });
   });
 
   describe('closeRowExpansion', () => {

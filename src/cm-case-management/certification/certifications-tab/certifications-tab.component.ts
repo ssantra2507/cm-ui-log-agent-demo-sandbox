@@ -16,7 +16,6 @@ import {
   ChangeDetectionStrategy,
   inject,
   NgZone,
-  OnDestroy
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -131,12 +130,6 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.isLargeScreen = window.innerHeight > window.innerWidth && window.innerWidth < 992 ? false : true;
     }, 100);
   };
-
-  /** Releases subscriptions on destroy. `commonProperties.inlineError` is a root BehaviorSubject, so an
-   *  unreleased subscription keeps this tab, and the whole host form's view, alive for the session (AB#1804621). */
-  ngOnDestroy(): void {
-    this.subSink.unsubscribe();
-  }
 
   ngOnInit(): void {
     window.addEventListener('orientationchange', this.onOrientationChange);
@@ -578,7 +571,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     }
   }
 
-  /** Releases the window listeners and subscriptions; none of them were released before. */
+  /** Releases the window listeners and subscriptions; none of them were released before. `subSink` holds the
+   *  root `commonProperties.inlineError` subscription, which otherwise kept the host form alive (AB#1804621). */
   ngOnDestroy(): void {
     window.removeEventListener('scroll', this.scrollListener, true);
     window.removeEventListener('orientationchange', this.onOrientationChange);
