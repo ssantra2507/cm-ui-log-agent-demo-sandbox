@@ -64,6 +64,12 @@
   padding: 5px 25px !important;
 }
 
+cm-app-surgery cm-form-footer[_nghost-ng-c3540521670] {
+  --cm-form-footer-padding-right: 2.6rem;
+  --cm-form-footer-padding-right-tablet: 0rem;
+}
+
+
 // Outer container height — matches obstetrics (override of the global patientdetails-* heights).
 :host .patientdetails-collapsed {
   height: calc(100dvh - 14.2rem);

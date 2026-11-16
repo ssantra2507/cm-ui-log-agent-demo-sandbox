@@ -60,6 +60,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   @Output() removeHistory = new EventEmitter<number>();
   @Output() totalCertDaysChange = new EventEmitter<number>();
   @Output() cloneRow = new EventEmitter<number>();
+  @Output() rowExpandChange = new EventEmitter<boolean>();
   @ViewChild('certificationTable') certificationTable: Table;
   private patientData;
   public isTabDevice: boolean;
@@ -289,6 +290,7 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
       this.heightPro = this.checkMaxHeight();
       this.tableHeight = '525px';
     }
+    this.rowExpandChange.emit(state);
   }
 
   public onUIControlValueChange(index, rowData): void {
