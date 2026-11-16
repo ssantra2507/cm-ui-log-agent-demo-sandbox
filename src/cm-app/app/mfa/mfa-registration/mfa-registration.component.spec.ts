@@ -49,23 +49,8 @@ describe('MfaRegistrationComponent', () => {
       expect(component.emailForm.value.email).toBe('');
     });
 
-    it('should disable the email control when the email is locked', () => {
+    it('should keep the email control editable when an email is provided', () => {
       component.email = 'a@b.com';
-      component.emailLocked = true;
-      component.ngOnInit();
-      expect(component.emailForm.get('email').disabled).toBeTrue();
-      expect(component.emailForm.getRawValue().email).toBe('a@b.com');
-    });
-
-    it('should keep the email control editable when the email is not locked', () => {
-      component.email = 'a@b.com';
-      component.emailLocked = false;
-      component.ngOnInit();
-      expect(component.emailForm.get('email').enabled).toBeTrue();
-    });
-
-    it('should keep the email control editable when locked but no email is provided', () => {
-      component.emailLocked = true;
       component.ngOnInit();
       expect(component.emailForm.get('email').enabled).toBeTrue();
     });
@@ -124,12 +109,11 @@ describe('MfaRegistrationComponent', () => {
       expect(component.saved.emit).toHaveBeenCalledWith('a@b.com');
     });
 
-    it('should still save the locked email even though the control is disabled', () => {
+    it('should save a prefilled email without the user retyping it', () => {
       mockElaService.setMFARegistrationStatus.and.returnValue(of({}));
       spyOn(component.saved, 'emit');
       component.userID = 'user1';
       component.email = 'a@b.com';
-      component.emailLocked = true;
       component.ngOnInit();
       component.onSave();
       expect(mockElaService.setMFARegistrationStatus).toHaveBeenCalledWith({ UserID: 'user1', Email: 'a@b.com' });

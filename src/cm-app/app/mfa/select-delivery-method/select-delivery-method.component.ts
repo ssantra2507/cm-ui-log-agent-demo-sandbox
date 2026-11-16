@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, AfterViewInit, Output, ViewChild, inject } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -24,7 +24,7 @@ import { MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
  *     { deliveryOptions: [...], codeValidityMinutes: 3, userKey: '...', contactValues: { email: '...' } },
  *     'select-delivery-method-dialog');
  */
-export class SelectDeliveryMethodComponent extends CleanUpComponent implements OnInit, AfterViewInit {
+export class SelectDeliveryMethodComponent extends CleanUpComponent implements OnInit {
   /** the delivery choices (e.g. masked phone/email) available to the user */
   @Input() deliveryOptions: ISymplRadioGroupOption[] = [];
   /** how long the sent code remains valid, shown in the instructional text */
@@ -33,8 +33,6 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
   @Input() userKey = '';
   /** maps each option key to the actual (unmasked) contact value for that method */
   @Input() contactValues: Record<string, string> = {};
-  /** emitted when the user clicks "Edit MFA methods" */
-  @Output() editMfaMethods = new EventEmitter<void>();
   /** emitted when the user clicks "Cancel" — caller handles showing the sign-in-cancelled dialog */
   @Output() cancelRequested = new EventEmitter<void>();
 
@@ -65,8 +63,6 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
     }
   }
 
-  ngAfterViewInit(): void {}
-
   /** updates the selected delivery method */
   public onDeliveryMethodChange(value: string | Event): void {
     if (value instanceof CustomEvent) {
@@ -78,11 +74,6 @@ export class SelectDeliveryMethodComponent extends CleanUpComponent implements O
     } else {
       this.selectedMethod = value;
     }
-  }
-
-  /** notifies the caller the user wants to manage their MFA methods */
-  public onEditMfaMethods(): void {
-    this.editMfaMethods.emit();
   }
 
   /** calls GenerateOtp then closes the dialog on success */

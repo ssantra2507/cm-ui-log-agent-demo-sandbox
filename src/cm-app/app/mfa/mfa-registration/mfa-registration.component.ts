@@ -21,8 +21,6 @@ const emailWithTld: ValidatorFn = (ctrl) => (isValidEmail(ctrl.value) ? null : {
 export class MfaRegistrationComponent implements OnInit {
   @Input() email = '';
   @Input() userID = '';
-  /** true when the email on file was already valid at login — shown read-only */
-  @Input() emailLocked = false;
   @Output() saved = new EventEmitter<string>();
   @Output() cancelRequested = new EventEmitter<void>();
 
@@ -41,9 +39,6 @@ export class MfaRegistrationComponent implements OnInit {
   ngOnInit(): void {
     if (this.email) {
       this.emailForm.patchValue({ email: this.email });
-      if (this.emailLocked) {
-        this.emailForm.get('email')?.disable();
-      }
     }
   }
 
