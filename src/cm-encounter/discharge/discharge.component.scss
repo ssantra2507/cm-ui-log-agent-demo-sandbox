@@ -1,5 +1,5 @@
 .lower-btn-row-discharge {
-  padding-right: 3.5rem !important;
+  padding-right: 0px !important;
   background: var(--alloy-alias-color-background-default);
 }
 
@@ -24,8 +24,3 @@
     padding-right: 2.8rem;
   }
 }
-
-:host-context(body.sidebar-is-open) .lower-btn-row-discharge {
-  padding-right: 2.4rem !important;
-}
-

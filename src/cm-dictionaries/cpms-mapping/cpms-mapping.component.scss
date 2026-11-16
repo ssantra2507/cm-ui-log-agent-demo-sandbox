@@ -20,9 +20,25 @@
   overflow: hidden;
 }
 
-// cm-form-footer padding — aligns the button strip with the content area's right edge.
+// Override cm-form-footer's internal absolute positioning to work with flexbox
 :host ::ng-deep cm-form-footer {
-  --cm-form-footer-padding-right: 1.8rem;
+  flex-shrink: 0;
+
+  // Match .two-panel-container's 3.5rem horizontal padding so the footer's
+  // button strip lines up with the body content border (footer is a flex
+  // sibling of the container, not nested inside its padding). Measured via
+  // devtools: default 2.35rem left the last button ~28px short of the
+  // content border once .container-fluid's own gutter and the Bootstrap
+  // col's padding are accounted for; 1rem here closes that gap.
+  --cm-form-footer-padding-right: 1rem;
+
+  .position-absolute {
+    position: static !important;
+  }
+
+  .global-actions {
+    position: static !important;
+  }
 }
 
 // Content area fills available space and enables internal scrolling
