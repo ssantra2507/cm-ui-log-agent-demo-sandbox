@@ -1560,6 +1560,9 @@ export class QualityManagementComponent
     if (this.qualityManagementForm.invalid && this.qualityManagementForm.touched) {
       this.qualityManagementForm.markAsDirty();
     }
+    // OnPush: every caller runs outside a template event (deferred setTimeout in saveForm, or the async
+    // QM No duplicate-check subscribe), so submittedInvalid is never painted without this (AB#1804703).
+    this.cd.markForCheck();
   }
 
   /** resetFormArrays - Resets all arrays inside Quality Management event form when the page is refreshed. */
