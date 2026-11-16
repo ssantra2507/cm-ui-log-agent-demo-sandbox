@@ -1,5 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, ViewChild, input, computed, signal, Output, EventEmitter, effect, ChangeDetectionStrategy } from '@angular/core';
-import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular';
+import { DxTreeListModule, DxTreeListComponent } from 'devextreme-angular/ui/tree-list';
 import { CommonModule } from '@angular/common';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';

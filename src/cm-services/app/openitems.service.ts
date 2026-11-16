@@ -434,6 +434,11 @@ export class OpenitemsService implements OnDestroy {
    * @param value The new value for the item route
    */
   public setItemIsDirty(itemIndex: number, value: boolean): void {
+    // Called from many forms' ngDoCheck, i.e. on every change-detection pass while the form is dirty.
+    // setItemProp re-serialises every open item into sessionStorage, so skip writes that change nothing.
+    if (this.cmItemList?.OpenItems[itemIndex]?.isDirty === value) {
+      return;
+    }
     this.setItemProp(itemIndex, 'isDirty', value);
   }
 

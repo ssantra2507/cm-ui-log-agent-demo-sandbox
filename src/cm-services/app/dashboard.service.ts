@@ -19,7 +19,7 @@ import { SubSink } from 'subsink';
 import { chartTypes, chartThemes, chartTrends, chartTimePeriods } from 'src/cm-dashboard/cm-dashboard';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { orderBy } from 'lodash';
+import orderBy from 'lodash/orderBy';
 
 // NOTE: Dynamic widget component was part of original proof of concept and is being retained in case additional widget types are added in future.
 export type WidgetType = 'WhitespaceWidgetComponent' | 'IndicatorWidgetComponent';

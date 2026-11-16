@@ -49,7 +49,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
-import _ from 'lodash';
+import _isEqual from 'lodash/isEqual';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
@@ -341,8 +341,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.theForm = this.getReactiveForm();
     this.navStartEventSubscribe();
     if (this.loaderService) {
-      // Must be tracked: isLoading is a root BehaviorSubject, so an untracked subscription
-      // pins this component (and its detached DOM tree) in memory forever.
+      // Held in subSink: isLoading emits 2-3 times per HTTP request app-wide, and every module form
+      // opened in the session used to keep this handler alive after it was destroyed.
       this.subSink.sink = this.loaderService.isLoading.subscribe((v) => {
         this.isLoading = v;
       });
@@ -370,7 +370,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Check for dirty form */
   ngDoCheck(): void {
     if (this.theForm?.dirty) {
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      // ngDoCheck runs on every change-detection pass, and setItemIsDirty re-serialises every open
+      // pill into sessionStorage, so only write when the flag actually flips (same guard as below).
+      if (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') !== true) {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      }
       this.isFormDirty();
     }
     if (this.multipleUserfields?.length) {
@@ -2375,8 +2379,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public emptyColumn(value) {
     const res =
       (Array.isArray(value) && value?.length === 0) ||
-      _.isEqual(value, this.emptyDictEntry) ||
-      _.isEqual(value, this.emptyDictEntryAlt) ||
+      _isEqual(value, this.emptyDictEntry) ||
+      _isEqual(value, this.emptyDictEntryAlt) ||
       (typeof value !== 'object' && !value);
     return !!res;
   }

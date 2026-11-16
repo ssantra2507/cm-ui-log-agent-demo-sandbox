@@ -21,14 +21,12 @@ import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 import { FieldNameMaxLengthPipe } from 'src/cm-core/pipes/field-name-max-length.pipe';
 
-import {
-  DxButtonModule,
-  DxCheckBoxModule,
-  DxDataGridModule,
-  DxDropDownButtonModule,
-  DxSelectBoxModule,
-  DxTextBoxModule,
-} from 'devextreme-angular';
+import { DxButtonModule } from 'devextreme-angular/ui/button';
+import { DxCheckBoxModule } from 'devextreme-angular/ui/check-box';
+import { DxDataGridModule } from 'devextreme-angular/ui/data-grid';
+import { DxDropDownButtonModule } from 'devextreme-angular/ui/drop-down-button';
+import { DxSelectBoxModule } from 'devextreme-angular/ui/select-box';
+import { DxTextBoxModule } from 'devextreme-angular/ui/text-box';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';

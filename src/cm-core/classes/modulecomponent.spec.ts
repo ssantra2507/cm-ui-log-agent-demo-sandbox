@@ -1284,6 +1284,18 @@ describe('ModuleComponent', () => {
       expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(1, true);
     });
 
+    it('should not rewrite the open item when it is already marked dirty', () => {
+      component.theForm.markAsDirty();
+      component.multipleUserfields = null;
+      openItemsService.getItemProp.and.returnValue(true);
+      openItemsService.setItemIsDirty.calls.reset();
+
+      component.ngDoCheck();
+      component.ngDoCheck();
+
+      expect(openItemsService.setItemIsDirty).not.toHaveBeenCalled();
+    });
+
     it('should not set dirty when theForm is pristine', () => {
       component.theForm.markAsPristine();
       component.multipleUserfields = null;

@@ -11,6 +11,8 @@ import {
   Renderer2,
   ElementRef,
   ChangeDetectionStrategy,
+  inject,
+  NgZone,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -30,7 +32,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { debounceTime, delay, distinctUntilChanged, of, startWith, Subscription } from 'rxjs';
+import { debounceTime, delay, distinctUntilChanged, of, startWith, Subject, Subscription } from 'rxjs';
 import {
   MessageAction,
   MessageButtonType,
@@ -151,24 +153,36 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
 
-    window.addEventListener('scroll', this.scroll.bind(this), true);
+    // Outside the zone: this capture listener sees every scroll in the app. It was also never removed,
+    // so each visit to the tab leaked one more listener.
+    this.ngZone.runOutsideAngular(() => window.addEventListener('scroll', this.scrollListener, true));
   }
+
+  private readonly ngZone = inject(NgZone);
+  private readonly scrollListener = (event: Event) => this.scroll(event);
+  private readonly tableScroll$ = new Subject<void>();
+  private tableScrollSub: Subscription;
 
   scroll(event) {
     //to hide response or member of drop down on table scroll
     if (event?.target?.className === 'p-datatable-wrapper') {
-      of({})
+      // One shared debounced stream; the previous `of({}).pipe(debounceTime(200))` was created per
+      // event, so it never debounced anything.
+      this.tableScrollSub ??= this.tableScroll$
         .pipe(debounceTime(200))
-        .subscribe(() => {
-          if (!this.memberDrop?.el?.nativeElement?.hidden) {
-            this.memberDrop?.hide();
-            this.cdRef.detectChanges();
-          }
-          if (!this.responseTypeDrop?.el?.nativeElement?.hidden) {
-            this.responseTypeDrop?.hide();
-            this.cdRef.detectChanges();
-          }
-        });
+        .subscribe(() => this.ngZone.run(() => this.hideDropdownsOnScroll()));
+      this.tableScroll$.next();
+    }
+  }
+
+  private hideDropdownsOnScroll(): void {
+    if (!this.memberDrop?.el?.nativeElement?.hidden) {
+      this.memberDrop?.hide();
+      this.cdRef.detectChanges();
+    }
+    if (!this.responseTypeDrop?.el?.nativeElement?.hidden) {
+      this.responseTypeDrop?.hide();
+      this.cdRef.detectChanges();
     }
   }
 
@@ -296,6 +310,8 @@ export class FieldsTabComponent
     }
   }
   ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.scrollListener, true);
+    this.tableScrollSub?.unsubscribe();
     this.subSink?.unsubscribe();
     this.TypeChangeSub?.unsubscribe();
   }
