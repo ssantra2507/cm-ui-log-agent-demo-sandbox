@@ -1414,6 +1414,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           PatientOID: 0,
         };
         // to display first patient encounters by default on initial load of patient lookup
+        // A previous search may have already flipped cmFunction.FunctionCode to the inquiry code (below); restore the
+        // entry code first so checkFunctionAccess doesn't report entry access for an inquiry-only user on a re-search.
+        this.functionCodeInquiryAccess();
         const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
         this.hasEntryAccess = accessRights.hasEntryAccess;
         this.hasInquiryAccess = accessRights.hasInquiryAccess;
@@ -2191,6 +2194,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.inquiryResponse = undefined;
     this.entryResponse = undefined;
     this.selectedRecent = event.data ?? event;
+    // Restore the entry code in case an earlier search/selection flipped it to inquiry (see patientSearch).
+    this.functionCodeInquiryAccess();
     const accessRights = this.checkFunctionAccess(this.cmFunction.FunctionCode);
     this.hasEntryAccess = accessRights.hasEntryAccess;
     this.hasInquiryAccess = accessRights.hasInquiryAccess;
