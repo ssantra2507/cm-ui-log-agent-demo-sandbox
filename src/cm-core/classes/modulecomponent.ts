@@ -1632,6 +1632,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.scheduleAccessRowReopen();
   }
 
+  /** afterAccessLogSaveFailed - the failure-side counterpart to afterAccessLoggedSave (AB#1778958). logAccessOnSave
+   * ends the page's Access row BEFORE the save request goes out (CF-034), so a save that then fails would leave the
+   * user working on the page with no open row. Call it from the save's error / unsuccessful-response branch: the
+   * page stays open, so it gets its fresh Access row exactly as after a successful plain Save. Does not touch
+   * AccessLogSaved / formState (nothing was saved). */
+  protected afterAccessLogSaveFailed(): void {
+    this.scheduleAccessRowReopen();
+  }
+
   /** scheduleAccessRowReopen - after a save, opens the page's fresh Access row (AB#1778958).
    * One tick later, so a Save & Close - which calls cleanupPage straight after the save - opens none.
    * No-op while the current row is still open (a second save path in the same tick). */

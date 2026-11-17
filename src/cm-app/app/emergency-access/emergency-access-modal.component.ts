@@ -2,16 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { Observable, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 import { AccessLogAction } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService, AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-
-/** AB#1778958: session-storage key of the Emergency Access activation row's ^MPLOG id (closed by End). */
-const EMERGENCY_ACCESS_LOG_ID_KEY = 'EmergencyAccessLogID';
 
 export type EmergencyAccessModalMode = 'activate' | 'end';
 
@@ -123,19 +120,6 @@ export class EmergencyAccessModalComponent implements OnInit {
     accessLog.EmerAccessActivateorEnd = this.isActivate;
     accessLog.EmergencyAccessReason = this.isActivate ? reason : '';
     accessLog.EntryLog = this.isActivate;
-    // AB#1778958: End closes the Activate row - its ^MPLOG id, kept from the Activate post (legacy keeps it the same
-    // way, EmergencyAccess.vb). With OID 0 the End closed nothing and the activation row kept a blank Time Out.
-    if (!this.isActivate) {
-      accessLog.OID = Number(sessionStorage.getItem(EMERGENCY_ACCESS_LOG_ID_KEY)) || 0;
-    }
-    return this.accessLogService.addAuditLog(accessLog).pipe(
-      tap((logID: number) => {
-        if (this.isActivate && logID > 0) {
-          sessionStorage.setItem(EMERGENCY_ACCESS_LOG_ID_KEY, String(logID));
-        } else if (!this.isActivate) {
-          sessionStorage.removeItem(EMERGENCY_ACCESS_LOG_ID_KEY);
-        }
-      })
-    );
+    return this.accessLogService.addAuditLog(accessLog);
   }
 }
