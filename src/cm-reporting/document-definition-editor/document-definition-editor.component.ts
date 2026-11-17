@@ -3250,6 +3250,7 @@ export class DocumentDefinitionEditorComponent
           }
           if (!result?.Saved) {
             this.stopSaving();
+            this.afterAccessLogSaveFailed();
             this.toastService.ErrorToast(
               'Unable to save the document',
               result?.Message || `${request.Document?.Report?.Name ?? ''} has NOT been saved.`
@@ -3260,6 +3261,7 @@ export class DocumentDefinitionEditorComponent
         },
         error: (error: unknown) => {
           this.stopSaving();
+          this.afterAccessLogSaveFailed();
           this.toastService.ErrorToast(
             'Unable to save the document',
             DocumentDefinitionEditorComponent.serverText(error, `${request.Document?.Report?.Name ?? ''} has NOT been saved.`)
