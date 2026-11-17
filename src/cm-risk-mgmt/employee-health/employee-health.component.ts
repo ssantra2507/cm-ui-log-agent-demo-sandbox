@@ -797,10 +797,14 @@ export class EmployeeHealthComponent
               this.child?.theForm.markAsPristine();
             }
           } else {
+            this.afterAccessLogSaveFailed();
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        () => {
+          this.afterAccessLogSaveFailed();
+          this.toastService.ErrorToast();
+        }
       );
   }
 

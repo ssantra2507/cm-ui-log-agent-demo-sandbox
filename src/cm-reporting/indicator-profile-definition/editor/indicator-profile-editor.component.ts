@@ -2319,6 +2319,7 @@ export class IndicatorProfileEditorComponent
           this.afterSave(savedOID, saveAndClose, action, payload);
           return;
         }
+        this.afterAccessLogSaveFailed();
         this.toastService.genericToast(
           'Changes could not be saved',
           'The server refused the save. Your changes are still on the form — try again.',
@@ -2328,6 +2329,7 @@ export class IndicatorProfileEditorComponent
       error: () => {
         this.spinner?.hide();
         this.saveInFlight.set(false);
+        this.afterAccessLogSaveFailed();
         this.toastService.genericToast('Changes could not be saved', 'Your changes are still on the form — try again.', 'error');
       },
     });
