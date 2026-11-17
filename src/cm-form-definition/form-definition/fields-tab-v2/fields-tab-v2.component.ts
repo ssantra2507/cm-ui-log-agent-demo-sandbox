@@ -593,7 +593,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
    *
    * Each iframe that appears in the grid gets a listener in its own window. A wheel the iframe's content cannot
    * use itself (it has no overflow, or is already at the edge in that direction) is passed on to the grid's
-   * scrollable. Runs outside Angular: scrolling needs no change detection.
+   * scrollable, but only while that scrollable is simulated (`useNative === false`); a native one already
+   * receives the chained scroll from the browser. Runs outside Angular: scrolling needs no change detection.
    */
   private forwardIframeWheelToGrid(): void {
     const el = this.host?.nativeElement as HTMLElement | undefined;
@@ -629,8 +630,14 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
           if (!event.deltaY || event.ctrlKey || canScrollInside(doc, event.deltaY)) {
             return;
           }
+          // Only the simulated scroller misses iframe wheels. With native scrolling (macOS, touch devices) the
+          // browser already chains the iframe's leftover scroll to the grid, so forwarding would scroll it twice.
+          const scrollable = this.grid?.instance?.getScrollable?.();
+          if (!scrollable || scrollable.option('useNative') !== false) {
+            return;
+          }
           const scale = event.deltaMode === 1 ? lineHeight : event.deltaMode === 2 ? el.clientHeight : 1;
-          this.grid?.instance?.getScrollable?.()?.scrollBy({ top: event.deltaY * scale });
+          scrollable.scrollBy({ top: event.deltaY * scale });
         },
         { passive: true }
       );
