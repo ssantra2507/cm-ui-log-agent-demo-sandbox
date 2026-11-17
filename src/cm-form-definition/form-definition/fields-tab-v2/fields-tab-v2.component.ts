@@ -612,35 +612,34 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
         return deltaY < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1;
       });
 
+    // One shared handler, and it reads the window's *current* document per event. A load can keep the same
+    // Window (same-origin navigation from the initial about:blank) while replacing its document. Re-adding the
+    // same function to the same target is a no-op, so re-wiring on load never stacks listeners. Reading the
+    // document from `currentTarget` means no listener holds on to a detached document (which reports no
+    // overflow and would forward a wheel the new content should have scrolled).
+    const onIframeWheel = (event: WheelEvent): void => {
+      const doc = (event.currentTarget as Window | null)?.document;
+      if (!doc || !event.deltaY || event.ctrlKey || canScrollInside(doc, event.deltaY)) {
+        return;
+      }
+      // Only the simulated scroller misses iframe wheels. With native scrolling (macOS, touch devices) the
+      // browser already chains the iframe's leftover scroll to the grid, so forwarding would scroll it twice.
+      const scrollable = this.grid?.instance?.getScrollable?.();
+      if (!scrollable || scrollable.option('useNative') !== false) {
+        return;
+      }
+      const scale = event.deltaMode === 1 ? lineHeight : event.deltaMode === 2 ? el.clientHeight : 1;
+      scrollable.scrollBy({ top: event.deltaY * scale });
+    };
+
     const wireWindow = (iframe: HTMLIFrameElement): void => {
       let win: Window | null = null;
-      let doc: Document | null = null;
       try {
         win = iframe.contentWindow;
-        doc = iframe.contentDocument;
       } catch {
         return; // Cross-origin: nothing we can listen to.
       }
-      if (!win || !doc) {
-        return;
-      }
-      win.addEventListener(
-        'wheel',
-        (event: WheelEvent) => {
-          if (!event.deltaY || event.ctrlKey || canScrollInside(doc, event.deltaY)) {
-            return;
-          }
-          // Only the simulated scroller misses iframe wheels. With native scrolling (macOS, touch devices) the
-          // browser already chains the iframe's leftover scroll to the grid, so forwarding would scroll it twice.
-          const scrollable = this.grid?.instance?.getScrollable?.();
-          if (!scrollable || scrollable.option('useNative') !== false) {
-            return;
-          }
-          const scale = event.deltaMode === 1 ? lineHeight : event.deltaMode === 2 ? el.clientHeight : 1;
-          scrollable.scrollBy({ top: event.deltaY * scale });
-        },
-        { passive: true }
-      );
+      win?.addEventListener('wheel', onIframeWheel, { passive: true });
     };
 
     const wire = (iframe: HTMLIFrameElement): void => {
@@ -649,7 +648,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
       }
       wired.add(iframe);
       wireWindow(iframe);
-      // A load replaces the iframe's document (and, for a navigated about:blank, its window listeners).
+      // A load may hand the iframe a new Window (listeners lost) or keep the old one; either way this is safe.
       iframe.addEventListener('load', () => wireWindow(iframe));
     };
 
