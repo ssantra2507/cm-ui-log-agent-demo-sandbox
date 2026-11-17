@@ -268,6 +268,7 @@ export class RdeParametersComponent
         next: (response) => {
           this.spinner?.hide();
           if (!response) {
+            this.afterAccessLogSaveFailed();
             this.saveClicked = false;
             this.toastService.genericToast('Unable to save the Remote Data Entry Parameters.', '', 'error');
             this.cd.markForCheck();
@@ -288,6 +289,7 @@ export class RdeParametersComponent
         },
         error: (err) => {
           this.spinner?.hide();
+          this.afterAccessLogSaveFailed();
           this.saveClicked = false;
           this.handleError(err, 'Unable to save the Remote Data Entry Parameters.');
           this.cd.markForCheck();

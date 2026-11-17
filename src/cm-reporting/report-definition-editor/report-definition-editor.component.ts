@@ -2715,6 +2715,7 @@ export class ReportDefinitionEditorComponent
           if (!result?.Saved) {
             this.saving.set(false);
             this.spinner.hide();
+            this.afterAccessLogSaveFailed();
             // The setter's own message, verbatim; dirty is NOT cleared.
             this.toastService.ErrorToast('Unable to save the report', result?.Message || `${payload.Name} has NOT been saved.`);
             return;
@@ -2724,6 +2725,7 @@ export class ReportDefinitionEditorComponent
         error: (error: unknown) => {
           this.saving.set(false);
           this.spinner.hide();
+          this.afterAccessLogSaveFailed();
           this.toastService.ErrorToast(
             'Unable to save the report',
             ReportDefinitionEditorComponent.serverText(error, `${payload.Name} has NOT been saved.`)

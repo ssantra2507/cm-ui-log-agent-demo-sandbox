@@ -970,10 +970,14 @@ this.lastDocumentStatus = this.isDocumentSidebarEnabled;
               this.captureCommentBaseline();
             }
           } else {
+            this.afterAccessLogSaveFailed();
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        () => {
+          this.afterAccessLogSaveFailed();
+          this.toastService.ErrorToast();
+        }
       );
   }
 
