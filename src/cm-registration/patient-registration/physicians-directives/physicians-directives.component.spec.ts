@@ -359,17 +359,109 @@ describe('RGPhysiciansDirectivesComponent', () => {
       expect(pasteItemSpy).toHaveBeenCalledWith(0, mockItem, 'physician', component.physiciansTemplate);
     });
 
-    it('should track primary physician index when paste index is before primary', () => {
-      const physArr = buildPhysiciansArray([
-        { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
-        { OID: 2, Name: 'Dr. B', Code: 'B', Primary: true },
-      ]);
-      component.theForm.setControl('Physicians', physArr);
-      const pasteItemSpy = spyOn(component, 'pasteItem').and.callFake(() => {});
+    // Bug 1805985: a copied primary row must paste in as non-primary while the original keeps primary
+    describe('primary flag on paste (Bug 1805985)', () => {
+      const blankRow = { OID: 0, Name: '', Code: '', Primary: '' };
 
-      component.pastePhysician(0, physArr.at(0), 'physician', component.physiciansTemplate);
+      it('should keep the original primary and paste a non-primary copy onto the blank next row', () => {
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
 
-      expect(pasteItemSpy).toHaveBeenCalled();
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toBeTrue();
+        expect(physArr.at(1).get('Physicians').value.OID).toEqual(1);
+        expect(physArr.at(1).get('PrimaryPhysicianFlag').value).toBeFalse();
+      });
+
+      it('should never write a transient true into the blank target row', () => {
+        // a transient true checks the rendered radio, and the shared name makes the browser uncheck the original
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+        const written: any[] = [];
+        physArr
+          .at(1)
+          .get('PrimaryPhysicianFlag')
+          .valueChanges.subscribe((v) => written.push(v));
+
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(written).not.toContain(true);
+      });
+
+      it('should keep the original primary and insert a non-primary copy when pasting on a populated row', () => {
+        const physArr = buildPhysiciansArray([
+          { OID: 1, Name: 'Dr. A', Code: 'A', Primary: true },
+          { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+          blankRow,
+        ]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(physArr.length).toBeGreaterThanOrEqual(4);
+        expect(physArr.at(0).get('PrimaryPhysicianFlag').value).toBeTrue();
+        expect(physArr.at(2).get('Physicians').value.OID).toEqual(1);
+        expect(physArr.at(2).get('PrimaryPhysicianFlag').value).toBeFalse();
+        const primaries = physArr.controls.filter((row) => row.get('PrimaryPhysicianFlag').value === true);
+        expect(primaries.length).toEqual(1);
+      });
+
+      it('should keep the primary flag when the cut primary row is pasted back (no other primary)', () => {
+        const physArr = buildPhysiciansArray([
+          { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+          { OID: 2, Name: 'Dr. B', Code: 'B', Primary: true },
+          blankRow,
+        ]);
+        component.theForm.setControl('Physicians', physArr);
+        component.cutItem(1, physArr.at(1), 'physician', component.physiciansTemplate);
+        const blankIndex = physArr.controls.findIndex((row) => row.get('Physicians').value.OID === 0);
+
+        component.pastePhysician(blankIndex, physArr.at(blankIndex), 'physician', component.physiciansTemplate);
+
+        expect(physArr.at(blankIndex).get('Physicians').value.OID).toEqual(2);
+        expect(physArr.at(blankIndex).get('PrimaryPhysicianFlag').value).toBeTrue();
+      });
+
+      it('should paste a non-primary row unchanged and hand pasteItem the original clipboard entry', () => {
+        const physArr = buildPhysiciansArray([
+          { OID: 1, Name: 'Dr. A', Code: 'A', Primary: true },
+          { OID: 2, Name: 'Dr. B', Code: 'B', Primary: false },
+          blankRow,
+        ]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(1, physArr.at(1), 'physician');
+        const copied = component.clipboard['physician'];
+        let pastedFrom: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedFrom = component.clipboard['physician'];
+        });
+
+        component.pastePhysician(2, physArr.at(2), 'physician', component.physiciansTemplate);
+
+        expect(pastedFrom).toBe(copied);
+      });
+
+      it('should paste from a non-primary clone and restore the original clipboard entry afterwards', () => {
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+        const copied = component.clipboard['physician'];
+        let pastedValue: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedValue = component.clipboard['physician'].value;
+        });
+
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(pastedValue.PrimaryPhysicianFlag).toBeFalse();
+        expect(pastedValue.Physicians.OID).toEqual(1);
+        expect(component.clipboard['physician']).toBe(copied);
+        expect(copied.get('PrimaryPhysicianFlag').value).toBeTrue();
+      });
     });
 
     it('should handle empty Physicians array', () => {
