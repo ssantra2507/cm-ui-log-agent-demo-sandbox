@@ -248,6 +248,73 @@ describe('SidebarCommentsService', () => {
     });
   });
 
+  describe('COMMENT TEMPLATE SIDEBAR', () => {
+    describe('getCommentTemplateSidebarStatus/setCommentTemplateSidebarStatus', () => {
+      // Verifies the status BehaviorSubject starts closed and round-trips through get/set.
+      it('should initialize closed', (done) => {
+        service.getCommentTemplateSidebarStatus().subscribe((status) => {
+          expect(status).toBeFalse();
+          done();
+        });
+      });
+
+      it('should emit true after setCommentTemplateSidebarStatus(true)', (done) => {
+        service.setCommentTemplateSidebarStatus(true);
+        service.getCommentTemplateSidebarStatus().subscribe((status) => {
+          expect(status).toBeTrue();
+          done();
+        });
+      });
+    });
+
+    describe('getCommentTemplateDetails/setCommentTemplateDetails', () => {
+      // Verifies the drawer's showMultiSelect/multiSelectLabel/allServices fields (added in this
+      // PR for the QM/Blood template config) round-trip through the details BehaviorSubject.
+      it('should initialize with null details', (done) => {
+        service.getCommentTemplateDetails().subscribe((details) => {
+          expect(details).toBeNull();
+          done();
+        });
+      });
+
+      it('should emit the full details object, including showMultiSelect/multiSelectLabel/allServices', (done) => {
+        const details = {
+          mode: 'edit' as const,
+          name: 'QM Template',
+          code: 'QMT1',
+          functions: [],
+          prompts: [],
+          showMultiSelect: true,
+          multiSelectLabel: 'Services',
+          allServices: true,
+        };
+        service.setCommentTemplateDetails(details);
+        service.getCommentTemplateDetails().subscribe((data) => {
+          expect(data).toEqual(details);
+          done();
+        });
+      });
+    });
+
+    describe('commentTemplateCloseRequest$/requestCommentTemplateClose', () => {
+      // AB#1779855: new close-request channel - the drawer's Cancel/X no longer closes itself
+      // directly, it asks the owning screen so an unsaved-changes modal can intercept first.
+      it('should emit on commentTemplateCloseRequest$ when requestCommentTemplateClose is called', (done) => {
+        service.commentTemplateCloseRequest$.subscribe(() => {
+          expect(true).toBeTrue();
+          done();
+        });
+        service.requestCommentTemplateClose();
+      });
+
+      it('should not emit before requestCommentTemplateClose is called', () => {
+        const spy = jasmine.createSpy('closeRequestHandler');
+        service.commentTemplateCloseRequest$.subscribe(spy);
+        expect(spy).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   describe('adjustCommentSectionHeight', () => {
     let mockElemRef: any;
     let mockElement: any;
@@ -629,6 +696,17 @@ describe('SidebarCommentsService', () => {
       });
     });
   });
+
+    describe('isSmarTrackDefinitionSettingsBlocked', () => {
+      it('should be true only while the sidebar is open and flagged blocked', () => {
+        service.setSmarTrackDefinitionCloseBlocked(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
+        service.setSmarTrackDefinitionSidebarStatus(true);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeTrue();
+        service.setSmarTrackDefinitionCloseBlocked(false);
+        expect(service.isSmarTrackDefinitionSettingsBlocked()).toBeFalse();
+      });
+    });
 
     describe('independence from graph sidebar', () => {
       it('should not affect graph sidebar when profile sidebar is toggled', (done) => {

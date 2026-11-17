@@ -10,6 +10,7 @@ import {
   OnInit,
   Output,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -29,6 +30,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
   imports: [GenerateDocumentsComponent, CmCoreModule, OutSideClickDirective, CareportLaunchComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent implements OnInit {

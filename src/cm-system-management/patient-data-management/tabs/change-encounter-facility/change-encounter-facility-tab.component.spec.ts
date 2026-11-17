@@ -18,7 +18,6 @@ import {
   QMService,
 } from 'projects/cm-midas-api';
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api/api/core.service';
-import { EncMove } from 'projects/cm-midas-api/model/encMove';
 import { PatientLookupDetails } from 'src/cm-model/patient';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
@@ -26,7 +25,6 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { EncFacilityChangeDataService } from 'src/cm-services/system-management/enc-facility-change.service';
-import { EncMoveDataService } from 'src/cm-services/system-management/enc-move.service';
 
 import { EncFacilityChangeRow, EncFacilityChangeState } from '../../models/patient-data-management-tab';
 import {
@@ -56,12 +54,6 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       .createSpy('changeFacility')
       .and.returnValue(of({ Succeeded: true, Message: '' } as ChangeEncounterFacilityResult)),
     releaseLock: jasmine.createSpy('releaseLock').and.returnValue(of(true)),
-  };
-
-  // CFAC has no MRN endpoint of its own — the tab deliberately reuses Move Encounter's
-  // `getDestinationPatient` (see the doc comment above the injection in the component).
-  const mockEncMove = {
-    getDestinationPatient: jasmine.createSpy('getDestinationPatient').and.returnValue(of({} as EncMove)),
   };
 
   let patientLookupDetails: BehaviorSubject<PatientLookupDetails | null>;
@@ -140,9 +132,6 @@ describe('ChangeEncounterFacilityTabComponent', () => {
     );
     mockEncFacilityChange.releaseLock.and.returnValue(of(true));
 
-    mockEncMove.getDestinationPatient.calls.reset();
-    mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
-
     mockAccessLogService.setAccessLogAction.calls.reset();
     mockAccessLogService.setAccessLogAction.and.returnValue({ Action: AccessLogAction.Modify } as any);
     mockAccessLogService.addAuditLog.calls.reset();
@@ -174,7 +163,6 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       providers: [
         { provide: Router, useValue: mockRouter },
         { provide: EncFacilityChangeDataService, useValue: mockEncFacilityChange },
-        { provide: EncMoveDataService, useValue: mockEncMove },
         { provide: PatientService, useValue: mockPatientService },
         { provide: AccessLogService, useValue: mockAccessLogService },
         { provide: AuthenticationService, useValue: mockAuthenticationService },
@@ -209,6 +197,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(component.sourcePatientLabel()).toBe('');
       expect(component.sourcePatientDOB()).toBe('');
       expect(component.sourcePatientMRN()).toBe('');
+      expect(component.sourcePatientMrnLabel()).toBe('MRN / ID');
       expect(component.encounters()).toEqual([]);
       expect(component.selectedEncounterOID()).toBe(0);
       expect(component.lockId()).toBe(0);
@@ -234,6 +223,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         sourcePatientLabel: '',
         sourcePatientDOB: '',
         sourcePatientMRN: '',
+        sourcePatientMrnLabel: 'MRN / ID',
         encounters: [],
         selectedEncounterOID: 0,
         lockId: 0,
@@ -310,6 +300,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         sourcePatientLabel: 'Richards,Irving',
         sourcePatientDOB: '12/2/1971',
         sourcePatientMRN: '557-11-8580',
+        sourcePatientMrnLabel: 'MRN / ID',
         encounters: [sourceRow],
         selectedEncounterOID: 10,
         lockId: 5,
@@ -467,32 +458,71 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(component.encounters()).toEqual([sourceRow]);
     });
 
-    // AB#1763182: the lookup payload's `IDNumber1` is whatever a site configured as its first id slot,
-    // never guaranteed to be MRN — the real MRN comes from `EncMoveGetPatData` instead.
-    it('should NOT populate sourcePatientMRN from the lookup payload’s IDNumber1', () => {
-      mockEncMove.getDestinationPatient.and.returnValue(of({} as EncMove));
-      component.openSourcePatientLookup();
-
-      patientLookupDetails.next(selectSourcePatientDetails({ IDNumber1: '557-11-8580' }));
-
-      expect(component.sourcePatientMRN()).toBe('');
-    });
-
-    it('should fetch and display the real MRN via EncMoveGetPatData when a source patient is picked', () => {
-      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' } as EncMove));
+    // AB#1763182's narrower fix (showing only the value from EncMoveGetPatData's MRNTo under a fixed
+    // "MRN / ID" caption) has been superseded: the label and value are now both read from the same
+    // `patientdemographics` field, so the caption and the data it names always agree, at the cost of
+    // the caption no longer being a fixed "MRN / ID" — see `resolveMrnIdDisplay`.
+    it('should populate sourcePatientMRN/sourcePatientMrnLabel from patientdemographics’ PatientID1 pair when no encounter is combo’d', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
+      );
 
       component.openSourcePatientLookup();
       patientLookupDetails.next(selectSourcePatientDetails());
 
-      expect(mockEncMove.getDestinationPatient).toHaveBeenCalledWith(100);
-      expect(component.sourcePatientMRN()).toBe('123-45-6789');
+      expect(component.sourcePatientMRN()).toBe('557-11-8580');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
     });
 
-    it('should NOT call getDestinationPatient for the source MRN when the picked patient has no OID', () => {
-      component.openSourcePatientLookup();
-      patientLookupDetails.next(selectSourcePatientDetails({ OID: 0 }));
+    // This card always shows *patient* information, never a per-encounter one — even when the pick
+    // already carries a combo'd encounter, and even if the response also carries an EncLevelID pair.
+    it('should still use the PatientID1 pair, never EncLevelID, when the pick already carries a combo’d encounter', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({
+          PrivacyProfileInfo: {
+            PatientID1: '557-11-8580',
+            PatientID1Label: 'SSN:',
+            EncLevelID: 'ACC-9001',
+            EncLevelIDLabel: 'Account Number:',
+          },
+        })
+      );
 
-      expect(mockEncMove.getDestinationPatient).not.toHaveBeenCalled();
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails({ SelectedEncounter: { OID: 10 } as any }));
+
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(100, 10);
+      expect(component.sourcePatientMRN()).toBe('557-11-8580');
+      expect(component.sourcePatientMrnLabel()).toBe('SSN');
+    });
+
+    it('should fall back to the default "MRN / ID" label when patientdemographics has no label for the slot', () => {
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: {} }));
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(component.sourcePatientMrnLabel()).toBe('MRN / ID');
+      expect(component.sourcePatientMRN()).toBe('');
+    });
+
+    // CF-025: `Info` is not privacy-filtered — only `PrivacyProfileInfo` substitutes the `'<Blocked>'`
+    // sentinel for a field the user's privacy profile hides, exactly as `patheader.component.ts`'s own
+    // `isPrivate`/`fieldMarkup` read only `PrivacyProfileInfo`, never `Info`. Reading `Info` instead
+    // would leak a blocked patient's real MRN/ID.
+    it('should read the blocked sentinel from PrivacyProfileInfo, never the unfiltered value on Info', () => {
+      mockPatientService.getPatDemo.and.returnValue(
+        of({
+          Info: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' },
+          PrivacyProfileInfo: { PatientID1: '<Blocked>', PatientID1Label: 'SSN:' },
+        })
+      );
+
+      component.openSourcePatientLookup();
+      patientLookupDetails.next(selectSourcePatientDetails());
+
+      expect(component.sourcePatientMRN()).toBe('<Blocked>');
+      expect(component.sourcePatientMRN()).not.toBe('557-11-8580');
     });
 
     it('should register the picked source patient for the "recent" cache via getPatDemo', () => {
@@ -555,8 +585,8 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       expect(emissions[0].sourcePatientOID).toBe(100);
     });
 
-    it('should re-emit stateChange with the resolved MRN once EncMoveGetPatData completes', () => {
-      mockEncMove.getDestinationPatient.and.returnValue(of({ MRNTo: '123-45-6789' } as EncMove));
+    it('should re-emit stateChange with the resolved MRN/ID once patientdemographics completes', () => {
+      mockPatientService.getPatDemo.and.returnValue(of({ PrivacyProfileInfo: { PatientID1: '123-45-6789' } }));
       const emissions: EncFacilityChangeState[] = [];
       component.stateChange.subscribe((state) => emissions.push(state));
 
@@ -781,6 +811,55 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         component.selectEncounter(sourceRow.OID);
 
         expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+      });
+
+      // Re-confirms the same whole-patient pair `applySourcePatient` already set — never switches to
+      // EncLevelID, even though a specific encounter is now in context.
+      it('should re-confirm the PatientID1 pair, never EncLevelID, once an encounter is selected', () => {
+        component.sourcePatientMrnLabel.set('SSN');
+        component.sourcePatientMRN.set('557-11-8580');
+        mockPatientService.getPatDemo.and.returnValue(
+          of({
+            PrivacyProfileInfo: {
+              PatientID1: '557-11-8580',
+              PatientID1Label: 'SSN:',
+              EncLevelID: 'ACC-9001',
+              EncLevelIDLabel: 'Account Number:',
+            },
+          })
+        );
+
+        component.selectEncounter(sourceRow.OID);
+
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
+      });
+
+      // Bug fix: `applySourcePatient`'s fetch and `loadCurrentFacility`'s own fetch both write
+      // sourcePatientMrnLabel/sourcePatientMRN. Without a shared cancel-token, picking a patient and
+      // then quickly selecting one of its encounters leaves both HTTP requests alive, and a stale
+      // response landing after a fresher one would overwrite the card with outdated data.
+      it('should cancel a still-in-flight fetch from applySourcePatient when an encounter is selected right after, so a stale response cannot overwrite the fresher one', () => {
+        const pendingFromPatientPick = new Subject<{ PrivacyProfileInfo: { PatientID1: string } }>();
+        mockPatientService.getPatDemo.and.returnValues(
+          pendingFromPatientPick,
+          of({ PrivacyProfileInfo: { PatientID1: '557-11-8580', PatientID1Label: 'SSN:' } })
+        );
+
+        component.openSourcePatientLookup();
+        patientLookupDetails.next(selectSourcePatientDetails());
+
+        component.selectEncounter(sourceRow.OID);
+
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
+
+        // The stale response from the patient pick arrives late — it must be ignored because
+        // selectEncounter's own fetch already unsubscribed it.
+        pendingFromPatientPick.next({ PrivacyProfileInfo: { PatientID1: '999-99-9999' } });
+
+        expect(component.sourcePatientMrnLabel()).toBe('SSN');
+        expect(component.sourcePatientMRN()).toBe('557-11-8580');
       });
     });
   });
@@ -1282,6 +1361,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
         sourcePatientLabel: 'Richards,Irving',
         sourcePatientDOB: '',
         sourcePatientMRN: '',
+        sourcePatientMrnLabel: 'MRN / ID',
         encounters: [sourceRow],
         selectedEncounterOID: 10,
         lockId: 5,
@@ -1505,7 +1585,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       return fixture.debugElement
         .queryAll(By.css('tr.encounter-row'))
         .flatMap((row) => row.queryAll(By.directive(TooltipDirective)))
-        .map((cell) => cell.injector.get(TooltipDirective).tooltip as string);
+        .map((cell) => cell.injector.get(TooltipDirective).tooltip() as string);
     }
 
     it('should bind every data cell its own full value as a tooltip', () => {
@@ -1569,7 +1649,7 @@ describe('ChangeEncounterFacilityTabComponent', () => {
       const tooltipDirective = fixture.debugElement
         .query(By.css('.patient-info-mrn-value'))
         ?.injector.get(TooltipDirective);
-      expect(tooltipDirective?.tooltip).toBe(longMrn);
+      expect(tooltipDirective?.tooltip()).toBe(longMrn);
     });
 
     it('should disable "Change patient" button when isInquiry is true', () => {

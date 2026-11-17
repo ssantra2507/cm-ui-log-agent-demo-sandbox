@@ -26,7 +26,7 @@
           ></cm-text>
         </div>
         @if (userNameForm?.get('userName')?.invalid) {
-        <span class="d-block hasTexError text-invalid px-2">{{ validationError(userNameForm?.get('userName')) }}</span>
+        <span class="d-block hasTexError text-invalid px-2">{{ validationError($safeNavigationMigration(userNameForm?.get('userName'))) }}</span>
         }
       </div>
       @if(validUsername){

@@ -1,6 +1,7 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { MidasUser } from 'src/cm-model/user';
 import { Table } from 'primeng/table';
 import {
   EpisodeLUResults,
@@ -21,6 +22,7 @@ import { fieldMarkupText } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-core-episodeselect',
   templateUrl: './episodeselect.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./episodeselect.component.scss'],
 })
 
@@ -86,6 +88,8 @@ export class EpisodeselectComponent implements OnInit {
   /** Flag to indicate if we are opening a concurrent review */
   public isConcurrentReviewModule: boolean = false;
 
+  public midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('episodes') episodesTableWrapper: Table;
 
@@ -124,7 +128,7 @@ export class EpisodeselectComponent implements OnInit {
     );
     // Set isQualityReviewMode boolean to hide 'Add' button. For Quality Review, Add button should not be there
     this.isQualityReviewMode =
-      this.episoderesult.FunctionCode === MidasFunctions.QAR || this.episoderesult.FunctionCode === MidasFunctions.QARI;
+      this.episoderesult.FunctionCode === MidasFunctions.QAR || this.episoderesult.FunctionCode === MidasFunctions.QARI || !this.findUserAccess();
     // "IE-SURG" is Infection Control's pseudo function code for its surgery-episode picker — legacy
     // never allows adding a new surgery case from here (see hideAddButton above).
     this.hideAddButton = this.isQualityReviewMode || this.episoderesult.FunctionCode === ('IE-SURG' as MidasFunctions);
@@ -138,6 +142,11 @@ export class EpisodeselectComponent implements OnInit {
       this.subLevelSecurity === SubLevelSecurity.EntryOnly
         ? this.episoderesult.Episodes?.filter((e) => !e.IsSecured) ?? []
         : this.episoderesult.Episodes;
+  }
+
+  /** Whether the current user has an auth function matching this episode lookup's function code. */
+  private findUserAccess(): boolean {
+    return this.midasUser?.AuthFunctions?.some((m) => m.FuncCode === this.episoderesult.FunctionCode) ?? false;
   }
 
   /**  closes the form without saving  */

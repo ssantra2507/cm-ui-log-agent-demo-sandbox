@@ -69,7 +69,6 @@ export class DatavisionTreeComponent {
 
   shouldHighlightNode(node: DatavisionNode): boolean {
     // Use clearHighlightsTrigger to force re-evaluation when OnPush detects input change
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     void this.clearHighlightsTrigger;
 
     // Highlight only the node(s) the search/Find Next actually resolved to (isHighlighted is

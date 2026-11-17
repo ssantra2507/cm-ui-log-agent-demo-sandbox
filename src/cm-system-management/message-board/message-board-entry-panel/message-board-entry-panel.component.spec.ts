@@ -16,7 +16,7 @@ import { CoreService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { CoreService as ApiCoreService, HomeService as ApiHomeService } from 'projects/cm-midas-api';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -107,7 +107,7 @@ describe('MessageBoardEntryPanelComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MessageBoardEntryPanelComponent, ReactiveFormsModule],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         { provide: MessageBoardService, useValue: mockMessageBoardService },
         { provide: AuthenticationService, useValue: mockAuthService },

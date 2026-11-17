@@ -3,7 +3,10 @@
   <div class="user-report-content-area" [class.with-sidebar]="showScheduleSidebar()">
     <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
       <div class="d-flex flex-column pb-1">
-        <div class="form-header page-title">Reports</div>
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">Reports</div>
+
+        </div>
       </div>
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
         <!-- Tabs -->
@@ -88,23 +91,23 @@
                         >
                         </sympl-dropdown>
                       </section>
-                      } @let episodeLabel = 'Choose observation entries';
+                      } @let episodeLabelText = episodeLabel();
                       <section class="col-12 mb-3">
                         <label class="form-label"
-                          >{{ episodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                          >{{ episodeLabelText }} <span class="required-marker" aria-hidden="true">*</span></label
                         >
                         <cm-dictionary
                           [IsDocUtilityScreen]="true"
                           (click)="openEpisodeLookup()"
                           [valueNamePatient]="''"
-                          [fieldLabelText]="episodeLabel"
+                          [fieldLabelText]="episodeLabelText"
                           dictionary="EpisodeEntry"
                           [class]="
                             'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')
                           "
                         ></cm-dictionary>
                         @if (compileAttempted() && controls.episodeEntry.invalid) {
-                        <div class="text-invalid">Required</div>
+                        <div class="text-invalid">{{ episodeLabelText }} is required</div>
                         }
                       </section>
 
@@ -114,8 +117,8 @@
                         role="list"
                         aria-label="Selected episodes"
                       >
-                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID; let
-                        i = $index) {
+                        @for (episode of selectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID + '-' +
+                        episode.episodeOID + '-' + episode.nonPatientName; let i = $index) {
                         <li
                           class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                           role="listitem"
@@ -182,7 +185,7 @@
                               text="Add"
                               size="sm"
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
-                              [disabled]="field.props?.disabled"
+                              [disabled]="$safeNavigationMigration(field.props?.disabled)"
                               (click)="addMultiTextEntry(field.key.toString())"
                             ></sympl-secondary-button>
                           </div>
@@ -269,8 +272,8 @@
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
-                          compileAttempted() &&
-                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                          (isDateBeforeMinimum(field) || isDateAfterMaximum(field) ||
+                            (compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field))))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                  [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
@@ -285,10 +288,10 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                             }
-                            @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                            @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
                               <div class="text-invalid">Invalid date</div>
                             }
-                            @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                            @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
                               <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
@@ -337,22 +340,22 @@
                     <!-- Group-level: patient selection (hidden when checkbox is checked) -->
                     @if (groupHasFunction()) { @if (!groupRecordSelection()) {
                     <section class="col-12 mb-3">
-                      @let groupEpisodeLabel = 'Choose observation entries';
+                      @let groupEpisodeLabelText = groupEpisodeLabel();
                       <label class="form-label"
-                        >{{ groupEpisodeLabel }} <span class="required-marker" aria-hidden="true">*</span></label
+                        >{{ groupEpisodeLabelText }} <span class="required-marker" aria-hidden="true">*</span></label
                       >
                       <cm-dictionary
                         [IsDocUtilityScreen]="true"
                         (click)="openGroupEpisodeLookup()"
                         [valueNamePatient]="''"
-                        [fieldLabelText]="groupEpisodeLabel"
+                        [fieldLabelText]="groupEpisodeLabelText"
                         dictionary="EpisodeEntry"
                         [class]="
                           'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')
                         "
                       ></cm-dictionary>
                       @if (compileAttempted() && !groupSelectedEpisodes().length) {
-                      <div class="invalid-feedback d-block">Observation entries is required</div>
+                      <div class="invalid-feedback d-block">{{ groupEpisodeLabelText }} is required</div>
                       }
                     </section>
 
@@ -362,8 +365,8 @@
                       role="list"
                       aria-label="Selected episodes"
                     >
-                      @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID;
-                      let i = $index) {
+                      @for (episode of groupSelectedEpisodes(); track episode.patientOID + '-' + episode.encounterOID +
+                      '-' + episode.episodeOID + '-' + episode.nonPatientName; let i = $index) {
                       <li
                         class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                         role="listitem"
@@ -449,7 +452,7 @@
                               text="Add"
                               size="sm"
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
-                              [disabled]="field.props?.disabled"
+                              [disabled]="$safeNavigationMigration(field.props?.disabled)"
                               (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
                             ></sympl-secondary-button>
                           </div>
@@ -585,7 +588,7 @@
                               text="Add"
                               size="sm"
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
-                              [disabled]="field.props?.disabled"
+                              [disabled]="$safeNavigationMigration(field.props?.disabled)"
                               (click)="addMultiTextEntry(field.key.toString())"
                             ></sympl-secondary-button>
                           </div>
@@ -672,8 +675,8 @@
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
-                          compileAttempted() &&
-                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
+                          (isDateBeforeMinimum(field) || isDateAfterMaximum(field) ||
+                            (compileAttempted() && (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field))))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
                                [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
@@ -688,10 +691,10 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                           }
-                          @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                          @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
                             <div class="text-invalid">Invalid date</div>
                           }
-                          @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                          @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
                             <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
@@ -805,15 +808,15 @@
                 </sympl-tab>
                 }
               </sympl-tabs>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu -mx-1 help-action"
-                aria-label="Open Help Document"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
             </form>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1 help-action"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
@@ -839,7 +842,8 @@
                   (click)="compileReport()"
                 ></sympl-primary-button>
                 @if(isScheduleButtonHidden === true &&
-                (currentReportTypeInfo?.ReportType.startsWith('ReporTrack') === true ||
+                (!currentReportTypeInfo ||
+                currentReportTypeInfo?.ReportType.startsWith('ReporTrack') === true ||
                 currentReportTypeInfo?.ReportType === 'Crystal')) {
 
                 <sympl-secondary-button

@@ -1,6 +1,9 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="doc-name-text">{{fileName}}</div>
-@if (!loading) {
+<!-- Gated on `hasPdf`, NOT on `!loading`: the viewer has to be mounted and working before it can report a
+     painted page, and `loading` is what keeps the spinner up until exactly that happens. Gating on
+     `!loading` here would deadlock — unmounted means never rendered means the spinner never drops. -->
+@if (hasPdf) {
   <div class="d-flex">
   <sympl-paginator
   compact="true"
@@ -16,7 +19,7 @@
   ></sympl-tertiary-button>
   </div>
 <ngx-extended-pdf-viewer
-  [src]="pdfSrc?.changingThisBreaksApplicationSecurity"
+  [src]="$safeNavigationMigration(pdfSrc?.changingThisBreaksApplicationSecurity)"
   useBrowserLocale="true"
   [showRotateButton]="false"
   [showOpenFileButton]="false"
@@ -30,8 +33,9 @@
 [showToolBar]="false"
 [(page)]="page"
 (pagesLoaded)="onPagesLoaded($event)"
-
-></ngx-extended-pdf-viewer> 
+(pageRendered)="onPageRendered()"
+(pdfLoadingFailed)="onPdfLoadingFailed($event)"
+></ngx-extended-pdf-viewer>
 
 
 

@@ -70,7 +70,7 @@
                 </td>
 
                 <td class="text-center">
-                  @if(interQualMRSData?.length && rowData?.INTERQUALReviewStatus!== null &&
+                  @if(interQualMRSData?.length && $safeNavigationMigration(rowData?.INTERQUALReviewStatus)!== null &&
                   rowData?.INTERQUALReviewStatus?.Name!=='Completed' && rowData?.INTERQUALREVIEWID!== '') {
                   <sympl-icon-button
                     icon="si-trash"

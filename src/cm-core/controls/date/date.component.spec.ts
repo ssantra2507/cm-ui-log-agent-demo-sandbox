@@ -16,7 +16,7 @@ describe('DateComponent', () => {
       declarations: [DateComponent],
       imports: [
         BrowserAnimationsModule,
-        BsDatepickerModule.forRoot(),
+        BsDatepickerModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -24,7 +24,7 @@ describe('DateComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
       providers: [DatePipe, BsDatepickerConfig, BsDatepickerDirective, DeviceDetectorService],
     }).compileComponents();
@@ -176,6 +176,14 @@ describe('DateComponent', () => {
       component.ngOnDestroy();
       expect(window.removeEventListener).toHaveBeenCalled();
     });
+
+    it('should remove (not re-add) the window resize listener', () => {
+      spyOn(window, 'removeEventListener');
+      spyOn(window, 'addEventListener');
+      component.ngOnDestroy();
+      expect(window.removeEventListener).toHaveBeenCalledWith('resize', component.onscreenResize, true);
+      expect(window.addEventListener).not.toHaveBeenCalled();
+    });
   });
 
   describe('getMonth', () => {
@@ -259,6 +267,33 @@ describe('DateComponent', () => {
       component.onKeyPress({ code: 'Backspace' });
       expect(component.value).toEqual('test');
     });
+
+    it('should clear value, typedValue and previousValue on Backspace when the whole value is selected', () => {
+      component.value = '06/2025';
+      component['typedValue'] = '06/2025';
+      component['previousValue'] = '06/2025';
+      component.inp = { nativeElement: { value: '06/2025', selectionStart: 0, selectionEnd: 7 } } as any;
+      component.onKeyPress({ code: 'Backspace' });
+      expect(component.value).toEqual('');
+      expect(component['typedValue']).toEqual('');
+      expect(component['previousValue']).toEqual('');
+    });
+
+    it('should not restore the last month when Backspace removes the last character in month mode', fakeAsync(() => {
+      component.dpConfig = { minMode: 'month' } as any;
+      component.value = '06/2025';
+      component['typedValue'] = '0';
+      component['previousValue'] = '06/2025';
+      const nativeElement = { value: '0' };
+      component.inp = { nativeElement } as any;
+
+      component.onKeyPress({ code: 'Backspace' });
+      nativeElement.value = '';
+      tick(20);
+
+      expect(component.value).toEqual('');
+      expect(nativeElement.value).toEqual('');
+    }));
 
     it('should handle empty code', () => {
       component.isOpen = true;

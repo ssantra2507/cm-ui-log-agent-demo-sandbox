@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
@@ -55,6 +56,7 @@ import { ReferralsGridTestIds } from './referrals-grid.testids';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './referrals-grid.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './referrals-grid.component.scss',
 })
 export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {

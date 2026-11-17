@@ -10,6 +10,7 @@
             ng-true-value="true"
             ng-false-value="false"
             formControlName="PatientExplorerDisplayField"
+            [attr.data-testid]="testIds.patientExplorerDisplayField"
           />
           <label class="checkboxlabel p-0" for="chkExplorerEnabled">Display field</label>
         </div>
@@ -32,13 +33,14 @@
             [cmclass]="definitionGridData?.get('PatientExplorerColHeader')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            [attr.data-testid]="testIds.patientExplorerColHeader"
           ></cm-text>
         </div>
       </div>
 
       @if (definitionGridData?.get('PatientExplorerColHeader')?.invalid) {
       <span class="d-block hasTexError text-invalid">
-        {{ validationError(definitionGridData?.get('PatientExplorerColHeader'), '') }}
+        {{ validationError($safeNavigationMigration(definitionGridData?.get('PatientExplorerColHeader')), '') }}
       </span>
       }
     </div>

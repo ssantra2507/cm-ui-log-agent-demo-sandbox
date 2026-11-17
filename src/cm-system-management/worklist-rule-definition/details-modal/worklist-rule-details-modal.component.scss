@@ -1,0 +1,21 @@
+.worklist-rule-details-modal {
+  .wdm-header {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  .wdm-footer {
+    border-top: 1px solid var(--alloy-alias-color-border-subtle);
+  }
+
+  // Rule type is display-only. The global `.form-icon-field:focus/:active` (cm-core/styles/controls.scss) adds
+  // 1.25rem of right padding to make room for the clear/search icon, so holding the mouse down clipped the
+  // text. This field has no such icon, so keep the resting padding (`.form-control`: 0.313rem) in those states.
+  .wdm-type-field ::ng-deep .form-icon-field:focus,
+  .wdm-type-field ::ng-deep .form-icon-field:active {
+    padding-right: 0.313rem;
+  }
+
+  .required {
+    padding-left: 0.625rem;
+  }
+}

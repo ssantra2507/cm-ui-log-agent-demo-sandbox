@@ -54,10 +54,10 @@
 }
 
 // Right-align Save & close with the form card edge above: the card sits inside .ind-scrollbar
-// (0.75rem container padding + reserved scrollbar gutter) while the footer is outside it, and the
-// last button already carries the 1rem .button-pad margin.
+// (0.75rem container padding + reserved scrollbar gutter) while the footer is outside it.
+// Tuned to 0.9rem to align buttons with the content border.
 .padding-right {
-  padding-right: 0.7rem !important;
+  padding-right: 0.9rem !important;
 }
 
 .srfd-help > button {

@@ -9,6 +9,7 @@ import {
   ElementRef,
   ViewChild,
   OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -20,17 +21,24 @@ import { SubSink } from 'subsink';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { switchMap } from 'rxjs';
 import { FormDefinitionComponent } from '../../formdefinition/form-definition.component';
+import { FocusRestrictionFieldTestIds } from './focus-restriction-field.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-focus-restriction-field',
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionFieldTestIds;
+
+
   @Input() focusRestrictionValue: string = '';
   @Input() focusRestrictionDropdown: boolean;
+  /** Read-only definition. `focusModal` is local, so `theForm.disable()` never reaches it. */
+  @Input() disabled = false;
   @ViewChild('Description') tooltip: TooltipDirective;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   @Output() SelectedData = new EventEmitter<string>();
@@ -56,7 +64,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
-      focusRestricationField: new FormControl(this.focusRestrictionValue),
+      focusRestricationField: new FormControl({ value: this.focusRestrictionValue, disabled: this.disabled }),
     });
     this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
@@ -92,6 +100,13 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     if (this.focusRestrictionValue) {
       this.closeIcon = true;
     }
+    // `emitEvent: false`: a `valueChanges` emit here would fire the dictionary lookup and open the list.
+    const field = this.focusModal?.get('focusRestricationField');
+    if (field && this.disabled && field.enabled) {
+      field.disable({ emitEvent: false });
+    } else if (field && !this.disabled && field.disabled) {
+      field.enable({ emitEvent: false });
+    }
   }
 
   ngOnDestroy() {
@@ -102,14 +117,19 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     this.listDisable = false;
   }
 
+  /** Clear X: empties the field and the selection. `emitEvent: false` so it doesn't fire the lookup. */
   close() {
     this.closeIcon = false;
-    this.focusModal.patchValue({
-      focusRestricationField: null,
-    });
+    this.listDisable = false;
+    this.focusRestrictionValue = '';
+    this.focusModal.patchValue({ focusRestricationField: '' }, { emitEvent: false });
+    this.SelectedData.emit(null);
   }
 
   onClickFocusRestriction() {
+    if (this.disabled) {
+      return;
+    }
     this.ClickFocusRestrictionText.emit();
   }
 

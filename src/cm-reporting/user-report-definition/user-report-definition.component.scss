@@ -1,0 +1,94 @@
+// Shell carried from 17.15 (`repor-track-group-definition`), itself from scheduled-report-maintenance —
+// the list-page-with-right-panel family. The panel's open/closed chrome lives HERE, in the host, not in
+// the drawer child; the child is only its contents.
+.maintenance-layout-container {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - 48px);
+  min-height: 100%;
+  // The 48px in the calc above under-counts the app chrome — the shell's own content wrapper is
+  // `calc(100dvh - 85px)` (`cm-app/app/ui/layout/layout.component.scss`:56), so this box ends up taller
+  // than the area it sits in and its bottom edge disappears behind the footer pill bar. That is invisible
+  // for scrolling content but hides anything pinned to the bottom, which is what swallowed the drawer's
+  // paginator. Capping at the parent's height keeps the calc as the fallback for the breakpoint where the
+  // wrapper has no definite height.
+  max-height: 100%;
+}
+
+.maintenance-content-area {
+  width: 100%;
+  height: 100%;
+  transition:
+    width 0.3s ease,
+    transform 0.3s ease;
+  flex-shrink: 0;
+  will-change: width;
+
+  // The content COMPRESSES rather than being overlaid (D-11) — the form stays readable next to the
+  // drawer, which is the point of a file-maintenance panel used while editing the Reports list.
+  &.with-sidebar {
+    width: 70%;
+  }
+}
+
+.edit-sidebar-area {
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: none;
+  opacity: 0;
+  transition:
+    width 0.3s ease,
+    opacity 0.3s ease;
+
+  &.visible {
+    display: block;
+    width: 30%;
+    overflow: hidden;
+    background-color: var(--alloy-alias-color-background-light, #fff);
+    border-left: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+    opacity: 1;
+
+    cm-crystal-file-maintenance {
+      display: block;
+      height: 100%;
+    }
+  }
+}
+
+.maintenance-container {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: auto;
+  max-height: 100%;
+  padding: 1.5rem 3.5rem 0;
+}
+
+// Footer flows directly below `.form-area`, inside the scrolling container. Its own markup is
+// `position-absolute` and layout.component.scss:142 gives `.global-actions` `width: 100vw` — both for the
+// full-height module pages it was extracted from, where the strip is pinned to the viewport bottom.
+// Neutralised here rather than by forking the component. Background stays transparent so the strip shows
+// the page grey, per Figma; `.bottom-buttons` (footer scss:15) draws the divider above it.
+cm-form-footer {
+  display: block;
+  // Cancel the container's 3.5rem side gutters so the divider runs edge to edge, as in Figma.
+  margin: 0 -3.5rem 1.5rem;
+  --cm-form-footer-padding-right: 1.8rem;
+  --cm-form-footer-padding-right-tablet: 0rem;
+
+  ::ng-deep .global-actions.position-absolute {
+    position: static !important;
+    width: 100%;
+  }
+}
+
+.form-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+  margin-bottom: 20px;
+}

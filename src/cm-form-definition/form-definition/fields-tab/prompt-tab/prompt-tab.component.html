@@ -11,6 +11,7 @@
         id="cm_dataEntryPrompt"
         [showCounter]="true"
         (input)="onChange()"
+        [attr.data-testid]="testIds.dataEntryPrompt"
       ></cm-comment>
     </div>
   </div>
@@ -30,7 +31,7 @@
               optionLabel="DisplayValue"
               [placeholder]="
                 definitionGridData?.get('PromptAlignment')?.get('Name')?.value
-                  ? definitionGridData?.get('PromptAlignment')?.get('Name')?.value
+                  ? $safeNavigationMigration(definitionGridData?.get('PromptAlignment')?.get('Name')?.value)
                   : ''
               "
               formControlName="Name"
@@ -53,6 +54,7 @@
             [cmclass]="definitionGridData?.get('PromptID')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            [attr.data-testid]="testIds.promptId"
           ></cm-text>
         </div>
         <div class="col-sm-4 d-flex align-self-end pb-0">
@@ -65,7 +67,8 @@
                 ng-true-value="true"
                 ng-false-value="false"
                 formControlName="PromptIsBlank"
-                (change)="promptDisabled($event?.target?.checked)"
+                (change)="promptDisabled($safeNavigationMigration($event?.target?.checked))"
+                [attr.data-testid]="testIds.promptIsBlank"
               />
               <label class="checkboxlabel p-0" for="chkPromptEnabled">No prompt</label>
             </div>
@@ -79,7 +82,7 @@
         <div class="col-sm-4">
           @if (definitionGridData?.get('PromptID')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('PromptID'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('PromptID')), '') }}
           </span>
           }
         </div>

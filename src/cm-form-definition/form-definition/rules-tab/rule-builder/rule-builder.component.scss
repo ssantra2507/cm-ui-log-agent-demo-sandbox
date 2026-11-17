@@ -1,0 +1,126 @@
+/* Figma: pane 588px wide, 70px header, 16px body padding, 1px #C0C7CF border, radius 2. */
+.cm-fd-builder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.cm-fd-builder-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 70px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.cm-fd-builder-title {
+  font-family: var(--alloy-alias-type-supportsubheadmd-font);
+  font-size: var(--alloy-alias-type-supportsubheadmd-size);
+  line-height: var(--alloy-alias-type-supportsubheadmd-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadmd-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadmd-weight);
+  color: var(--alloy-alias-color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-fd-builder-header-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-fd-lock {
+  flex: 0 0 auto;
+  color: var(--alloy-alias-color-graphic-strong);
+}
+
+.cm-fd-builder-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.cm-fd-empty {
+  margin: 0;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.cm-fd-builder-error {
+  margin-bottom: 8px;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
+/* Cancel -> primary, left to right. Sits at the right of the header in edit mode. */
+.cm-fd-builder-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Top-right of the builder body: Add grouping / Add condition. */
+/* Start state (a rule with no conditions yet): message + add buttons centred in the builder body, both
+   axes. The body becomes a flex column and the start block takes only the space *left over* (`flex: 1`),
+   so a blocked-Done banner above it shrinks the block instead of pushing the pane into a scrollbar — the
+   old `min-height: 100%` made banner + block taller than the body. The body's `overflow-y: auto` still
+   applies, so a genuinely too-short pane can scroll rather than clip the buttons. */
+.cm-fd-builder-body--start {
+  display: flex;
+  flex-direction: column;
+}
+
+.cm-fd-start {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.cm-fd-start-text {
+  margin: 0;
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  letter-spacing: var(--alloy-alias-type-bodysm-spacing);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  color: var(--alloy-alias-color-text-default);
+}
+
+.cm-fd-start-adders {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cm-fd-builder-adders {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* View mode: the logic area doubles as an Edit affordance, so signal it's clickable. */
+.cm-fd-logic-container--clickable {
+  display: block;
+  cursor: pointer;
+}

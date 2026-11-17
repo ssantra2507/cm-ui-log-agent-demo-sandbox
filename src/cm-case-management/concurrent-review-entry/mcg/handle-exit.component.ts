@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, Inject, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, Inject, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -11,6 +11,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class MCGHandleExitComponent implements OnInit, OnDestroy {

@@ -9,6 +9,7 @@ import {
   ViewChild,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Location } from '@angular/common';
 import {
@@ -74,6 +75,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { EncounterModel } from '../classes/encounter-model';
 import { EncounterTestIds } from './encounter.testids';
 
@@ -82,6 +84,7 @@ import { EncounterTestIds } from './encounter.testids';
   standalone: false,
   selector: 'cm-encounter-encounter',
   templateUrl: './encounter.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./encounter.component.scss'],
 })
 
@@ -510,6 +513,7 @@ export class EncounterComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     this.uiControlComponentService?.UIControlValueChanges?.subscribe((data: [string, unknown]) => {
       if (data[0] === 'Complaints') {
         if (!this.isInpatient) {
@@ -720,7 +724,6 @@ export class EncounterComponent
     // make enough placeholders for the Files!
     const files = this.theForm?.get('Files') as UntypedFormArray;
     if (this.encounter?.Files) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Files?.length; i++) {
         files.push(
           this.fb.control({
@@ -733,7 +736,6 @@ export class EncounterComponent
     // make enough placeholders for the Diagnoses!
     const diag = this.theForm?.get('DiagnosesTab')?.get('Diagnoses') as UntypedFormArray;
     if (this.encounter.Diagnoses) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Diagnoses?.length; i++) {
         diag.push(
           this.fb.group({
@@ -750,7 +752,6 @@ export class EncounterComponent
     // make enough placeholders for the APC!
     const apc = this.theForm?.get('ProceduresDRGsTab')?.get('APC') as UntypedFormArray;
     if (this.encounter?.APC) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.APC?.length; i++) {
         apc.push(
           this.fb.group({
@@ -816,7 +817,6 @@ export class EncounterComponent
     // make enough placeholders for the Providers!
     const provs = this.theForm?.get('GeneralTab')?.get('Providers') as UntypedFormArray;
     if (this.encounter?.Providers) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter?.Providers?.length; i++) {
         provs.push(
           this.fb.group({
@@ -1004,7 +1004,7 @@ export class EncounterComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(EncounterTabs.UserFields.toString(), new Set(['UserFields']));
@@ -1189,8 +1189,13 @@ export class EncounterComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** Build Data

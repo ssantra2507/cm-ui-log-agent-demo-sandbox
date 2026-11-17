@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/SymplFooterLink.model';
@@ -8,6 +8,7 @@ import { ISymplFooterLink } from '@symplr-ux/alloy-components/dist/types/model/S
   standalone: false,
   selector: 'app-footer-rde',
   templateUrl: './footer-rde.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
     '../../../../../src/cm-focus/focus-entry/focus-entry.component.scss',
     '../footer/footer.component.scss',

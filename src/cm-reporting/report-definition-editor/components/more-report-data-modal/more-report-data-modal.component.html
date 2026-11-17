@@ -1,0 +1,108 @@
+<section id="moreReportDataScreen" class="modal-container" [attr.data-testid]="testIds.dialog">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">{{ title }}</p>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      aria-label="Close"
+      class="cursor-pointer"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+    ></sympl-icon>
+  </header>
+
+  <form class="dialog-body" [formGroup]="form" (ngSubmit)="apply()">
+    <!-- Editable only with RTKR (ReporTrack.vb:8896); the editor's Save runs the rename. -->
+    <div class="pb-3">
+      @if (canRename && !readOnly) {
+        <label class="pb-1 required field-label" for="moreReportDataName">{{ entityLabel }} name</label>
+        <cm-text
+          id="moreReportDataName"
+          formControlName="Name"
+          [maxlength]="nameMaxLength"
+          [cmclass]="hasFieldError('Name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.reportNameInput"
+        ></cm-text>
+        @if (hasFieldError('Name')) {
+          <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.reportNameError">
+            {{ fieldError('Name') }}
+          </span>
+        }
+      } @else {
+        <label class="pb-1 field-label" for="moreReportDataName">{{ entityLabel }} name</label>
+        <div id="moreReportDataName" class="read-only-value" [attr.data-testid]="testIds.reportName">{{ reportName }}</div>
+      }
+    </div>
+
+    <div class="pb-3">
+      <label class="pb-1 field-label" for="moreReportDataTitle">Title</label>
+      <cm-text
+        id="moreReportDataTitle"
+        formControlName="FriendlyName"
+        [maxlength]="titleTracerMaxLength"
+        [cmclass]="hasFieldError('FriendlyName') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.title"
+      ></cm-text>
+      <!-- CF-001 — cm-text does not self-render its errors. -->
+      @if (hasFieldError('FriendlyName')) {
+        <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.titleError">
+          {{ fieldError('FriendlyName') }}
+        </span>
+      }
+    </div>
+
+    <div class="pb-3">
+      <label class="pb-1 field-label" for="moreReportDataTracer">Tracer</label>
+      <cm-text
+        id="moreReportDataTracer"
+        formControlName="Tracer"
+        [maxlength]="titleTracerMaxLength"
+        [cmclass]="hasFieldError('Tracer') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.tracer"
+      ></cm-text>
+      @if (hasFieldError('Tracer')) {
+        <span class="text-invalid pt-1 field-error" [attr.data-testid]="testIds.tracerError">
+          {{ fieldError('Tracer') }}
+        </span>
+      }
+    </div>
+
+    <div class="pb-1">
+      <label class="pb-1 field-label" for="moreReportDataComments">Comments</label>
+      <!-- CF-006 — BOTH secure inputs, for the legacy literal id REPORTRACKREPORT.COMMENTS (host-fetched).
+           cm-comment renders its own validation errors. -->
+      <cm-comment
+        id="moreReportDataComments"
+        formControlName="Comments"
+        [secure]="secureComments"
+        [override]="secureOverride"
+        [viewonly]="readOnly"
+        [inquire]="readOnly"
+        [attr.data-testid]="testIds.comments"
+      ></cm-comment>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-invalid dialog-error" [attr.data-testid]="testIds.error">{{ errorMessage() }}</p>
+    }
+  </form>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button
+      [text]="readOnly ? 'Close' : 'Cancel'"
+      size="sm"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    @if (!readOnly) {
+      <!-- Never gated on validity (CF-001): an invalid Apply renders the errors above instead. -->
+      <sympl-primary-button
+        text="Apply"
+        size="sm"
+        [attr.disabled]="checking() ? '' : null"
+        [attr.data-testid]="testIds.apply"
+        (click)="apply()"
+      ></sympl-primary-button>
+    }
+  </footer>
+</section>

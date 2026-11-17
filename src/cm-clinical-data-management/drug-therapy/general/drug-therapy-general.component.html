@@ -206,7 +206,7 @@
             [readonly]="isInquiry"
             [optionList]="justifiedOptions"
             [showClear]="true"
-            [value]="theForm?.get('Justified')?.value"
+            [value]="$safeNavigationMigration(theForm?.get('Justified')?.value)"
             (dropdownValueChanged)="onJustifiedChanged($event)"
           ></cm-staticdropdown>
         </div>

@@ -249,7 +249,7 @@ Domain-driven modules organized by business capability:
 
 **UI Framework**: Symplr Alloy design system (`@symplr-ux/alloy-*`), ng-bootstrap, ngx-bootstrap, PrimeNG, DevExtreme, ngx-formly
 
-**Custom Webpack**: Moment.js locale optimization (en-us only) via `@angular-builders/custom-webpack`
+**Build**: esbuild application builder. (`@angular-builders/custom-webpack` and its `webpack.config.js` moment-locale plugin were removed in the Angular 22 upgrade; they were never wired into `angular.json`, so the plugin had no effect.)
 
 ### Build Configurations
 - `production` - Full optimization, no source maps
@@ -383,6 +383,17 @@ npm run increase-heapmemory # Run with 4GB heap
 ```
 
 Coverage reports: `coverage/caremnagement/`
+
+**`--include` is relative to `sourceRoot`** (`angular.json`'s `projects.cm-app.sourceRoot`, currently `"src/cm-app"`), not the repo root — a file under `cm-core`/`cm-services`/`cm-form-definition`/`cm-model` needs a `../` prefix, e.g. `--include='../cm-core/layout/listing-page/listing-page.component.spec.ts'`. Multiple files need one `--include` flag per file (repeated flags merge into an array) — a `**/*.spec.ts` glob returns 0 matches here, use exact paths.
+
+**Code-coverage % is silently broken for everything outside `cm-app`.** `codeCoverage: true` scopes istanbul instrumentation to `sourceRoot`, and every non-`cm-app` file (which is most of the codebase) sits at a sibling path, not inside it — so `ng test --code-coverage` always reports coverage against `cm-app/test.ts` only (`100%` on some tiny N/N), regardless of `--include`. Pass/fail counts from the same run are accurate; only the % is wrong.
+
+To get a *real* coverage % for specific files (diagnostic only — don't leave this in place):
+1. In `angular.json`, temporarily set `projects.cm-app.sourceRoot` to `"src"` (widens instrumentation to the whole tree).
+2. Also add `"cli": { "cache": { "enabled": false } }` — `.angular/cache` keys its compiled bundle to the old `sourceRoot`, so without this the very next run silently reuses the stale instrumentation and still reports only `cm-app/test.ts`.
+3. Re-run scoped to the files you actually want (`--include` per file, paths now **without** the `../` prefix since `sourceRoot` is now `src`) + `--code-coverage`. **Don't run the full suite this way** — instrumenting the entire codebase at once OOMs (`JavaScript heap out of memory`), even with `increase-heapmemory`'s 8GB. Scoping to ~15 files' worth of specs (~1000 tests) works fine.
+4. Pull per-file numbers from `coverage/caremnagement/lcov.info` (`SF:`/`LF:`/`LH:`/`BRF:`/`BRH:`/`FNF:`/`FNH:` per file) — the printed terminal summary is aggregate-only.
+5. Revert both `angular.json` edits immediately after (`git diff angular.json` should come back clean) — this is a one-off snapshot, not something to leave changed, since widening `sourceRoot` permanently is a shared build-config decision that needs its own sign-off (bundle/asset path implications untested).
 
 **E2E Tests**: WebdriverIO suite in `test/ui-test/` - see [README](test/ui-test/README.md)
 

@@ -273,6 +273,20 @@ export class UserDefinitionService {
   }
 
   /**
+   * Pre-populates the LDAP cache in the server session so that `<cm-dictionary dictionary="LDAPList1">`
+   * can work. The standard dictionary lookup expects `^TPO("SESSION",SessionID,"LDAPList",...)` to already
+   * be populated, which only happens if `UserDefinitionController.GetLookup(NetworkUsers)` is called first.
+   * This method makes that pre-population call, discards the results, and returns void — the side effect
+   * (populated session global) is the point. Must be called during component initialization, before the
+   * user clicks into the Network ID field. See `mmDictLU.MAC:462` and `UserDefinitionController.cs:398`.
+   */
+  primeNetworkUsersCache(): Observable<void> {
+    return this.getLookup(UserDefinitionLookup.NetworkUsers, '').pipe(
+      map((): void => undefined)
+    );
+  }
+
+  /**
    * Resolves lookup rows by **`ColumnHeaders`**, not by fixed key names. Every cell but `OID` is keyed by
    * the dictionary's own raw header, which differs per dictionary, so `row.Name` is empty for any
    * dictionary whose display column is called something else. Two naming quirks are absorbed here, both

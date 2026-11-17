@@ -49,7 +49,7 @@
             <div>
               <div class="card-text">
                 <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
-                <div class="time-stamp">{{ BoardMessage?.ClientStartDate | date: 'MM/dd/yyyy' }} {{ BoardMessage?.ClientStartTime }}</div>
+                <div class="time-stamp">{{ $safeNavigationMigration(BoardMessage?.ClientStartDate) | date: 'MM/dd/yyyy' }} {{ BoardMessage?.ClientStartTime }}</div>
                 <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
               </div>
             </div>

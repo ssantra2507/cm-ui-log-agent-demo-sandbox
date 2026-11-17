@@ -13,7 +13,7 @@
 
         <button
           type="button"
-          class="text-conduentblue border-0 bg-white pe-1 pr-0 modal-close-button"
+          class=" form-icon-mult-x border-0 bg-white pe-1 pr-0 modal-close-button"
           aria-label="Close"
           (click)="closeModal()"
         >
@@ -38,7 +38,7 @@
             [showMaxLengthError]="false"
             triggers="mouseenter:mouseleave"
             class="add-focus-input focus-restriction add-focus-description"
-            [tooltip]="this.addToDictionaryForm?.get('description')?.getRawValue()"
+            [tooltip]="$safeNavigationMigration(this.addToDictionaryForm?.get('description')?.getRawValue())"
             [tooltipAppendToBody]="true"
             triggers="mouseenter:mouseleave"
             (mouseenter)="disableTooltip('description', 'add-focus-description input')"
@@ -49,7 +49,7 @@
             [cmclass]="
               (addToDictionaryForm?.get('description')?.value === '' &&
                 addToDictionaryForm?.get('description')?.touched) ||
-              (validationError(addToDictionaryForm?.get('description'), 'invalidCacheCharacters') &&
+              (validationError($safeNavigationMigration(addToDictionaryForm?.get('description')), 'invalidCacheCharacters') &&
                 addToDictionaryForm?.get('description')?.value !== '')
                 ? 'form-icon-field-invalid'
                 : ''
@@ -86,7 +86,7 @@
             (onblur)="verifyDetailsExists(true)"
             [showMaxLengthError]="false"
             class="add-focus-input focus-restriction add-focus-code"
-            [tooltip]="this.addToDictionaryForm.get('code')?.getRawValue()"
+            [tooltip]="$safeNavigationMigration(this.addToDictionaryForm.get('code')?.getRawValue())"
             triggers="mouseenter:mouseleave"
             (mouseenter)="disableTooltip('code', 'add-focus-code input')"
             containerClass="focusTooltip"

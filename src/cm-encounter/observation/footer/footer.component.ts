@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { FooterTestIds } from './footer.testids';
 
@@ -8,6 +8,7 @@ import { FooterTestIds } from './footer.testids';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './footer.component.scss',
 })
 export class FooterComponent {

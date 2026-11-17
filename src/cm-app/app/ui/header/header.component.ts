@@ -7,6 +7,7 @@ import {
   OnInit,
   Output,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -48,6 +49,7 @@ import { SettingsComponent } from '../../settings/settings.component';
   standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./header.component.scss'],
 })
 
@@ -223,6 +225,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // onSidebarTogglerClicked() entirely, since it force-closes Comments/Document/Dashboards
     // itself rather than going through that method's per-section checks.
     if (this.sidebarCommentService.isInterQualCommentInvalid()) {
+      return;
+    }
+    // Same for Indicator Definition's Settings panel while it has an error showing.
+    if (this.sidebarCommentService.isSmarTrackDefinitionSettingsBlocked()) {
+      this.sidebarCommentService.requestSmarTrackDefinitionAction({ type: 'close' });
       return;
     }
     // Set Other Sidebar Status to false

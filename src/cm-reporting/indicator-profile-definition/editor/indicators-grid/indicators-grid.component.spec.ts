@@ -1,7 +1,41 @@
+import { CommonModule } from '@angular/common';
+import { Component, Directive, forwardRef, Input, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  ControlValueAccessor,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TableModule } from 'primeng/table';
 import { IndicatorsGridComponent } from './indicators-grid.component';
+
+/** Stands in for cm-dictionary / cm-text so rows render without CmCoreModule's service chain. */
+@Directive({
+  selector: '[formControlName]:not(input):not(select):not(textarea)',
+  standalone: true,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubValueAccessor), multi: true }],
+})
+class StubValueAccessor implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+/** Stand-in cm-text exposing the inputs the grid binds, so tests can read them off componentInstance. */
+@Component({ selector: 'cm-text', standalone: true, changeDetection: ChangeDetectionStrategy.Eager,
+ template: '' })
+class StubCmTextComponent {
+  @Input() maxlength: number;
+  @Input() readonly: boolean;
+  @Input() placeholder: string;
+  @Input() cmclass: string;
+}
 
 /** Builds a row shaped like `IndicatorProfileEditorComponent.buildIndicatorRow`'s output. */
 const buildRow = (
@@ -120,42 +154,6 @@ describe('IndicatorsGridComponent', () => {
     });
   });
 
-  describe('rowStyle', () => {
-    // Decodes the row's hidden Color/FontStyle/FontSize columns (CF-018) into the inline style its text cell
-    // renders with — Display properties writes those columns live, so the grid cell changes with it.
-    it('should decode a hex Color to the inline color', () => {
-      expect(component['rowStyle'](buildRow({ color: '&hff0000' }))).toEqual(
-        jasmine.objectContaining({ color: '#ff0000' })
-      );
-    });
-
-    it('should default to black when Color is empty', () => {
-      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ color: '#000000' }));
-    });
-
-    it('should map a Bold FontStyle to font-weight 700', () => {
-      expect(component['rowStyle'](buildRow({ fontStyle: 'Bold' }))).toEqual(
-        jasmine.objectContaining({ 'font-weight': '700' })
-      );
-    });
-
-    it('should map a non-Bold FontStyle to font-weight 400', () => {
-      expect(component['rowStyle'](buildRow({ fontStyle: 'Italic' }))).toEqual(
-        jasmine.objectContaining({ 'font-weight': '400' })
-      );
-    });
-
-    it('should convert FontSize from points to pixels at 4/3', () => {
-      expect(component['rowStyle'](buildRow({ fontSize: '12' }))).toEqual(
-        jasmine.objectContaining({ 'font-size': '16px' })
-      );
-    });
-
-    it('should fall back to the default 8.25pt font size when FontSize is empty', () => {
-      expect(component['rowStyle'](buildRow())).toEqual(jasmine.objectContaining({ 'font-size': '11px' }));
-    });
-  });
-
   describe('hasHiddenInvalidRow', () => {
     // No rows at all.
     it('should return false when rows is undefined', () => {
@@ -267,6 +265,46 @@ describe('IndicatorsGridComponent', () => {
     });
   });
 
+  describe('showClearedError', () => {
+    const labelControl = (value: string): UntypedFormControl => new UntypedFormControl(value, Validators.required);
+
+    it('should not show Required on a new, untouched empty label', () => {
+      expect(component['showClearedError'](labelControl(''))).toBeFalse();
+    });
+
+    it('should show Required immediately once the label is cleared, without a save attempt', () => {
+      const control = labelControl('Section');
+      control.setValue('');
+      control.markAsDirty();
+      component.submittedInvalid = false;
+      expect(component['showClearedError'](control)).toBeTrue();
+    });
+
+    it('should not show Required for a label that still has text', () => {
+      const control = labelControl('Section');
+      control.markAsDirty();
+      expect(component['showClearedError'](control)).toBeFalse();
+    });
+
+    it('should show Required immediately once an indicator is cleared, without a save attempt', () => {
+      const control = new UntypedFormControl({ OID: 1, Name: 'Falls', Code: 'F' }, Validators.required);
+      control.setValue(null);
+      control.markAsDirty();
+      component.submittedInvalid = false;
+      expect(component['showClearedError'](control)).toBeTrue();
+    });
+
+    it('should not show Required on a freshly added, untouched empty indicator', () => {
+      const control = new UntypedFormControl(null, Validators.required);
+      expect(component['showClearedError'](control)).toBeFalse();
+    });
+
+    it('should still show Required on an empty label after a save attempt', () => {
+      component.submittedInvalid = true;
+      expect(component['showClearedError'](labelControl(''))).toBeTrue();
+    });
+  });
+
   describe('onRowReorder', () => {
     // PrimeNG has already mutated rows.controls in place; this just forwards the drag/drop indices (D-26).
     it('should emit reordered with the drag/drop indices', () => {
@@ -277,90 +315,171 @@ describe('IndicatorsGridComponent', () => {
     });
   });
 
-  describe('stop', () => {
-    // An editable cell's own click must not bubble into the row-select handler.
-    it('should stop event propagation', () => {
-      const event = jasmine.createSpyObj<Event>('Event', ['stopPropagation']);
-      component['stop'](event);
-      expect(event.stopPropagation).toHaveBeenCalled();
+  describe('otherIndicatorOids', () => {
+    it("should list other rows' indicator OIDs, excluding this row, labels and empty rows", () => {
+      const withOid = (oid: number): UntypedFormGroup => {
+        const row = buildRow();
+        row.get('Indicator')?.setValue({ OID: oid, Name: `I${oid}`, Code: '' });
+        return row;
+      };
+      const empty = buildRow();
+      empty.get('Indicator')?.setValue({ OID: 0, Name: '', Code: '' });
+      component.rows = new UntypedFormArray([withOid(5), withOid(7), buildRow({ isLabel: true }), empty]);
+      expect(component['otherIndicatorOids'](0)).toEqual([7]);
+      expect(component['otherIndicatorOids'](3)).toEqual([5, 7]);
     });
   });
 
   // ---------------------------------------------------------------------------
-  // RENDERED TEMPLATE — the indicator cell is plain text now, not `cm-dictionary`, and (unlike LabelText/
-  // LinesToSkip) carries no `stop($event)`, so a click on it bubbles to the row and opens Display properties.
+  // RENDERED TEMPLATE — indicator rows: cm-dictionary lookup; label rows: cm-text; each followed by a
+  // Display properties button (the only way to open the panel), plus a drag-reorder handle per row.
   // ---------------------------------------------------------------------------
-  describe('indicator cell (rendered)', () => {
+  describe('rendered rows', () => {
     let fixture: ComponentFixture<IndicatorsGridComponent>;
     let host: IndicatorsGridComponent;
 
     beforeEach(async () => {
-      await TestBed.configureTestingModule({ imports: [IndicatorsGridComponent] }).compileComponents();
+      await TestBed.configureTestingModule({ imports: [IndicatorsGridComponent] })
+        .overrideComponent(IndicatorsGridComponent, {
+          set: {
+            imports: [CommonModule, ReactiveFormsModule, TableModule, TooltipModule, StubValueAccessor, StubCmTextComponent],
+            schemas: [NO_ERRORS_SCHEMA],
+          },
+        })
+        .compileComponents();
       fixture = TestBed.createComponent(IndicatorsGridComponent);
       host = fixture.componentInstance;
     });
 
-    it('should render the Indicator term\'s Name as plain text, with no cm-dictionary lookup', () => {
+    const click = (el: HTMLElement): void => {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+    };
+
+    it('should render the indicator cell as a cm-dictionary lookup on the indicator dictionary', () => {
       host.rows = new UntypedFormArray([buildRow()]);
       fixture.detectChanges();
 
       const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
-      expect(cell).not.toBeNull();
-      expect(cell.nativeElement.textContent).toContain('Falls');
-      expect(fixture.debugElement.query(By.css('cm-dictionary'))).toBeNull();
+      const lookup = cell.query(By.css('.ipd-grid__field.form-icon-wrapper cm-dictionary'));
+      expect(lookup).not.toBeNull();
+      expect(lookup.nativeElement.dictionary).toBe('SmarTrackRules');
     });
 
-    // The behavior fix: this cell no longer calls `stop($event)`, so the row's own (click) — onRowClick —
-    // receives the bubbled event and emits rowSelected (opens Display properties).
-    it('should emit rowSelected when the indicator cell itself is clicked', () => {
-      host.rows = new UntypedFormArray([buildRow()]);
-      fixture.detectChanges();
-      spyOn(host.rowSelected, 'emit');
-
-      const cell = fixture.debugElement.query(By.css('.ipd-grid__indicator-cell'));
-      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-
-      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
-    });
-
-    // Label cell is plain text too (prototype's bold "New Label" default), not an inline cm-text input —
-    // editing moved to the Display properties panel, same as the indicator cell's own fix.
-    it('should render the label cell as plain text (no cm-text), falling back to "New Label" when blank', () => {
+    it('should render the label cell as a cm-text field bound to LabelText', () => {
       host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
       fixture.detectChanges();
 
       const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
-      expect(cell).not.toBeNull();
-      expect(cell.nativeElement.textContent).toContain('New Label');
-      expect(cell.query(By.css('cm-text'))).toBeNull();
+      expect(cell.query(By.css('.ipd-grid__field.form-icon-wrapper cm-text'))).not.toBeNull();
+      expect(cell.query(By.css('cm-dictionary'))).toBeNull();
     });
 
-    // Label row path matches the indicator cell's own fix: the label cell is plain text with no
-    // stop($event), so its click bubbles to the row handler and opens Display properties too.
-    it('should emit rowSelected when a label row\'s label cell is clicked', () => {
+    it('should show "Required" under an empty indicator and an empty label after a save attempt', () => {
+      const indicator = buildRow({ indicatorValid: false });
+      const label = buildRow({ isLabel: true });
+      label.get('LabelText')?.setValidators(Validators.required);
+      label.get('LabelText')?.updateValueAndValidity();
+      host.rows = new UntypedFormArray([indicator, label]);
+      host.submittedInvalid = true;
+      fixture.detectChanges();
+
+      const indicatorError = fixture.nativeElement.querySelector('.ipd-grid__indicator-cell .text-invalid');
+      const labelError = fixture.nativeElement.querySelector('.ipd-grid__label-cell .text-invalid');
+      expect(indicatorError?.textContent.trim()).toBe('Required');
+      expect(labelError?.textContent.trim()).toBe('Required');
+      expect(indicatorError.classList).toContain('d-block');
+    });
+
+    it('should limit the label text field to 60 characters', () => {
       host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
       fixture.detectChanges();
-      spyOn(host.rowSelected, 'emit');
-
-      const cell = fixture.debugElement.query(By.css('.ipd-grid__label-cell'));
-      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-
-      expect(host.rowSelected.emit).toHaveBeenCalledWith(0);
+      const labelInput = fixture.debugElement.query(By.css('.ipd-grid__label-cell cm-text'));
+      expect((labelInput.componentInstance as StubCmTextComponent).maxlength).toBe(60);
     });
 
-    // The skip-column cell still calls stop($event) too — unaffected by this change.
-    it('should NOT emit rowSelected when the "No. of lines to skip" cell is clicked', () => {
-      host.rows = new UntypedFormArray([buildRow()]);
+    it('should place the label tag icon inside the label field, after the text box', () => {
+      host.rows = new UntypedFormArray([buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+
+      const field: HTMLElement = fixture.nativeElement.querySelector('.ipd-grid__label-cell .ipd-grid__field--label');
+      const icon = field.querySelector('.si-tag.ipd-grid__field-icon');
+      expect(icon).not.toBeNull();
+      expect(field.querySelector('cm-text')?.nextElementSibling).toBe(icon);
+      expect(fixture.nativeElement.querySelectorAll('.ipd-grid__label-cell .si-tag').length).toBe(1);
+    });
+
+    for (const isLabel of [false, true]) {
+      it(`should open Display properties from the button after the ${isLabel ? 'label' : 'indicator'} field`, () => {
+        host.rows = new UntypedFormArray([buildRow({ isLabel })]);
+        fixture.detectChanges();
+        spyOn(host.rowSelected, 'emit');
+
+        const button = fixture.debugElement.query(By.css('sympl-tertiary-button.ipd-grid__props-btn'));
+        expect(button).not.toBeNull();
+        expect(button.nativeElement.getAttribute('icon')).toBe('si-palette');
+        expect(button.nativeElement.getAttribute('text')).toBe('Display properties');
+        expect(button.nativeElement.getAttribute('size')).toBe('sm');
+        click(button.nativeElement);
+        expect(host.rowSelected.emit).toHaveBeenCalledOnceWith(0);
+      });
+
+      it(`should place the Display properties button directly after the ${isLabel ? 'label' : 'indicator'} field`, () => {
+        host.rows = new UntypedFormArray([buildRow({ isLabel })]);
+        fixture.detectChanges();
+
+        const field: HTMLElement = fixture.nativeElement.querySelector('.ipd-grid__field');
+        const button: HTMLElement = fixture.nativeElement.querySelector('.ipd-grid__props-btn');
+        expect(field.nextElementSibling).toBe(button);
+        expect(button.classList).toContain('text-nowrap');
+      });
+    }
+
+    it('should render one Display properties button per row', () => {
+      host.rows = new UntypedFormArray([buildRow(), buildRow({ isLabel: true }), buildRow()]);
+      fixture.detectChanges();
+      expect(fixture.debugElement.queryAll(By.css('.ipd-grid__props-btn')).length).toBe(3);
+    });
+
+    it('should open Display properties for the row whose button was clicked', () => {
+      host.rows = new UntypedFormArray([buildRow(), buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+      spyOn(host.rowSelected, 'emit');
+      click(fixture.debugElement.queryAll(By.css('.ipd-grid__props-btn'))[1].nativeElement);
+      expect(host.rowSelected.emit).toHaveBeenCalledOnceWith(1);
+    });
+
+    it('should not open Display properties when clicking the fields or the row itself', () => {
+      host.rows = new UntypedFormArray([buildRow(), buildRow({ isLabel: true })]);
       fixture.detectChanges();
       spyOn(host.rowSelected, 'emit');
 
-      const cell = fixture.debugElement.query(By.css('.ipd-grid__skip-col'));
-      cell.nativeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-
+      for (const css of ['.ipd-grid__indicator-cell', '.ipd-grid__label-cell', '.ipd-grid__skip-col', '.ipd-grid__row']) {
+        click(fixture.debugElement.query(By.css(css)).nativeElement);
+      }
       expect(host.rowSelected.emit).not.toHaveBeenCalled();
+    });
+
+    it('should render a drag-reorder handle on every row, as the first column', () => {
+      host.rows = new UntypedFormArray([buildRow(), buildRow({ isLabel: true })]);
+      fixture.detectChanges();
+
+      const rows = fixture.nativeElement.querySelectorAll('tbody tr.ipd-grid__row');
+      expect(rows.length).toBe(2);
+      rows.forEach((tr: HTMLElement) => {
+        expect(tr.firstElementChild?.classList).toContain('ipd-grid__handle-col');
+        expect(tr.querySelector('[pReorderableRowHandle].ipd-grid__handle .si-grip-vertical')).not.toBeNull();
+      });
+      expect(fixture.debugElement.queryAll(By.css('thead th')).length).toBe(4);
+    });
+
+    it('should show the grip but no drag handle in inquiry mode', () => {
+      host.rows = new UntypedFormArray([buildRow()]);
+      host.isInquiry = true;
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.ipd-grid__handle .si-grip-vertical')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('[pReorderableRowHandle]')).toBeNull();
     });
   });
 });

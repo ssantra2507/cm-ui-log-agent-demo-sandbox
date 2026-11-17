@@ -12,6 +12,7 @@
         [cmclass]="definitionGridData?.get('ImageFile')?.invalid ? 'form-icon-field-invalid' : ''"
         [setTooltip]="false"
         (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        [attr.data-testid]="testIds.imageFile"
       ></cm-text>
     </div>
   </div>
@@ -19,7 +20,7 @@
     <div class="col-sm-4">
       @if (definitionGridData?.get('ImageFile')?.invalid) {
       <span class="d-block hasTexError text-invalid">
-        {{ validationError(definitionGridData?.get('ImageFile'), '') }}
+        {{ validationError($safeNavigationMigration(definitionGridData?.get('ImageFile')), '') }}
       </span>
       }
     </div>

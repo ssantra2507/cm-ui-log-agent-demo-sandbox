@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -9,6 +9,7 @@ import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
   styleUrls: ['./confirm-reset-modal.component.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, AlloyFormsModule],
 })
 export class ConfirmResetModalComponent {

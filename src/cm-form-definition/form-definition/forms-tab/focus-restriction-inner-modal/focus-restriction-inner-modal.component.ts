@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef } from '@angular/core';
+import { Component, OnInit, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictMaint_Ext } from 'src/cm-model/form-definition';
@@ -9,14 +9,19 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
+import { FocusRestrictionInnerModalTestIds } from './focus-restriction-inner-modal.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './focus-restriction-inner-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focus-restriction-inner-modal.component.scss'],
 })
 export class FocusRestrictionInnerModalComponent extends CleanUpComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionInnerModalTestIds;
+
+
   /** Title of the top of modal */
   public title: string = 'Add to dictionary';
   /** Flag for checking if editing entry or adding a new one */

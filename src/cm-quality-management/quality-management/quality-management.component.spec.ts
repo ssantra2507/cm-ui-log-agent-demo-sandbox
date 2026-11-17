@@ -4,7 +4,7 @@ import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder 
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
@@ -43,14 +43,16 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
 
 // Stub child components
-@Component({ selector: 'ngx-spinner', template: '', standalone: false })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubSpinnerComponent {
   @Input() fullScreen: any;
   @Input() type: any;
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: false })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
@@ -59,7 +61,8 @@ class StubGenerateDocumentsComponent {
   loadGroupDocument = jasmine.createSpy('loadGroupDocument');
 }
 
-@Component({ selector: 'cm-quality-management-general', template: '', standalone: false })
+@Component({ selector: 'cm-quality-management-general', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubQMGeneralComponent {
   @Input() theForm: any;
   @Input() qmeventsData: any;
@@ -83,7 +86,8 @@ class StubQMGeneralComponent {
   @Input() showInterQualColumn: any;
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -368,7 +372,7 @@ describe('QualityManagementComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -1106,6 +1110,46 @@ describe('QualityManagementComponent', () => {
       component.processInvalidSave();
       expect(component.qualityManagementForm.dirty).toBeTrue();
     });
+
+    // AB#1804703 — OnPush view must be marked for check, otherwise the inline errors only render
+    // after the next in-form click.
+    it('should mark the OnPush view for check after the base sets submittedInvalid', () => {
+      const order: string[] = [];
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave').and.callFake(() => {
+        order.push('super');
+        component.submittedInvalid = true;
+      });
+      spyOn((component as any).cd, 'markForCheck').and.callFake(() => order.push('markForCheck'));
+      component.processInvalidSave();
+      expect(order).toEqual(['super', 'markForCheck']);
+    });
+
+    it('should mark for check even when the form is invalid but untouched', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave');
+      const markSpy = spyOn((component as any).cd, 'markForCheck');
+      component.qualityManagementForm.get('DateOfReference')?.setValue('');
+      component.qualityManagementForm.markAsUntouched();
+      component.qualityManagementForm.markAsPristine();
+      component.processInvalidSave();
+      expect(markSpy).toHaveBeenCalled();
+      expect(component.qualityManagementForm.dirty).toBeFalse();
+    });
+
+    it('should paint Reference Date / QM No required errors after a deferred Save & Close (AB#1804703)', fakeAsync(() => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave').and.callFake(
+        () => (component.submittedInvalid = true)
+      );
+      const markSpy = spyOn((component as any).cd, 'markForCheck');
+      component.saveForm({ savedStatus: false } as any);
+      expect(markSpy).not.toHaveBeenCalled(); // validation is deferred to the next tick
+      tick(0);
+      tick(0);
+      expect(component.qualityManagementForm.get('DateOfReference')?.hasError('required')).toBeTrue();
+      expect(component.qualityManagementForm.get('QMNo')?.hasError('required')).toBeTrue();
+      expect(component.submittedInvalid).toBeTrue();
+      expect(markSpy).toHaveBeenCalled();
+      expect(mockQMService.setQualityManagement).not.toHaveBeenCalled();
+    }));
   });
 
   // === deleteEntry ===

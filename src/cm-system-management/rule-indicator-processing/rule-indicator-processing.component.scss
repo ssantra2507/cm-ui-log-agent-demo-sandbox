@@ -150,4 +150,45 @@
       overflow: hidden;
     }
   }
+
+  /*
+   * User feedback (AB): every one of RIP's own check/confirm dialogs (`rip-dialogs.ts`'s `openRipDialog`,
+   * used by every tab's grid-selection checks — Worklists/Focus/Patient Tracking, Process and Modify Job
+   * Queue alike) can stack several paragraphs of message (one per rejected term). Caps the dialog height
+   * and keeps the icon/title and the buttons fixed while only the message text scrolls, instead of the
+   * whole dialog growing past the viewport.
+   *
+   * `MessageComponent` (`cm-core/modal/message/message.component.html`) is a shared, app-wide component
+   * with no wrapper classes of its own to hook into, and it is deliberately left unmodified here — every
+   * other call site across the app must render exactly as before. `display: contents` collapses whatever
+   * wrapper level(s) sit between `.modal-content` and the component's own rows (ngx-bootstrap's own
+   * `.modal-body`, and the component's unclassed root `<div>`) so those rows become direct flex children
+   * of `.modal-content` without needing to know or touch that structure. The message row is the only one
+   * carrying both `.row` and `.my-3` and `.mx-3` together — that is what makes it the one that scrolls;
+   * the icon, title and button rows (`.row.my-3` without `.mx-3`) stay put.
+   */
+  .rip-message-dialog {
+    .modal-content {
+      max-height: 80vh;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-content > *,
+    .modal-content > * > * {
+      display: contents;
+    }
+
+    .row.my-3 {
+      flex: 0 0 auto;
+    }
+
+    .row.my-3.mx-3 {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+  }
 }

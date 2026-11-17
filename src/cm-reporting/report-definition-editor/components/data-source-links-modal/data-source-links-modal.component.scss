@@ -1,0 +1,218 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Fill the modal so the footer sits at the bottom, as data-source-lookup-modal.component.scss:4-8.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+// Dialog chrome as data-source-lookup-modal.component.scss:11-49; body as prototype ReportDefinitionPage.tsx:353-500.
+#rdeLinksScreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  .popup-header {
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+
+    .mainTitle {
+      @include typography-content('headingsm', --alloy-alias-color-text-strong);
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    sympl-icon {
+      flex: 0 0 auto;
+    }
+  }
+
+  .edge-separator {
+    margin: 0 -1rem;
+  }
+
+  .dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 1rem 0;
+  }
+
+  .popup-footer {
+    padding-top: 1rem;
+  }
+
+  .field-error,
+  .dialog-error {
+    display: block;
+    white-space: pre-line;
+  }
+
+  .dialog-error {
+    margin: 0.5rem 0 0;
+  }
+}
+
+.links-toolbar {
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  font-weight: 700;
+  margin: 0;
+}
+
+// Only the list scrolls; a scrolling body clipped the checkbox focus ring and overflowed when checked.
+.link-list {
+  gap: 0.5rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.empty-state {
+  gap: 0.5rem;
+  padding: 2rem 0;
+
+  sympl-icon {
+    --alloy-alias-color-graphic-default: var(--alloy-alias-color-text-subtle);
+    color: var(--alloy-alias-color-text-subtle);
+  }
+}
+
+.empty-title,
+.empty-hint {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin: 0;
+}
+
+.empty-hint {
+  @include typography-content('bodyxs', --alloy-alias-color-text-subtle);
+}
+
+// Link card (prototype ReportDefinitionPage.tsx:425-445).
+.link-row {
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-light, #fff);
+
+  // Edit / Remove reveal on hover or keyboard focus (prototype :446 `group-hover:opacity-100`).
+  .link-actions {
+    gap: 0.25rem;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  &:hover .link-actions,
+  &:focus-within .link-actions {
+    opacity: 1;
+  }
+}
+
+.link-end {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.link-source {
+  @include typography-content('bodyxs', --alloy-alias-color-text-subtle);
+  display: block;
+}
+
+.link-field {
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-connector {
+  gap: 0.25rem;
+  flex-shrink: 0;
+
+  .connector-line {
+    display: block;
+    width: 1rem;
+    height: 1px;
+    background: var(--alloy-alias-color-border-default);
+  }
+
+  &.wide .connector-line {
+    width: 1.5rem;
+  }
+
+  sympl-icon {
+    --alloy-alias-color-graphic-default: var(--alloy-alias-color-text-primary-default);
+    color: var(--alloy-alias-color-text-primary-default);
+  }
+}
+
+.link-form-fields > .link-connector {
+  // Centre the connector on the control row, not the label.
+  padding-bottom: 0.75rem;
+}
+
+.link-actions sympl-tertiary-button ::ng-deep button {
+  padding: 0.25rem;
+}
+
+// Red remove X, as data-sources-panel.component.scss:120-125.
+sympl-tertiary-button.action-delete {
+  --alloy-comp-color-action-tertiarycta-text-default: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-tertiarycta-text-hover: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-tertiarycta-text-pressed: var(--alloy-alias-color-status-critical-strong);
+  --alloy-comp-color-action-tertiarycta-background-hover: var(--alloy-alias-color-status-critical-subtle);
+  // The slotted xs icon paints with graphic-default (sympl-icon.css:16-17).
+  --alloy-alias-color-graphic-default: var(--alloy-alias-color-status-critical-strong);
+}
+
+// Duplicate row flagged after Apply.
+.link-row-invalid {
+  border-color: var(--alloy-alias-color-status-critical-strong);
+}
+
+.link-row-error {
+  @include typography-content('bodyxs', --alloy-alias-color-status-critical-strong);
+  flex-shrink: 0;
+}
+
+// Inline New / Edit form (prototype ReportDefinitionPage.tsx:255-320).
+.link-form {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alloy-alias-color-border-primary-subtle);
+  border-radius: 4px;
+  background: var(--alloy-alias-color-background-primary-light);
+}
+
+.link-form-fields {
+  gap: 0.75rem;
+}
+
+.link-form-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.preserve-row {
+  padding-top: 1rem;
+}
+
+// Global label padding and checkbox input leak into sympl-check-box; same fix as criterion-modal.component.scss:132-142.
+::ng-deep #rdeLinksScreen sympl-check-box .sympl-checkbox__label {
+  padding-top: 0;
+}
+
+::ng-deep #rdeLinksScreen sympl-check-box .sympl-checkbox--hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin-right: 0 !important;
+}

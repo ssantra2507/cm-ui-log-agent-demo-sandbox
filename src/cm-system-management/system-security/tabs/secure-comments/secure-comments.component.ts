@@ -11,6 +11,7 @@ import {
   OnDestroy,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -84,6 +85,7 @@ const PRODUCT_LABELS: Readonly<Record<string, string>> = {
   templateUrl: './secure-comments.component.html',
   styleUrls: ['./secure-comments.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, TreeModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SecureCommentsComponent extends MidasTabComponent<SecureCommentInfo> implements DoCheck, AfterViewInit, OnDestroy {

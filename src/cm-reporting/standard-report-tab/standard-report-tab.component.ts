@@ -38,8 +38,10 @@ import {
 import {
   FOCUS_FIELD_ID,
   FocusFieldSet,
+  FocusIdResolution,
   FocusOptionsInput,
   FocusReportOptionsService,
+  SELECTED_BY,
 } from 'src/cm-reporting/focus-report-options/focus-report-options.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
@@ -49,6 +51,9 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 type OrGroupUnit = { fieldId: string; fieldType: string }[];
 
@@ -84,6 +89,15 @@ export interface StandardReportTabState {
   orGroupMembers?: [string, OrGroupInfo][];
 }
 
+/** Escapes text for safe insertion into a formly HTML template (typed Focus IDs end up in one). */
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 @Component({
   selector: 'cm-standard-report-tab',
   standalone: true,
@@ -97,6 +111,7 @@ export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
   private sidebarService = inject(SidebarCommentsService);
+  private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
@@ -127,6 +142,15 @@ export class StandardReportTabComponent implements OnInit {
   private focusInput: FocusOptionsInput | null = null;
   private focusSet: FocusFieldSet | null = null;
   private focusWatch: Subscription | null = null;
+  /** Focus IDs already validated against the Focus dictionary this panel instance — avoids
+   *  re-querying rows the user hasn't touched every time the multitext array re-emits in full.
+   *  Cleared on every panel rebuild (applyFocusFields) since a ID valid under one Focus/report
+   *  type isn't necessarily valid under another. */
+  private validatedFocusIds = new Set<string>();
+  /** Typed Focus IDs that failed validation (not found, or not in the selected Focus) — shown as
+   *  an inline error under the Focus ID field. Only ids still present in the grid are shown, so
+   *  deleting or retyping a row clears its error. Cleared on every panel rebuild. */
+  private invalidFocusIds = signal<string[]>([]);
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -813,6 +837,9 @@ export class StandardReportTabComponent implements OnInit {
       text('EncounterTypes', focus.EncounterTypes);
       flag('CompletedOnly', focus.CompletedOnly);
       flag('IncludeDeacTerms', focus.IncludeDeacTerms);
+      flag('IncludeBlankFields', focus.IncludeBlankFields);
+      flag('PrintPatientName', focus.PrintPatientName);
+      flag('PrintMRN', focus.PrintMRN);
       text('PrimarySummaryBy', focus.PrimarySummaryBy);
       text('PrimaryLocToStore', focus.PrimaryLocToStore);
       text('SecondarySummaryBy', focus.SecondarySummaryBy);
@@ -892,7 +919,7 @@ export class StandardReportTabComponent implements OnInit {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
@@ -1233,8 +1260,8 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
-    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
-    return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
+    const star = (mandatory || displayStar) ? '<span class="text-danger">*</span> ' : '';
+    return { template: `<label class="form-label mb-1">${star}${label}</label>` } as ExtendedFormlyFieldConfig;
   }
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
@@ -1284,6 +1311,68 @@ export class StandardReportTabComponent implements OnInit {
         hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
       },
     } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Inline error under the Focus ID field listing every invalid id still in the grid, one
+   *  legacy "Focus ID - <id> does not exist in <Focus> focus." line per id. */
+  private focusIdInvalidErrorTemplate(): ExtendedFormlyFieldConfig {
+    return {
+      template: '',
+      hide: true,
+      expressions: {
+        hide: () => this.currentInvalidFocusIds().length === 0,
+        template: () => {
+          const focusName = this.focusInput?.focus?.Name;
+          const focusType = this.focusInput?.focusType ?? FocusDefnType.Encounter;
+          const lines = this.currentInvalidFocusIds().map((id) =>
+            escapeHtml(this.focusOptionsService.focusIdNotFoundMessage(id, focusName, focusType))
+          );
+          return `<div class="invalid-feedback d-block">${lines.join('<br>')}</div>`;
+        },
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Invalid Focus IDs that are still typed in the grid (a deleted or retyped row drops out). */
+  private currentInvalidFocusIds(): string[] {
+    const invalid = this.invalidFocusIds();
+    if (!invalid.length) return [];
+    const present = new Set(this.focusOptionsService.readFocusIds(this.criteriaForm));
+    return invalid.filter((id) => present.has(id));
+  }
+
+  /** Flags only the grid rows holding an invalid Focus ID (focusIdNotFound error on the row's
+   *  value control), so cm-multitext's own per-row 'form-icon-field-invalid' border marks those
+   *  rows and not the blank/valid ones. The error is dropped automatically when a row is edited
+   *  (the control re-validates); this re-syncs it after every validation and row update. */
+  private applyInvalidFocusIdRowErrors(): void {
+    const rows = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    if (!(rows instanceof UntypedFormArray)) return;
+    const invalid = new Set(this.currentInvalidFocusIds());
+    rows.controls.forEach((row) => {
+      const valueCtrl = row.get('value');
+      if (!valueCtrl) return;
+      const text = valueCtrl.value as string;
+      const id = text ? this.focusOptionsService.extractFocusId(text) : '';
+      const { focusIdNotFound, ...otherErrors } = valueCtrl.errors ?? {};
+      const errors = id && invalid.has(id) ? { ...otherErrors, focusIdNotFound: true } : otherErrors;
+      if (!!focusIdNotFound !== !!errors.focusIdNotFound) {
+        valueCtrl.setErrors(Object.keys(errors).length ? errors : null);
+      }
+    });
+  }
+
+  /** Marks ids invalid (`invalid`) and/or valid again (`valid`) and refreshes the inline error. */
+  private updateInvalidFocusIds(invalid: string[], valid: string[] = []): void {
+    this.invalidFocusIds.update((current) => {
+      const next = current.filter((id) => !valid.includes(id));
+      invalid.forEach((id) => {
+        if (!next.includes(id)) next.push(id);
+      });
+      return next;
+    });
+    this.applyInvalidFocusIdRowErrors();
+    this.cdr.markForCheck();
   }
 
   /** Returns expressions that append 'is-invalid' to the outer fieldGroup wrapper once the
@@ -1429,6 +1518,8 @@ export class StandardReportTabComponent implements OnInit {
                       d = val;
                     } else {
                       const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                      // new Date would roll 13/2026 over to 01/2027
+                      if (mmYyyy && (+mmYyyy[1] < 1 || +mmYyyy[1] > 12)) return { dateSyntax: true };
                       d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
                     }
                     if (isNaN(d.getTime())) return { dateSyntax: true };
@@ -1594,7 +1685,7 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-multitext',
-              defaultValue: [],
+              defaultValue: field.defaultRows ?? [],
               props: { label, required: field.mandatory, hideIcons: true },
               data: {
                 fieldID: key,
@@ -1603,6 +1694,13 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: '100%',
                 field: null,
                 model: null,
+                // Focus ID (Encounter/Patient Entry panel) validates against the Focus dictionary
+                // once the field loses focus — mirrors legacy's grdFocusIDEE_BeforeColUpdate
+                // (FocusRptOptions.vb:5147-5153), not just a Compile-time check. Deliberately
+                // onBlur, not onChange — onChange fires on every keystroke (cm-multitext's
+                // (input) handler), which would call the lookup/demographics APIs on every key
+                // press. Scoped to this one field id so no other TextMultiple consumer is affected.
+                onBlur: field.fieldId === FOCUS_FIELD_ID.focusIds ? () => this.validateFocusIdOnBlur() : undefined,
               },
             }),
             ...(field.orGroupKey
@@ -1610,6 +1708,7 @@ export class StandardReportTabComponent implements OnInit {
               : field.mandatory
               ? [this.requiredErrorTemplate(key, 'TextMultiple')]
               : []),
+            ...(field.fieldId === FOCUS_FIELD_ID.focusIds ? [this.focusIdInvalidErrorTemplate()] : []),
           ],
         };
 
@@ -1718,6 +1817,76 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: 'auto',
                 field: null,
                 model: null,
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
+      // Process Focus entries (legacy Focus ID grid, Process focus type) — searched via the
+      // dedicated FocusService.getProcessFocusLookup API (same call cm-core-processlookup makes),
+      // not the generic dictionary lookup endpoint, so this gets its own formly type.
+      case 'ProcessFocusLookup':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-process-focus-multiselect',
+              defaultValue: field.defaultRows ?? [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: 'ProcessFocusLookup',
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                getFocusOID: () => {
+                  const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
+                  return raw && typeof raw === 'object' && 'OID' in raw ? Number((raw as { OID: unknown }).OID) || 0 : 0;
+                },
+                // For the "Focus ID - <id> does not exist in <FocusName> process." message
+                // (ProcessFocusEpisodeLookup.vb:2631) when a typed id doesn't resolve.
+                getFocusName: () => {
+                  const raw = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focus))?.value;
+                  return raw && typeof raw === 'object' && 'Name' in raw ? String((raw as { Name: unknown }).Name ?? '') : '';
+                },
+              },
+            }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+          ],
+        };
+
+      // Encounter ID / Patient (legacy Focus ID grid, Encounter/Patient focus types) — reuse the
+      // app's existing "Patient lookup" modal (cm-core-patientlookup) in its multi-select mode
+      // rather than the generic dictionary lookup, matching Process's ProcessFocusLookup case.
+      case 'EncounterMultiselect':
+      case 'PatientMultiselect':
+        return {
+          className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
+          fieldGroup: [
+            this.labelTemplate(label, field.mandatory, field.displayStar),
+            this.inputField({
+              key,
+              type: 'cm-formly-patient-encounter-multiselect',
+              defaultValue: field.defaultRows ?? [],
+              props: { label, required: field.mandatory },
+              data: {
+                fieldID: key,
+                fieldType: field.fieldType,
+                inGrid: false,
+                fieldWidth: '100%',
+                field: null,
+                model: null,
+                lookupType: field.fieldType === 'EncounterMultiselect' ? 'Encounter' : 'Patient',
               },
             }),
             ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
@@ -1963,8 +2132,8 @@ export class StandardReportTabComponent implements OnInit {
   /** FocusDefnType for a FOCUS SUMMARY sub-report ("Encounter", "Patient", "Process"), or null
    *  when this isn't a focus report. Mirrors the name→type mapping in StdReports.vb:2332.
    */
-  private focusTypeForSubReport(raw: StdReport): FocusDefnType | null {
-    if (raw.Code?.trim().toUpperCase() !== 'FRR') return null;
+  private focusTypeForSubReport(raw: StdReport | null): FocusDefnType | null {
+    if (!raw || raw.Code?.trim().toUpperCase() !== 'FRR') return null;
     const name = (this.helpSubReportName() ?? '').toUpperCase();
     if (name.includes('PROCESS')) return FocusDefnType.Process;
     if (name.includes('PATIENT')) return FocusDefnType.Patient;
@@ -1977,6 +2146,8 @@ export class StandardReportTabComponent implements OnInit {
       userOid: this.userOid,
       focusType,
       reportType: FocusStdRptType.Summary,
+      // Only Encounter's panel renders a Facility grid (see buildFields); harmless to set for
+      // Patient/Process since they never read it.
       primaryFacility: this.authService.getUser()?.PrimaryFacility ?? null,
     };
     this.applyFocusFields();
@@ -1988,12 +2159,50 @@ export class StandardReportTabComponent implements OnInit {
   private applyFocusFields(): void {
     const focusInput = this.focusInput;
     if (!focusInput) return;
+    this.validatedFocusIds.clear();
+    this.invalidFocusIds.set([]);
     const set = this.focusOptionsService.buildFields(focusInput);
     this.focusSet = set;
     this.applyFields(set.fields);
     this.attachMultiselectRestoreHooks(this.selectionCriteriaFields(), set.multiDefaults);
+    this.attachSelectedByToggle();
     this.criteriaForm.get('output')?.setValue('gen');
     this.watchFocusPanel();
+  }
+
+  /** Encounter/Patient Entry reports offer two mutually exclusive filters — their own subject
+   *  (Encounter ID / Patient) or Focus ID. Only the one picked in "Selected By" is shown; the
+   *  other stays hidden until picked. Process/Entry has no "Selected By" field at all — its
+   *  Focus ID list is always visible, so there is nothing to gate. */
+  private attachSelectedByToggle(): void {
+    const rows = this.selectionCriteriaFields();
+    if (!this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.selectedBy))) return;
+
+    const patientWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.patients));
+    const encounterIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.encounterIds));
+    const focusIdWrapper = this.findFieldWrapper(rows, this.fkey(FOCUS_FIELD_ID.focusIds));
+    if (patientWrapper) this.gateOnSelectedBy(patientWrapper, SELECTED_BY.Patient);
+    if (encounterIdWrapper) this.gateOnSelectedBy(encounterIdWrapper, SELECTED_BY.Encounter);
+    if (focusIdWrapper) this.gateOnSelectedBy(focusIdWrapper, SELECTED_BY.FocusID);
+  }
+
+  private gateOnSelectedBy(wrapper: FormlyFieldConfig, activeWhen: string): void {
+    wrapper.hide = true;
+    wrapper.expressions = { ...wrapper.expressions, hide: () => this.selectedByValue() !== activeWhen };
+  }
+
+  /** Finds the per-field wrapper (the object toFormlyField returns) whose input node has `key`. */
+  private findFieldWrapper(rows: FormlyFieldConfig[], key: string): FormlyFieldConfig | undefined {
+    for (const row of rows) {
+      for (const fieldWrapper of row.fieldGroup ?? []) {
+        if ((fieldWrapper.fieldGroup ?? []).some((node) => node.key === key)) return fieldWrapper;
+      }
+    }
+    return undefined;
+  }
+
+  private selectedByValue(): string {
+    return this.focusOptionsService.readSelectedBy(this.criteriaForm);
   }
 
   private watchFocusPanel(): void {
@@ -2003,18 +2212,43 @@ export class StandardReportTabComponent implements OnInit {
     let lastFocusOid = this.focusInput?.focus?.OID ?? 0;
     let lastDeact = !!this.focusInput?.includeDeact;
     let lastRptType = this.focusInput?.reportType;
+    let lastSelectedBy = '';
     this.focusWatch = form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // A rebuild replaces criteriaForm; the old form keeps emitting while it is torn down.
       if (this.criteriaForm !== form || !this.focusInput) return;
       // formly registers the controls one by one — snapshotting before they all exist reads the
       // fixed answers as blank and ping-pongs the panel through a rebuild per registration.
       if (!form.get(this.fkey(FOCUS_FIELD_ID.focus)) || !form.get(this.fkey(FOCUS_FIELD_ID.rptType))) return;
+
+      // Clear whichever of Encounter ID/Patient/Focus ID isn't the current "Selected By" answer,
+      // so a stale pick from before a toggle never silently rides along into the compiled
+      // payload. Process/Entry has no "Selected By" control, so this is a no-op there.
+      if (form.get(this.fkey(FOCUS_FIELD_ID.selectedBy))) {
+        const selectedBy = this.selectedByValue();
+        if (selectedBy !== lastSelectedBy) {
+          lastSelectedBy = selectedBy;
+          if (selectedBy !== SELECTED_BY.Patient) form.get(this.fkey(FOCUS_FIELD_ID.patients))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.Encounter)
+            form.get(this.fkey(FOCUS_FIELD_ID.encounterIds))?.setValue([], { emitEvent: false });
+          if (selectedBy !== SELECTED_BY.FocusID) form.get(this.fkey(FOCUS_FIELD_ID.focusIds))?.setValue([], { emitEvent: false });
+        }
+      }
+
       const snap = this.focusOptionsService.snapshot(form);
       this.focusInput = { ...this.focusInput, ...snap };
       const focusOid = snap.focus?.OID ?? 0;
       const deact = !!snap.includeDeact;
       const rptType = snap.reportType;
       if (focusOid === lastFocusOid && deact === lastDeact && rptType === lastRptType) return;
+      // Legacy ChoosePanel (run on report-type and focus changes, FocusRptOptions.vb:4239/4254) re-checks
+      // name/MRN; Blank Responses is a separate control per panel, so it only resets with the report type.
+      // A deact toggle only re-sorts criteria (FocusRptOptions.vb:7488) and keeps all three.
+      if (rptType !== lastRptType || focusOid !== lastFocusOid) {
+        this.focusInput = { ...this.focusInput, printPatientName: undefined, printMRN: undefined };
+      }
+      if (rptType !== lastRptType) {
+        this.focusInput = { ...this.focusInput, includeBlankFields: undefined };
+      }
       lastFocusOid = focusOid;
       lastDeact = deact;
       lastRptType = rptType;
@@ -2036,23 +2270,178 @@ export class StandardReportTabComponent implements OnInit {
     });
   }
 
+  /** Validates each newly-entered Focus ID against the Focus dictionary as soon as its row
+   *  commits (the multitext `(change)` → formly `onChange` hook fires on native blur-after-edit)
+   *  — mirrors legacy's grdFocusIDEE_BeforeColUpdate → GetPatientEncounterFromFocusID
+   *  (FocusRptOptions.vb:5147-5153, 4899-4978): FocusLookupByID to resolve the id, then
+   *  PatDemographicsGet for the subject's demographics so the same "<Date>/<MRN> <Name>
+   *  (<FocusID>)" confirmation legacy writes into the grid cell can be shown here too (as a
+   *  row's text with the resolved subject the way legacy does — `grd.CurrentText(0, nRow) = sPat`,
+   *  FocusRptOptions.vb:4958). Only runs for Encounter/Patient — Process's Focus ID is a
+   *  lookup-only pick (ProcessFocusLookup), never free-typed, so there is nothing to validate
+   *  there. */
+  private validateFocusIdOnBlur(): void {
+    const focusIds = this.focusOptionsService.readFocusIds(this.criteriaForm);
+    const newIds = focusIds.filter((id) => !this.validatedFocusIds.has(id));
+    if (!newIds.length) return;
+    const focusType = this.focusInput?.focusType ?? FocusDefnType.Encounter;
+    const chosenFacilityOIDs = (this.focusInput?.facilities ?? [])
+      .map((f) => f.OID)
+      .filter((oid): oid is number => !!oid);
+    this.focusOptionsService
+      .validateFocusIdsWithDemographics(newIds, focusType, chosenFacilityOIDs, this.focusInput?.focus?.OID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((results) => {
+        this.updateInvalidFocusIds(
+          results.filter((result) => !result.found).map((result) => result.id),
+          results.filter((result) => result.found).map((result) => result.id)
+        );
+        results.forEach(({ id, found, displayLabel, facilityWarning }) => {
+          if (!found) return;
+          this.validatedFocusIds.add(id);
+          if (facilityWarning) {
+            this.confirmFocusIdFacilityWarning(id, facilityWarning.facilityName, displayLabel);
+            return;
+          }
+          if (displayLabel) {
+            this.updateFocusIdRowDisplay(id, displayLabel);
+          }
+        });
+      });
+  }
+
+  /** Legacy's Yes/No "Facility (...) ... is not a chosen facility. ... Continue?" confirm
+   *  (FocusRptOptions.vb:4928-4934, `MessageBox.Show(..., MessageBoxButtons.YesNo, ...)`). "No"
+   *  removes the just-typed id (mirrors legacy's `Return False` → `CancelAction = True` rejecting
+   *  the cell commit, before legacy ever reaches its own CurrentText update); "Yes" enriches the
+   *  row's display text, same as the no-warning path. */
+  private confirmFocusIdFacilityWarning(id: string, facilityName: string, displayLabel?: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: this.focusOptionsService.focusIdFacilityWarningMessage(id, facilityName),
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    let sub: Subscription | undefined;
+    sub = messageRef.onHidden?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      sub?.unsubscribe();
+      if (messageRef.content?.value !== 'Yes') {
+        this.removeFocusIdRow(id);
+      } else if (displayLabel) {
+        this.updateFocusIdRowDisplay(id, displayLabel);
+      }
+    });
+  }
+
+  /** Replaces a Focus ID row's typed text with its resolved, demographics-enriched label —
+   *  legacy's `grd.CurrentText(0, nRow) = sPat` (FocusRptOptions.vb:4958). Matched by the raw id
+   *  via `extractFocusId()`, since on a re-validated row the row already holds the enriched text,
+   *  not the bare id, by the time this runs again. */
+  private updateFocusIdRowDisplay(id: string, label: string): void {
+    const ctrl = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    const rows = (ctrl?.value as { value?: string }[]) ?? [];
+    const updated = rows.map((row) =>
+      row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: label } : row
+    );
+    ctrl?.setValue(updated);
+    this.applyInvalidFocusIdRowErrors();
+  }
+
+  /** Blanks a specific typed Focus ID row's value — mirrors legacy's cell-commit rejection when
+   *  the user declines the facility warning (or, defensively, if a not-found id was somehow left
+   *  behind). Maps in place rather than filtering the row out: `FormArray.setValue()` requires
+   *  the replacement array to be the exact same length as the array it currently holds, so
+   *  shrinking it here would throw — `updateFocusIdRowDisplay()` above has the same constraint. */
+  private removeFocusIdRow(id: string): void {
+    this.validatedFocusIds.delete(id);
+    const ctrl = this.criteriaForm.get(this.fkey(FOCUS_FIELD_ID.focusIds));
+    const rows = (ctrl?.value as { value?: string }[]) ?? [];
+    const updated = rows.map((row) =>
+      row?.value && this.focusOptionsService.extractFocusId(row.value) === id ? { value: '' } : row
+    );
+    ctrl?.setValue(updated);
+    this.applyInvalidFocusIdRowErrors();
+  }
+
   /** Compile path for FOCUS SUMMARY — validates the generated panel and emits the FocusStdRpt
-   *  payload instead of a Fields-based one (legacy ProcessCompileFocus). */
+   *  payload instead of a Fields-based one (legacy ProcessCompileFocus). Entry reports with
+   *  Focus ID grid entries resolve those IDs to OIDs first (async) before emitting. */
   private compileFocusReport(): void {
     const focusInput = this.focusInput;
     const set = this.focusSet;
     const raw = this.rawStdReport;
     if (!focusInput || !set || !raw) return;
+
+    // Patient/Encounter ID picks are already resolved OIDs (no lookup needed) — only Focus ID
+    // needs the async resolve-then-compile path. Process/Entry has no "Selected By" toggle, so
+    // its Focus ID list is always the active filter there.
+    const isEntry = focusInput.reportType === FocusStdRptType.Entry;
+    const selectedBy = isEntry ? this.focusOptionsService.readSelectedBy(this.criteriaForm) : '';
+    const focusIdActive = isEntry && (focusInput.focusType === FocusDefnType.Process || selectedBy === SELECTED_BY.FocusID);
+
+    // For Process Focus, check if there's unvalidated text in the blank input field BEFORE checking mandatory
+    if (focusIdActive && focusInput.focusType === FocusDefnType.Process) {
+      const inputs = document.querySelectorAll('.process-focus-multiselect .row-input');
+      if (inputs.length) {
+        const blankInput = inputs[inputs.length - 1] as HTMLInputElement;
+        const pendingValue = blankInput?.value?.trim();
+        if (pendingValue) {
+          this.toastService.ErrorToast('Focus ID not found: ' + pendingValue);
+          return;
+        }
+      }
+    }
+
     const missing = this.focusOptionsService.firstMissingMandatory(this.criteriaForm, set);
     if (missing) {
       this.toastService.ErrorToast('Please fill all required fields');
       return;
     }
-    if (!this.validateEncounterTypesFields()) {
+    if (!this.validateDateFields() || !this.validateEncounterTypesFields()) {
       this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
-    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput);
+
+    if (!focusIdActive) {
+      this.emitFocusCompile(focusInput, set, raw);
+      return;
+    }
+
+    const focusIds = this.focusOptionsService.readFocusIds(this.criteriaForm);
+    if (!focusIds.length) {
+      this.emitFocusCompile(focusInput, set, raw);
+      return;
+    }
+    this.focusOptionsService
+      .resolveFocusIds(focusIds, focusInput.focusType, focusInput.focus?.OID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ resolved, notFound }) => {
+        // Every typed id was just re-checked, so this replaces the inline error list outright
+        this.invalidFocusIds.set(notFound);
+        this.applyInvalidFocusIdRowErrors();
+        this.cdr.markForCheck();
+        if (notFound.length) {
+          this.toastService.ErrorToast('Please fix all invalid fields');
+          return;
+        }
+        this.emitFocusCompile(focusInput, set, raw, resolved);
+      });
+  }
+
+  private emitFocusCompile(
+    focusInput: FocusOptionsInput,
+    set: FocusFieldSet,
+    raw: StdReport,
+    resolvedFocusIds?: FocusIdResolution['resolved']
+  ): void {
+    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput, resolvedFocusIds);
     if (!focusStdRpt.CrystalReportName) {
       this.toastService.ErrorToast('This focus report type is not supported yet');
       return;

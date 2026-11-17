@@ -57,10 +57,11 @@
               [cmclass]="RadioGridData?.get('RadioButtonLabel')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.radioButtonLabel + '-' + index"
             ></cm-text>
             @if (RadioGridData?.get('RadioButtonLabel')?.invalid) {
             <span class="d-block hasTexError text-invalid">
-              {{ validationError(RadioGridData?.get('RadioButtonLabel'), '') }}
+              {{ validationError($safeNavigationMigration(RadioGridData?.get('RadioButtonLabel')), '') }}
             </span>
             }
           </td>
@@ -77,15 +78,16 @@
               [cmclass]="RadioGridData?.get('RadioButtonValue')?.invalid ? 'form-icon-field-invalid' : ''"
               [setTooltip]="false"
               (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+              [attr.data-testid]="testIds.radioButtonValue + '-' + index"
             ></cm-text>
             @if (RadioGridData?.get('RadioButtonValue')?.invalid) {
             <span class="d-block hasTexError text-invalid">
-              {{ validationError(RadioGridData?.get('RadioButtonValue'), '') }}
+              {{ validationError($safeNavigationMigration(RadioGridData?.get('RadioButtonValue')), '') }}
             </span>
             }
           </td>
           <td class="col-input-check-width">
-            <input type="checkbox" formControlName="RadioButtonActive" class="form-check-input checkbox ml-2" />
+            <input type="checkbox" formControlName="RadioButtonActive" class="form-check-input checkbox ml-2" [attr.data-testid]="testIds.radioButtonActive + '-' + index" />
           </td>
           <td class="col-default-check-width">
             <input
@@ -93,6 +95,7 @@
               formControlName="RadioGroupDefault"
               class="form-check-input checkbox"
               (change)="checkGroupDefault(index)"
+              [attr.data-testid]="testIds.radioGroupDefault + '-' + index"
             />
           </td>
 
@@ -104,6 +107,7 @@
                 (selected)="onHeaderMenu($event, index)"
                 [disabled]="isInquiryMode ? true : false"
                 (menuOpen)="setHeaderItems(RadioGridData)"
+                [attr.data-testid]="testIds.symplQuickMenu + '-' + index"
               >
               </sympl-quick-menu>
             </div>
@@ -121,6 +125,7 @@
         type="button"
         text="Add Row"
         icon="si-plus-circle"
+        [attr.data-testid]="testIds.addRowBtn"
       >
       </sympl-secondary-button>
     </div>

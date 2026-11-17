@@ -21,7 +21,12 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { LookupKey, RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
+import {
+  LookupKey,
+  RuleIndicatorProcessingService,
+  TermDictionaryBinding,
+  termDictionaryBindingFor,
+} from 'src/cm-services/system-management/rule-indicator-processing.service';
 import {
   coerceDeleteState,
   DeleteState,
@@ -37,6 +42,7 @@ import {
   DELETE_CALLOUTS,
   DELETE_FOCUS_NOTE,
   DELETE_GRIDS,
+  DELETE_RESULT_TITLE,
   DELETE_SUCCEEDED_HEADER,
   entriesClearedToast,
   TOAST_UNABLE_TO_DELETE,
@@ -109,6 +115,10 @@ export class DeleteEntriesTabComponent implements OnInit {
   readonly busy = signal(false);
   private readonly revision = signal(0);
   private readonly arrays = new Map<WorklistOption, TermRowArray>();
+  /** Set only by `onDelete()`/`submitDirect()`'s own validation-failure branch — parity with
+   * Process/Modify Job Queue's own `errorsRevealed`, so an inline error already showing before a pill
+   * round-trip (Home and back) stays visible instead of resetting silently. */
+  private readonly errorsRevealed = signal(false);
 
   readonly spec = computed(() => DELETE_GRIDS[this.selectedOption()]);
   readonly callout = computed(() => DELETE_CALLOUTS[this.selectedOption()]);
@@ -116,12 +126,15 @@ export class DeleteEntriesTabComponent implements OnInit {
     this.revision();
     return this.arrays.get(this.selectedOption())?.length ?? 0;
   });
-  /** Drives the shell's tab warning icon (`hasTabWarning()`). A Delete Entries row is just a term with no
-   * mandatory sub-fields (`selectOption()` above), so this reads false today — kept for parity with the
-   * other three tabs rather than because this tab currently has anything invalid to show. */
+  /** Drives the shell's tab warning icon (`hasTabWarning()`): true while any grid row of any option — not
+   * just the one on screen — is currently showing its own inline error, and only once Delete has actually
+   * been attempted (or the shell's Cancel) — see `errorsRevealed`. Parity with Process/Modify Job Queue's
+   * own `hasValidationError` gate (user feedback: merely blanking a term cell, or a restore that reveals
+   * one on its own — `buildTermArray()`'s own "already blanked" sweep — must not raise the icon by
+   * itself; only an actual Delete/Process/Modify attempt should). */
   readonly hasValidationError = computed(() => {
     this.revision();
-    return [...this.arrays.values()].some(arrayHasVisibleError);
+    return this.errorsRevealed() && [...this.arrays.values()].some(arrayHasVisibleError);
   });
 
   ngOnInit(): void {
@@ -138,6 +151,13 @@ export class DeleteEntriesTabComponent implements OnInit {
         this.revision.update((n) => n + 1);
         this.emitState();
       });
+
+    // A pill round-trip (Home and back) re-creates this component from scratch; restore inline errors
+    // revealed by an earlier Delete attempt instead of letting them silently disappear.
+    if (state.errorsRevealed) {
+      this.revealErrors();
+    }
+
     this.emitState();
   }
 
@@ -145,21 +165,36 @@ export class DeleteEntriesTabComponent implements OnInit {
     return this.arrays.get(option);
   }
 
-  /** Nothing on this tab can be incomplete (a row is just a term), so the option switch has no gate. */
-  selectOption(option: WorklistOption): void {
-    if (option !== this.selectedOption()) {
-      this.selectedOption.set(option);
-      this.emitState();
+  /**
+   * Legacy `BeforeSelectionChanged` gate (T12), mirroring Process/Modify Job Queue's own `selectOption()`:
+   * an incomplete row on the option being left — this tab's only mandatory column is the term, since a
+   * Delete Entries row carries no date/Months Back cells — blocks the rail switch instead of silently
+   * carrying it across. Deliberately does **not** set `errorsRevealed` itself (parity with Process/Modify
+   * Job Queue — user feedback: a rail switch surfacing the same inline error must not raise the tab
+   * warning icon; only an actual Delete/Save-Changes attempt should, see `hasValidationError`).
+   */
+  selectOption(option: WorklistOption, skipGate = false): boolean {
+    if (option === this.selectedOption()) {
+      return true;
     }
+    if (!skipGate && !this.readOnly()) {
+      const result = this.validateOption(this.selectedOption());
+      if (isSelectionFailure(result)) {
+        this.surfaceFailure(this.selectedOption(), result);
+        return false;
+      }
+    }
+    this.selectedOption.set(option);
+    this.emitState();
+    return true;
   }
 
   submitPending(): void {
     if (!this.rowCount()) {
       const withRows = WORKLIST_OPTIONS.find((option) => (this.arrays.get(option)?.length ?? 0) > 0);
-      if (!withRows) {
+      if (!withRows || !this.selectOption(withRows, true)) {
         return;
       }
-      this.selectOption(withRows);
     }
     this.onDelete();
   }
@@ -187,11 +222,29 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
   }
 
-  /** This grid's full term list for its own `cm-dictionarylocal` term cells (user feedback — the same
-   * dictionary `+ Add` already uses for this option), mirroring Process/Modify Job Queue's own
-   * `dictDataFor()`. */
+  /** Unused by the term cell since it moved to `cm-dictionary`'s live search (see `dictionaryFor()`
+   * below) — kept, with Process/Modify Job Queue's own copies, as a pre-fetched-local-data fallback. */
   dictDataFor(): Observable<DictLookupAndLookupResults> {
     return this.service.loadTermDictData(`delete.${this.selectedOption()}.0` as LookupKey);
+  }
+
+  /** What this grid's own `cm-dictionary` term cells search live — the same `LOOKUP_SPECS` entry `+ Add`
+   * uses, resolved to the `DictionaryEnum` key `cm-dictionary`'s `[dictionary]` Input needs. */
+  dictionaryFor(): TermDictionaryBinding | null {
+    return termDictionaryBindingFor(`delete.${this.selectedOption()}.0` as LookupKey);
+  }
+
+  /** The success toast after a delete: the server's own result message (BR-14) under `DELETE_RESULT_TITLE`
+   * when it returns one, otherwise the generic cleared-count toast (D-32). User feedback (AB): shared by
+   * `onDelete()` and `submitDirect()` so the tab's own Delete button and the shell's Save Changes path
+   * (reached via footer Cancel/pill X → Unsaved Changes → Save Changes) show identical toast content
+   * instead of two different ones. */
+  private showDeleteResultToast(message: string | undefined, rowCount: number): void {
+    if (message?.trim()) {
+      this.toastService.genericToast(DELETE_RESULT_TITLE, message, 'success');
+    } else {
+      this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rowCount), 'success');
+    }
   }
 
   /**
@@ -199,12 +252,13 @@ export class DeleteEntriesTabComponent implements OnInit {
    * confirm returns `EMPTY` (CF-008). The server's result message — how many entries were deleted (BR-14) —
    * is shown as a toast when it has one (user feedback — this used to block on its own "Delete Entries" /
    * "<n> worklist entries have been deleted" popup, the same complaint `submitDirect()` below already fixed
-   * for the shell's Save-Changes path); otherwise the toast states how many rules were cleared (D-32).
+   * for the shell's Save-Changes path); otherwise the toast states how many rules were cleared (D-32). See
+   * `showDeleteResultToast()`.
    *
    * User feedback: clicking Delete with no rows in the grid used to no-op silently — now names the
    * on-screen option in an info popup instead, mirroring the Process tab's own empty-grid message.
    *
-   * The term cell is its own editable `cm-dictionarylocal` (`term-grid.component.ts`), so a row added
+   * The term cell is its own editable `cm-dictionary` (`term-grid.component.ts`), so a row added
    * with a term can be cleared back to empty afterward without leaving the grid — `validateOption()`
    * (the same `validateSelection` gate Process/Modify Job Queue already run) catches that before the
    * confirm dialog opens, mirroring their own `onProcess()`/`onModify()`.
@@ -221,6 +275,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
     const failure = this.validateOption(option);
     if (isSelectionFailure(failure)) {
+      this.errorsRevealed.set(true);
       this.surfaceFailure(option, failure);
       return;
     }
@@ -239,11 +294,7 @@ export class DeleteEntriesTabComponent implements OnInit {
                   this.gridArray(option)?.clear();
                   this.emitState();
                   this.deleteSucceeded.emit();
-                  if (message?.trim()) {
-                    this.toastService.genericToast(CONFIRM_DELETE_TITLE, message, 'success');
-                  } else {
-                    this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
-                  }
+                  this.showDeleteResultToast(message, rows.length);
                 })
               )
         ),
@@ -263,14 +314,13 @@ export class DeleteEntriesTabComponent implements OnInit {
 
   /**
    * The shell's Unsaved-Changes modal **Save Changes** (`submitAllTabsDirect()`) — same `POST delete` as
-   * `onDelete()`, but skips the confirm dialog *and* the server-message info popup: the shell's own
-   * modal already asked once, and a result popup shouldn't block/survive a close already in progress
-   * (user feedback — the exact "Delete Entries / 0 worklist entries have been deleted" popup reported
-   * appearing mid-close). Always shows the generic cleared-count toast instead, regardless of whether
-   * the server returned a message, for the same non-blocking feedback `onDelete()`'s own toast branch
-   * gives. `settled` fires on every exit, including the early-return one, so the shell's sequencer can
-   * never stall waiting on a tab with nothing to submit. Discard Changes does **not** call this — see
-   * `discardDrafts()`.
+   * `onDelete()`, but skips the confirm dialog: the shell's own modal already asked once. User feedback
+   * (AB): the success toast now matches `onDelete()`'s exactly (`showDeleteResultToast()`) — it used to
+   * always show the generic cleared-count toast here regardless of whether the server returned a result
+   * message, while `onDelete()` showed the server's own message when it had one, so the two paths
+   * displayed two different toasts for the same delete. `settled` fires on every exit, including the
+   * early-return one, so the shell's sequencer can never stall waiting on a tab with nothing to submit.
+   * Discard Changes does **not** call this — see `discardDrafts()`.
    */
   submitDirect(): void {
     const option = this.selectedOption();
@@ -281,6 +331,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     }
     const failure = this.validateOption(option);
     if (isSelectionFailure(failure)) {
+      this.errorsRevealed.set(true);
       this.surfaceFailure(option, failure);
       this.settled.emit();
       return;
@@ -290,11 +341,11 @@ export class DeleteEntriesTabComponent implements OnInit {
     this.service
       .deleteItems(payload)
       .pipe(
-        tap(() => {
+        tap((message) => {
           this.gridArray(option)?.clear();
           this.emitState();
           this.deleteSucceeded.emit();
-          this.toastService.genericToast(DELETE_SUCCEEDED_HEADER, entriesClearedToast(rows.length), 'success');
+          this.showDeleteResultToast(message, rows.length);
         }),
         finalize(() => {
           this.busy.set(false);
@@ -319,6 +370,7 @@ export class DeleteEntriesTabComponent implements OnInit {
    * once, kept so the shell's multi-tab Cancel path (`closeShell()`) can call it on every dirty tab
    * uniformly without special-casing this one. */
   revealErrors(): void {
+    this.errorsRevealed.set(true);
     for (const option of WORKLIST_OPTIONS) {
       touchAllRows([this.gridArray(option)]);
     }
@@ -365,6 +417,7 @@ export class DeleteEntriesTabComponent implements OnInit {
     for (const option of WORKLIST_OPTIONS) {
       state.rowsByOption[option] = rowsFromArray(this.gridArray(option)).map((row) => row.term);
     }
+    state.errorsRevealed = this.errorsRevealed();
     return state;
   }
 

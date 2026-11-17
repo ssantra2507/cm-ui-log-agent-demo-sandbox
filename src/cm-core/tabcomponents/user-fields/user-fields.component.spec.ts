@@ -3,8 +3,9 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { UserFieldsComponent } from './user-fields.component';
 import { CMValidators } from '../../classes/validators';
+import { Utilities } from '../../classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { CoreService } from 'src/cm-services/public-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -25,7 +26,7 @@ import { HomeService } from 'src/cm-services/app/home.service';
 import { HomeService as ApiHomeService } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { NgxSpinnerService } from 'ngx-spinner';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { signal, WritableSignal } from '@angular/core';
 
@@ -40,7 +41,9 @@ describe('UserFieldsComponent', () => {
   beforeEach(async () => {
     mockRulesService = {
       setContext: jasmine.createSpy('setContext'),
+      releaseContext: jasmine.createSpy('releaseContext'),
       setValidationDisplayStatus: jasmine.createSpy('setValidationDisplayStatus'),
+      setclikedsaveformStatus: jasmine.createSpy('setclikedsaveformStatus'),
       setGridControls: jasmine.createSpy('setGridControls'),
       getConditionalFields: jasmine.createSpy('getConditionalFields'),
       setOnLoad: jasmine.createSpy('setOnLoad'),
@@ -156,6 +159,29 @@ describe('UserFieldsComponent', () => {
       component.establishContext();
       expect(mockRulesService.setContext).toHaveBeenCalledWith(component);
     });
+
+    it('should release the rules context on destroy', () => {
+      component.ngOnDestroy();
+      expect(mockRulesService.releaseContext).toHaveBeenCalledWith(component);
+    });
+
+    // A late field timer (the 1s `onChange()` in date/select fields) used to re-claim the root context
+    // for the destroyed component, leaking it again right after it was released.
+    it('should not re-claim the rules context once destroyed', () => {
+      component.ngOnDestroy();
+      mockRulesService.setContext.calls.reset();
+      component.establishContext();
+      expect(mockRulesService.setContext).not.toHaveBeenCalled();
+    });
+
+    it('should ignore field changes that arrive after destroy', () => {
+      mockRulesService.processRuleByConditionalID = jasmine.createSpy('processRuleByConditionalID');
+      component.ngOnDestroy();
+      mockRulesService.setContext.calls.reset();
+      component.onChange('field1');
+      expect(mockRulesService.setContext).not.toHaveBeenCalled();
+      expect(mockRulesService.processRuleByConditionalID).not.toHaveBeenCalled();
+    });
   });
 
   describe('userFieldsData', () => {
@@ -166,15 +192,43 @@ describe('UserFieldsComponent', () => {
       expect(mockCoreService.buildExtScreenData).toHaveBeenCalledWith(component.theForm, component.theModel, component.formRawData);
       expect(result).toBe(component.formRawData);
     });
+
+    it('should skip harvest from an unbuilt form to preserve invalid data', () => {
+      component.initModel();
+      component.theForm = new UntypedFormGroup({});
+      component.formRawData = { Name: 'testForm', Data: [{ FieldID: 'UF1', Value: '~' }] } as any;
+
+      const result = component.userFieldsData();
+
+      expect(mockCoreService.buildExtScreenData).not.toHaveBeenCalled();
+      expect(result).toBe(component.formRawData);
+      expect((result.Data[0] as any).Value).toBe('~');
+    });
+  });
+
+  describe('isFormBuilt', () => {
+    it('should return false for an empty form', () => {
+      component.theForm = new UntypedFormGroup({});
+      expect(component.isFormBuilt()).toBeFalse();
+    });
+
+    it('should return true when the form has controls', () => {
+      component.theForm = new UntypedFormGroup({
+        UF1: new UntypedFormControl('value'),
+      });
+      expect(component.isFormBuilt()).toBeTrue();
+    });
   });
 
   describe('assignVariablesOnChange', () => {
     it('should reset all variables', () => {
+      (component as any).UFloadedReady = true;
       component.assignVariablesOnChange();
       expect(component.theForm).toBeDefined();
       expect(component.fields).toEqual([]);
       expect(component.hasSetTabs).toBeFalse();
       expect(component.canSave).toBeTrue();
+      expect((component as any).UFloadedReady).toBeFalse();
     });
   });
 
@@ -274,14 +328,32 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeFalse();
     });
 
-    it('should return false when invalidMultiDictControls has entries', async () => {
+    it('should return false when invalidMultiDictControls has entries', fakeAsync(() => {
       component.initModel();
       component.theModel.invalidMultiDictControls = ['field1'];
       component.formRawData = { Name: 'testForm' } as any;
       component.theForm = new UntypedFormGroup({});
+      (component as any).isLoading = false;
+      mockRulesService.canCheckGridValidations = true;
+      mockRulesService.gridTypeValidateAsync.and.returnValue(Promise.resolve(true));
+      mockRulesService.context.canSave = true;
 
-      const result = await component.processOnSaveRules();
+      let result: boolean;
+      component.processOnSaveRules().then(r => result = r);
+      tick(100);
       expect(result).toBeFalse();
+    }));
+
+    it('should re-emit save-clicked status before checking invalidMultiDictControls, so select fields re-validate against current state', async () => {
+      component.initModel();
+      component.theModel.invalidMultiDictControls = ['field1'];
+      component.formRawData = { Name: 'testForm' } as any;
+      component.theForm = new UntypedFormGroup({});
+      (component as any).isLoading = false;
+
+      await component.processOnSaveRules();
+
+      expect(mockRulesService.setclikedsaveformStatus).toHaveBeenCalledWith(true);
     });
 
     it('should return false when invalidGrids has entries', async () => {
@@ -297,15 +369,20 @@ describe('UserFieldsComponent', () => {
       expect(result).toBeFalse();
     });
 
-    it('should skip processOnSaveRules when isLoading is true', async () => {
+    it('should wait for loading to finish before running rules service validation', fakeAsync(() => {
       component.initModel();
       component.formRawData = { Name: 'testForm' } as any;
       component.theForm = new UntypedFormGroup({});
       (component as any).isLoading = true;
 
-      await component.processOnSaveRules();
+      component.processOnSaveRules();
+      tick(10);
       expect(mockRulesService.processOnSaveRules).not.toHaveBeenCalled();
-    });
+
+      (component as any).isLoading = false;
+      tick(50);
+      expect(mockRulesService.processOnSaveRules).toHaveBeenCalled();
+    }));
 
     it('should establish context when formRawData name differs', async () => {
       component.initModel();
@@ -315,6 +392,48 @@ describe('UserFieldsComponent', () => {
 
       await component.processOnSaveRules();
       expect(mockRulesService.setContext).toHaveBeenCalled();
+    });
+
+    it('should force a rebuild when the deferred form is unbuilt but fields are expected, then continue to validate', async () => {
+      component.initModel();
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [{ FieldID: 'UF1' }] } } as any;
+      component.theForm = new UntypedFormGroup({});
+      (component as any).isLoading = false;
+      const finishInit = spyOn<any>(component, 'finishInit');
+      mockRulesService.context.canSave = true;
+
+      const result = await component.processOnSaveRules();
+
+      expect(finishInit).toHaveBeenCalledWith(true);
+      expect(mockRulesService.processOnSaveRules).toHaveBeenCalled();
+      expect(result).toBeTrue();
+    });
+
+    it('should not force a rebuild when the form already has controls', fakeAsync(() => {
+      component.initModel();
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [{ FieldID: 'UF1' }] } } as any;
+      component.theForm = new UntypedFormGroup({ UF1: new UntypedFormControl('value') });
+      (component as any).isLoading = false;
+      const finishInit = spyOn<any>(component, 'finishInit');
+
+      component.processOnSaveRules();
+      tick();
+
+      expect(finishInit).not.toHaveBeenCalled();
+    }));
+
+    it('should not block save for a form without user field definitions', async () => {
+      component.initModel();
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [] } } as any;
+      component.theForm = new UntypedFormGroup({});
+      (component as any).isLoading = false;
+      mockRulesService.canCheckGridValidations = true;
+      mockRulesService.gridTypeValidateAsync.and.returnValue(Promise.resolve(true));
+      mockRulesService.context.canSave = true;
+
+      const result = await component.processOnSaveRules();
+
+      expect(result).toBeTrue();
     });
   });
 
@@ -3499,6 +3618,33 @@ describe('UserFieldsComponent', () => {
       (component as any).timerSubscription?.unsubscribe();
     }));
 
+    it('should not wipe the form via assignVariablesOnChange/getFields when finishInit already built it', fakeAsync(() => {
+      component.tabUFLoadedForModule = true;
+      component.enteredTab = true;
+      component.patchCompleted = true;
+      component.UFLoadedForModule = true;
+      (component as any).UFloadedReady = false;
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [] }, Data: [], Rules: [] } as any;
+      component.hasRunonLoad = false;
+      component.hasRun = false;
+      (component as any).deferRenderUntilSelected = false;
+
+      spyOn(component as any, 'finishInit').and.callFake(() => {
+        component.theForm = new UntypedFormGroup({ Field1: new UntypedFormControl('') });
+      });
+      spyOn(component, 'assignVariablesOnChange');
+      spyOn(component, 'getFields');
+
+      (component as any).checkAndTriggerFinishInit(true);
+      tick(600);
+
+      expect((component as any).finishInit).toHaveBeenCalled();
+      expect(component.isFormBuilt()).toBeTrue();
+      expect(component.assignVariablesOnChange).not.toHaveBeenCalled();
+      expect(component.getFields).not.toHaveBeenCalled();
+      (component as any).timerSubscription?.unsubscribe();
+    }));
+
     it('should not trigger finishInit when UFloadedReady is true', fakeAsync(() => {
       component.tabUFLoadedForModule = true;
       component.enteredTab = true;
@@ -4451,6 +4597,128 @@ describe('UserFieldsComponent', () => {
       expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('FOCUS STUDY WEB PATH');
       tick(1000);
     }));
+  });
+
+  describe('image web path on every init path (AB#1797671)', () => {
+    const focusStudyParam = 'https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx';
+    const imageHtml = '<img src="../clientimages/midas.GIF">';
+
+    it('should load FOCUS STUDY WEB PATH on the GenericUF path without getFields and rewrite the image src', fakeAsync(() => {
+      mockUiControlService.GenericUF = new BehaviorSubject(true);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn(component, 'getFields');
+      spyOn((component as any).cd, 'detectChanges');
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.getFields).not.toHaveBeenCalled();
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('FOCUS STUDY WEB PATH');
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+      expect(component.buildLiteral({ HTML: imageHtml } as any)).toContain(
+        'src="https://host/MidasWeb/SITE/FQA/FocusStudy/clientimages/midas.GIF"'
+      );
+      (component as any).subSink?.unsubscribe();
+    }));
+
+    it('should derive focusStudyWebPath through Utilities.getFocusStudyBasePath', fakeAsync(() => {
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).toHaveBeenCalledOnceWith(focusStudyParam);
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+    }));
+
+    it('should not call the utility or set focusStudyWebPath when the parameter is empty', fakeAsync(() => {
+      mockCoreService.getSiteParameter.and.returnValue(of(''));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).not.toHaveBeenCalled();
+      expect((component as any).focusStudyWebPath).toBeUndefined();
+    }));
+
+    it('should not use the Focus Study utility on an RDE route', fakeAsync(() => {
+      spyOnProperty((component as any).router, 'url', 'get').and.returnValue('/rde/entry');
+      mockCoreService.getSiteParameter.and.returnValue(of('https://host/RDE'));
+      spyOn(Utilities, 'getFocusStudyBasePath').and.callThrough();
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(Utilities.getFocusStudyBasePath).not.toHaveBeenCalled();
+      expect((component as any).webPathRDE).toBe('https://host/RDE');
+    }));
+
+    it('should load RDE WEB PATH when the route is an RDE route', fakeAsync(() => {
+      spyOnProperty((component as any).router, 'url', 'get').and.returnValue('/rde/entry');
+      mockCoreService.getSiteParameter.and.returnValue(of('https://host/RDE'));
+
+      (component as any).loadImageWebPaths();
+      tick();
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledWith('RDE WEB PATH');
+      expect((component as any).webPathRDE).toBe('https://host/RDE');
+    }));
+
+    it('should reuse the ngOnInit lookup in getFields instead of looking it up again', fakeAsync(() => {
+      mockUiControlService.GenericUF = new BehaviorSubject(null);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(of(focusStudyParam));
+      component.formRawData = { Name: 'testForm', RootField: { Fields: [] }, Data: [], Rules: [] } as any;
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn((component as any).cd, 'detectChanges');
+
+      component.ngOnInit(); // preview path: ngOnInit also calls getFields()
+      tick(100);
+      component.getFields(); // e.g. a later retrigger
+      tick(100);
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledTimes(1);
+      expect((component as any).finishInit).toHaveBeenCalled();
+      (component as any).subSink?.unsubscribe();
+    }));
+
+    it('should retry the lookup on the next call after a failure', async () => {
+      mockCoreService.getSiteParameter.and.returnValues(
+        throwError(() => new Error('site parameter failed')),
+        of(focusStudyParam)
+      );
+
+      await expectAsync((component as any).loadImageWebPaths()).toBeRejectedWithError('site parameter failed');
+      await (component as any).loadImageWebPaths();
+
+      expect(mockCoreService.getSiteParameter).toHaveBeenCalledTimes(2);
+      expect((component as any).focusStudyWebPath).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+    });
+
+    it('should swallow a failed lookup in ngOnInit and still let getFields surface it', async () => {
+      mockUiControlService.GenericUF = new BehaviorSubject(true);
+      mockUiControlService.saveOrTabDeferGeneric = new BehaviorSubject(null);
+      mockCoreService.getSiteParameter.and.returnValue(throwError(() => new Error('site parameter failed')));
+      spyOn(component as any, 'finishInit');
+      spyOn(component as any, 'checkAndTriggerFinishInit');
+      spyOn((component as any).cd, 'detectChanges');
+
+      expect(() => component.ngOnInit()).not.toThrow();
+      await expectAsync(component.getFields()).toBeRejectedWithError('site parameter failed');
+      expect((component as any).finishInit).not.toHaveBeenCalled();
+      (component as any).subSink?.unsubscribe();
+    });
+
+    it('should leave a relative image src unchanged when no web path is loaded', () => {
+      const result = component.buildLiteral({ HTML: imageHtml } as any);
+      expect(result).toContain('src="../clientimages/midas.GIF"');
+    });
   });
 
   describe('ngOnInit - combineLatest branches', () => {
@@ -6146,6 +6414,55 @@ describe('UserFieldsComponent', () => {
       const field = { FieldID: 'F1', Type: BaseFieldTypes.SelectSingleFromList } as any;
       const result = (component as any).getCustomValidators(field, true);
       expect(result.length).toBeGreaterThan(0);
+    });
+  });
+
+  // AB#1737699 follow-up (CF-related grid scrollbar fix): wrapConsecutiveGridFields groups adjacent
+  // cm-formly-datatable fields into one grid-scroll-group so they share a single horizontal scrollbar.
+  describe('wrapConsecutiveGridFields', () => {
+    const gridField = (name: string) => ({ type: 'cm-formly-datatable', key: name });
+    const otherField = (name: string) => ({ type: 'input', key: name });
+
+    it('should wrap a single consecutive run of grid fields in one grid-scroll-group', () => {
+      const fieldGroup = [otherField('a'), gridField('g1'), gridField('g2'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1'), gridField('g2')] },
+        otherField('b'),
+      ]);
+    });
+
+    it('should wrap two separate (non-adjacent) grid runs independently', () => {
+      const fieldGroup = [gridField('g1'), otherField('a'), gridField('g2'), gridField('g3')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] },
+        otherField('a'),
+        { fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g2'), gridField('g3')] },
+      ]);
+    });
+
+    it('should leave non-grid fields unchanged and unwrapped', () => {
+      const fieldGroup = [otherField('a'), otherField('b')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual(fieldGroup);
+    });
+
+    it('should return a single grid field still wrapped in its own grid-scroll-group', () => {
+      const fieldGroup = [gridField('g1')];
+      const result = (component as any).wrapConsecutiveGridFields(fieldGroup);
+      expect(result).toEqual([{ fieldGroupClassName: 'grid-scroll-group', fieldGroup: [gridField('g1')] }]);
+    });
+
+    it('should return an empty array unchanged when given an empty fieldGroup', () => {
+      const result = (component as any).wrapConsecutiveGridFields([]);
+      expect(result).toEqual([]);
+    });
+
+    it('should return an empty array when given undefined (the `fieldGroup || []` guard)', () => {
+      const result = (component as any).wrapConsecutiveGridFields(undefined);
+      expect(result).toEqual([]);
     });
   });
 });

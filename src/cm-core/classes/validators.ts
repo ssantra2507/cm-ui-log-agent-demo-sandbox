@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-use-before-define */
 import { Injectable } from '@angular/core';
 import {
   AbstractControl,
@@ -572,7 +571,7 @@ export class CMValidators {
   monthYearSyntaxValidator(fieldDisplayName?: string) {
     return (
       control: AbstractControl
-    ): { invalidDate?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+    ): { invalidDate?: boolean; yearTooLow?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
       if (!control?.value) {
         return null;
       }
@@ -593,7 +592,10 @@ export class CMValidators {
       if (year >= 2700) {
         return { yearTooHigh: true, fieldDisplayName };
       }
-      if (month < 1 || month > 12 || year < 1800) {
+      if (year < 1800) {
+        return { invalidDate: true, yearTooLow: true, fieldDisplayName };
+      }
+      if (month < 1 || month > 12) {
         return { invalidDate: true, fieldDisplayName };
       }
 
@@ -702,7 +704,6 @@ export class CMValidators {
       }
       if (ok) {
         date = new Date(control?.value);
-        // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
       return ok ? null : { dateSyntax: true };
@@ -756,32 +757,55 @@ export class CMValidators {
 
   /**User field no duplicate validator for multi dictionary */
   userFieldsNoDuplicateValidator(keyValue: string) {
-    // If multi select dictionary has duplicate entries it is invalid
+    // If multi select dictionary has duplicate entries it is invalid.
+    // Pure on purpose: Angular assigns this validator's result to the control's errors right after it runs, so
+    // calling `setErrors()` from inside it (as `checkDuplicateMultiSelectValue` does) changed nothing but
+    // re-propagated status through every ancestor group on every validation pass, which on a 1000-field
+    // form was the largest single cost of rendering it.
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      const result = this.checkDuplicateMultiSelectValue(control, field, keyValue);
-      return result;
+      const fieldID = field?.templateOptions?.fieldID;
+      // During validation the parent's `value` still holds the previous value (a group refreshes after its
+      // children), so read the control directly when it is the field's own control.
+      const fieldValue = control?.parent?.get(fieldID) === control ? control.value : control?.parent?.value[fieldID];
+      return this.hasDuplicateMultiSelectValue(fieldValue, keyValue) ? { duplicates: true } : null;
     };
   }
 
+  /**
+   * Whether a multi-select dictionary value holds the same OID more than once.
+   * @param fieldValue - the multi-select rows
+   * @param keyValue - the row property holding the dictionary item
+   * @returns true when a duplicate OID is found
+   */
+  hasDuplicateMultiSelectValue(fieldValue, keyValue: string): boolean {
+    if (!fieldValue || !(fieldValue.length > 0)) {
+      return false;
+    }
+    const seen = new Set<unknown>();
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < fieldValue.length; i++) {
+      const oid = fieldValue[i]?.[keyValue]?.OID;
+      if (oid !== undefined) {
+        if (seen.has(String(oid))) {
+          return true;
+        }
+        seen.add(String(oid));
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Explicit (outside-validation) duplicate check that also writes the result onto the field's control,
+   * keeping any other errors it has. Used by `formly-select`'s `onChange`.
+   */
   checkDuplicateMultiSelectValue(control, field, keyValue) {
     let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
     if (fieldValue && fieldValue.length > 0) {
-      let compare = ',';
-      let dFound = false;
       let existingError = { ...field.formControl.errors };
       //delete the duplicates error, to handle formcontrol.valid statement
       delete existingError?.duplicates;
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < fieldValue.length; i++) {
-        if (fieldValue[i][keyValue]?.OID !== undefined) {
-          if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
-            dFound = true;
-            break;
-          } else {
-            compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
-          }
-        }
-      }
+      const dFound = this.hasDuplicateMultiSelectValue(fieldValue, keyValue);
       if (dFound) {
         field.formControl.setErrors({ ...existingError, duplicates: true });
       } else {
@@ -990,6 +1014,124 @@ export class CMValidators {
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
     };
   }
+  /** noInvalidGroupNameCharacters Validator checks to see if a rule Group Name contains @, =, \, ^, ` or ~.
+   * Reuses the `invalidCacheCharacters` error key so `Utilities.validationError` surfaces "Cannot contain ...".
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
+   */
+  noInvalidGroupNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['@', '=', '\\', '^', '`', '~'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found.slice(0, -1).join(', ')}, or ${found[found.length - 1]}`;
+      return { invalidCacheCharacters: message };
+    };
+  }
+
+  /** The characters a definition name may not contain: Cache's own `^ ~ \` delimiters, which
+   * `noInvalidCacheCharacters` already rejected on this field, plus the rest of the path-reserved set
+   * `/ : * ? < > | "` — a definition name reaches the filesystem through document/export naming,
+   * where these are illegal.
+   *
+   * `^ ~ \` lead deliberately: the message lists the characters in this order, and keeping them first
+   * means an existing name's wording (`Cannot contain ^, ~, or \`) is unchanged by the additions.
+   */
+  public static readonly invalidFormNameCharacters: ReadonlyArray<string> = [
+    '^',
+    '~',
+    '\\',
+    '/',
+    ':',
+    '*',
+    '?',
+    '<',
+    '>',
+    '|',
+    '"',
+  ];
+
+  /** noInvalidFormNameCharacters Validator checks a definition name (Focus Study / RDE / Medical Records /
+   * User Fields) for the characters above, on create, edit and duplicate alike.
+   * Reuses the `invalidCacheCharacters` error key so the existing "Cannot contain ..." message and the
+   * commit gates that read it keep working unchanged.
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
+   */
+  noInvalidFormNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = CMValidators.invalidFormNameCharacters.filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found.slice(0, -1).join(', ')}, or ${found[found.length - 1]}`;
+      return { invalidCacheCharacters: message };
+    };
+  }
+  /** noInvalidFieldNameCharacters Validator checks to see if Field (Criteria) names contain a backtick,
+   * tilde, backslash, pipe or caret; all cause downstream lookup/delimiter failures.
+   * @return a JSON object with the validation error ({invalidFieldNameCharacter: string}) or null
+   */
+  noInvalidFieldNameCharacters(): ValidatorFn {
+    return (control: AbstractControl): { invalidFieldNameCharacter: string } | null => {
+      const val = control.value;
+      if (typeof val !== 'string') {
+        return null;
+      }
+      const found = ['`', '~', '\\', '|', '^'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message = found.length === 1 ? found[0] : `${found.slice(0, -1).join(', ')} or ${found[found.length - 1]}`;
+      return { invalidFieldNameCharacter: message };
+    };
+  }
+
+  /** The server prefixes a deactivated field's name (Criteria) with this on save; it is not part of the
+   * name the user typed and must not count toward the name's length. */
+  public static readonly deactivatedFieldNamePrefix = 'deact - ';
+
+  /** The length of a field name, excluding a leading `deact - ` (case-insensitive). */
+  public static fieldNameLength(value: unknown): number {
+    const name = typeof value === 'string' ? value : '';
+    const prefix = CMValidators.deactivatedFieldNamePrefix;
+    return name.toLowerCase().startsWith(prefix) ? name.length - prefix.length : name.length;
+  }
+
+  /** The `maxlength` to put on a field-name input: `max`, plus room for a `deact - ` prefix already on it. */
+  public static fieldNameInputMaxLength(value: unknown, max: number): number {
+    const name = typeof value === 'string' ? value : '';
+    return max + (name.length - CMValidators.fieldNameLength(name));
+  }
+
+  /** fieldNameMaxLength Validator is `Validators.maxLength` for a field (Criteria) name, ignoring the
+   * server's `deact - ` prefix — a deactivated 80-character name reopened as `deact - <80 chars>` stays valid.
+   * @return a JSON object with the validation error ({maxlength: {requiredLength, actualLength}}) or null
+   */
+  fieldNameMaxLength(max: number): ValidatorFn {
+    return (control: AbstractControl): { maxlength: { requiredLength: number; actualLength: number } } | null => {
+      const actualLength = CMValidators.fieldNameLength(control.value);
+      return actualLength > max ? { maxlength: { requiredLength: max, actualLength } } : null;
+    };
+  }
+
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
       const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;

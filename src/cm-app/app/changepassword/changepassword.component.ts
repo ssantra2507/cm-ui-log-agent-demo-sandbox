@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, SecurityContext } from '@angular/core';
+import { Component, OnInit, OnDestroy, SecurityContext, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -23,6 +23,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
   // tslint:disable-next-line: component-selector
   selector: 'cm-changepassword',
   templateUrl: './changepassword.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./changepassword.component.scss'],
 })
 

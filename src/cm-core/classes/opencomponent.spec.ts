@@ -119,6 +119,35 @@ describe('OpenComponent', () => {
       component.ngOnDestroy();
       expect(component['subSink'].unsubscribe).toHaveBeenCalled();
     });
+
+    // AB#1799473 - showRules$ wraps a root BehaviorSubject; an untracked subscription kept every destroyed
+    // form instance alive.
+    it('should release the showRules$ subscription', () => {
+      expect(showRulesSubject.observed).toBeTrue();
+      component.ngOnDestroy();
+      expect(showRulesSubject.observed).toBeFalse();
+    });
+
+    it('should release the base-class subscriptions via unsubscribeBaseSubscriptions', () => {
+      spyOn(component['baseSubSink'], 'unsubscribe').and.callThrough();
+      component.ngOnDestroy();
+      expect(component['baseSubSink'].unsubscribe).toHaveBeenCalled();
+    });
+  });
+
+  describe('unsubscribeBaseSubscriptions', () => {
+    it('should release the showRules$ subscription without touching subSink', () => {
+      spyOn(component['subSink'], 'unsubscribe');
+      component['unsubscribeBaseSubscriptions']();
+      expect(showRulesSubject.observed).toBeFalse();
+      expect(component['subSink'].unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when fieldRulesService was not provided', () => {
+      const comp = new ConcreteOpenComponent(openItemsService, modalService, router, null, sessionStorage);
+      expect(() => comp['unsubscribeBaseSubscriptions']()).not.toThrow();
+      comp.ngOnDestroy();
+    });
   });
 
   describe('getOrInitializePill', () => {
@@ -550,6 +579,40 @@ describe('OpenComponent', () => {
       modalService.getModalsCount.and.returnValue(0);
       component.closeAllModals();
       expect(modalService.hide).not.toHaveBeenCalled();
+    });
+  });
+
+  // AB#1780054 — a lazy module's own BsModalService is not reached by AuthenticationService.logout().
+  describe('closeModalsOnLogout', () => {
+    // `hide()` with no id, never `closeAllModals()`'s `hide(1..count)`: modal ids come from a
+    // session-wide counter, so guessed ids miss the open modal (reproduced live on 2026-10-15).
+    it('hides every modal (no id) once the user is logged out, not via closeAllModals', () => {
+      modalService.getModalsCount.and.returnValue(2);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](false);
+      expect(modalService.hide).toHaveBeenCalledOnceWith();
+      expect(closeAll).not.toHaveBeenCalled();
+    });
+
+    it('leaves modals alone while the user is still logged in (ordinary navigation)', () => {
+      modalService.getModalsCount.and.returnValue(2);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](true);
+      expect(closeAll).not.toHaveBeenCalled();
+      expect(modalService.hide).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when logged out with no modal open', () => {
+      modalService.getModalsCount.and.returnValue(0);
+      const closeAll = spyOn(component, 'closeAllModals');
+      component['closeModalsOnLogout'](false);
+      expect(closeAll).not.toHaveBeenCalled();
+      expect(modalService.hide).not.toHaveBeenCalled();
+    });
+
+    it('does not throw without a modal service', () => {
+      component['modalService'] = null;
+      expect(() => component['closeModalsOnLogout'](false)).not.toThrow();
     });
   });
 

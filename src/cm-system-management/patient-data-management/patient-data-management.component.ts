@@ -12,6 +12,7 @@ import {
   signal,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -151,6 +152,7 @@ import { SuspectDuplicateTabComponent } from './tabs/suspect-duplicate/suspect-d
     MergePatientTabComponent,
     SuspectDuplicateTabComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataManagementComponent
@@ -823,6 +825,29 @@ export class PatientDataManagementComponent
   }
 
   /**
+   * The footer "X" on an *inactive* pill (this screen navigated away from, not currently mounted)
+   * doesn't go through `closeShell` — there is no mounted component for `pillCloseEvent` to reach.
+   * Instead the footer remounts this screen (restoring from pill storage) and leaves
+   * `pendingCancelPillIndex` set; the base's `ngAfterViewInit` -> `checkPendingCancel()`
+   * (`modulecomponent.ts`) then calls `cancelForm` directly, bypassing `closeShell` entirely — so left
+   * un-overridden this third path skips not just the single-tab tab-naming the other two paths already
+   * get, but the multi-tab warning too. Routed through `closeShell` instead, the same gate `onCancel`
+   * and the pill "X" already share, rather than duplicating its branching here.
+   */
+  protected override checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
+      }
+      this.closeShell(false);
+    }
+  }
+
+  /**
    * The cross-tab Unsaved-Changes warning `closeShell` raises when more than one tab has activity.
    *
    * Button labels/roles mirror the base class's own single-tab Unsaved-Changes modal exactly (`Cancel` —
@@ -1084,7 +1109,9 @@ export class PatientDataManagementComponent
     let accessLog: AccessLog;
     const existingId = this.tabAccessLogIds.get(tab.id);
 
-    if (tab.id === PatientDataManagementTabId.SuspectDuplicate) {
+    // AB#1778958: a close (Cancel) exits the tab's own Access row
+    const isExit = action === AccessLogAction.Cancel;
+    if (tab.id === PatientDataManagementTabId.SuspectDuplicate && !isExit) {
       // AB#1771383: this exact field set — no more, no less — is confirmed live to produce exactly
       // one Access row for SDUP, matching legacy's own AccessLog payload. Built as its own literal
       // rather than `GetDefaultAccessLog()` + deletions, since that shared builder's shape (meant for
@@ -1151,8 +1178,8 @@ export class PatientDataManagementComponent
       accessLog.EmployeeOID = 0;
       accessLog.IncorrectPatientOID = 0;
       accessLog.NonPatientName = null;
-      accessLog.EntryLog = true;
-      accessLog.OID = 0;
+      accessLog.EntryLog = !isExit;
+      accessLog.OID = isExit ? existingId : 0;
       // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
       // in the Function column of the access log report. Legacy sets this on every access log entry
       // for the PatEncMerge form. Empty string when not a merge tab.
@@ -1167,7 +1194,7 @@ export class PatientDataManagementComponent
 
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
-        if (!existingId) {
+        if (!existingId && !isExit) {
           this.tabAccessLogIds.set(tab.id, response);
           if (!this.AccessLogID) {
             this.AccessLogID = response;
@@ -1321,7 +1348,22 @@ export class PatientDataManagementComponent
    *
    * Reached from every exit path: Cancel, pill close, and route discard.
    */
+  /** AB#1778958: tab ids are not kept with the pill, so every tab's Access row other than AccessLogID (which the
+   * pill keeps and the base class closes) is closed when the page goes away - a pill switch included. */
+  override ngOnDestroy(): void {
+    this.closeTabAccessRows();
+    super.ngOnDestroy();
+  }
+
+  private closeTabAccessRows(): void {
+    this.allTabs
+      .filter((tab) => this.tabAccessLogIds.get(tab.id) > 0 && this.tabAccessLogIds.get(tab.id) !== this.AccessLogID)
+      .forEach((tab) => this.logTabAccessLog(tab, AccessLogAction.Cancel));
+    this.tabAccessLogIds.clear();
+  }
+
   override cleanupPage(lockOID?: number): void {
+    this.closeTabAccessRows();
     this.releaseHeldLock(lockOID);
     this.releaseHeldFacilityChangeLock();
     this.releaseHeldEncounterMergeLock();

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -47,6 +47,7 @@ interface HyperlinkObject {
   selector: 'cm-app-home',
   encapsulation: ViewEncapsulation.None,
   templateUrl: './home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./home.component.scss'],
 })
 
@@ -60,6 +61,11 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   showEditor: boolean = false;
 
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
+
+  /** Set in ngOnDestroy. `ngOnInit` subscribes to a root subject after an `await`; if Home was destroyed
+   *  while that await was pending, `subSink` has already been released and a late subscription would never
+   *  be torn down (AB#1799473). */
+  private destroyed = false;
 
   /** Variable for Clients Only URL */
   private clientOnlyURL: string;
@@ -100,14 +106,24 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   /** Initialize Home Page */
   async ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
-    this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
+    this.subSink.sink = this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) =>
+      this.setHomePageUpdate(response)
+    );
 
     /** Initialize dashboard data */
     this.dashboardService.setDashboardData();
 
+    // AB#1758635: pill bookkeeping runs **before** the first await, and synchronously.
+    // `loadClientOnlyURL` awaits two chained HTTP calls, and `initializePageTracking` ends in
+    // `selectItem` on the (hidden) Home pill — which clears `selected` on every *visible* pill.
+    // Behind the await that continuation can resolve after the user has already launched another
+    // screen (a single Favorites-rail click fits in the window; the 2-3 click mega-menu drill-down
+    // does not), so a destroyed Home would deselect the pill of the screen now in the foreground
+    // and the footer would show no highlight at all. Nothing here depends on `loadClientOnlyURL`.
+    this.initializePageTracking();
+
     await this.loadClientOnlyURL();
 
-    this.initializePageTracking();
     if (this.midasUser) {
       this.getUserPreferences();
     }
@@ -115,9 +131,11 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
     this.homeService.loadRSSContents(this.midasUser?.Preferences?.Feed?.URL);
     this.homeService.setHomePageDetails(this.midasUser?.Preferences?.DefaultReviewer);
-    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
-      this.accessRSSList.next(latestRSSFeeds);
-    });
+    if (!this.destroyed) {
+      this.subSink.sink = this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
+        this.accessRSSList.next(latestRSSFeeds);
+      });
+    }
 
     if (this.authenticationService.loggingOut) {
       this.authenticationService.logout();
@@ -130,10 +148,14 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
 
   /** Destroy method clears anything that needs to go away when the page closes */
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
     this.dashboardService.isLoaded = false;
+    // Releases `subSink` (incl. the root `holdLatestRSSFeeds` subscription) and the base-class
+    // subscriptions - previously never torn down, so every return to Home pinned the old instance (AB#1799473).
+    super.ngOnDestroy();
   }
 
   /** Get User Preferences

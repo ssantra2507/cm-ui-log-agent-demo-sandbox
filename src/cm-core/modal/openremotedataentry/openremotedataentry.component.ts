@@ -1,5 +1,13 @@
-import { AccessLog, AccessLogAction, DictFilter, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+  AccessLog,
+  AccessLogAction,
+  DictFilter,
+  DictTerm,
+  FocusCriteriaDefnCheckName,
+  MidasFunctions,
+  UserFieldItem,
+} from 'projects/cm-midas-api';
+import { Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -34,6 +42,7 @@ import { Utilities } from '../../classes/utilities';
   standalone: false,
   selector: 'cm-core-openremotedataentry',
   templateUrl: './openremotedataentry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./openremotedataentry.component.scss'],
 })
 /**
@@ -154,14 +163,24 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param accessLog - accesslog to work with
    */
   accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions, theData?) {
+    // AB#1778958: a close exits the modal's row once; with no row there is nothing to close
+    const isExit = action === AccessLogAction.Cancel;
+    if (isExit && !(this.accessLogID > 0)) {
+      return;
+    }
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    if (isExit) {
+      this.accessLogID = 0;
+    }
     accessLog.GenericID = '0';
     accessLog.EncounterOID = theData?.OID;
     accessLog.FunctionCode = functionCode;
     accessLog.FocusName = theData?.Name;
     this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
-        this.accessLogID = response;
+        if (!isExit && !this.accessLogID) {
+          this.accessLogID = response;
+        }
       },
       (err) => console.log(err)
     );
@@ -299,7 +318,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
       (responce) => {
         if (responce.IsDuplicate) {
-          this.duplicatevaluemodel(this.theForm.value.rdeName);
+          this.duplicatevaluemodel(this.theForm.value.rdeName, responce);
         } else {
           this.modalRef.hide();
           this.nv.navigate(
@@ -331,7 +350,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         OID: formId,
         Name: event.Name,
       };
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode, theData);
+      // AB#1778958: picking a definition closes the modal's row (the definition page opens its own); this posted
+      // a second entry row that nothing ever closed
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode, theData);
       this.modalRef.hide();
       this.nv.navigate(
         this.cmFunction.FunctionCode,
@@ -347,14 +368,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     }
   }
 
-  public duplicatevaluemodel(name): void {
+  public duplicatevaluemodel(name, check?: FocusCriteriaDefnCheckName): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        message: `${name} ${
-          this.cmFunction?.FunctionCode === MidasFunctions.FD
-            ? constantFocusDefinition.duplicateFocusDefinitionEntryMsg
-            : constantRDE.DuplicateMessage
-        }`,
+        // AB#1794480: the noun names the existing definition's origin, as legacy does.
+        message: FormDefinitionService.duplicateNameMessage(name, check),
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
@@ -476,7 +494,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
   }
   closeAccessLog() {
-    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
+    // AB#1778958: a close is an exit of the modal's row - posting Access here opened a new row that was never closed
+    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
   }
   ngOnDestroy(): void {
     this.closeAccessLog();

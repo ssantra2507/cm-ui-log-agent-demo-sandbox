@@ -1,0 +1,30 @@
+<section id="renameFileScreen" class="modal-container">
+  <header class="popup-header d-flex justify-content-between align-items-start">
+    <p class="mainTitle">Rename File</p>
+    <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" (click)="close()"></sympl-icon>
+  </header>
+
+  <div class="dialog-body">
+    <label class="field-label" for="renameFileInput">New File Name</label>
+    <!-- A native input: this is one free-text field with no dictionary, validation set or secure-comment
+         behaviour behind it, which is what the `cm-core` controls exist to carry. -->
+    <input
+      id="renameFileInput"
+      type="text"
+      class="form-control"
+      autocomplete="off"
+      [(ngModel)]="newName"
+      (keyup.enter)="confirm()"
+    />
+  </div>
+
+  <footer class="popup-footer d-flex justify-content-end gap-3">
+    <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
+    <sympl-primary-button
+      text="Confirm"
+      size="sm"
+      [attr.disabled]="canConfirm ? null : ''"
+      (click)="confirm()"
+    ></sympl-primary-button>
+  </footer>
+</section>

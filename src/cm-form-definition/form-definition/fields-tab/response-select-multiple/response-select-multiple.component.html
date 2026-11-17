@@ -2,39 +2,49 @@
   <form [formGroup]="definitionGridData">
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6">
-        <label class="mb-0">Dictionary:</label>
-        <cm-dictionary
-          dictionary="MidsDictDirectory"
-          filter=""
-          name="localtions"
-          fieldLabelText="Dictionary: "
-          [detachFromBody]="true"
-          formControlName="MidicDictionary"
-          (changed)="procedureChanged()"
-          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
-          [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
-        ></cm-dictionary>
+        <!-- Required for every response type that renders this panel — see
+             `FieldTabService.dictionaryRequiredForDictionaryTypes`. -->
+        <label class="req_field mb-0">Dictionary:</label>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            dictionary="MidsDictDirectory"
+            filter=""
+            name="localtions"
+            fieldLabelText="Dictionary: "
+            [detachFromBody]="true"
+            formControlName="MidicDictionary"
+            (changed)="procedureChanged()"
+            [readonly]="isDictionaryReadonly"
+            [cmclass]="definitionGridData?.get('MidicDictionary')?.invalid ? 'form-icon-field-invalid' : ''"
+            [attr.data-testid]="testIds.midicDictionary"
+          ></cm-dictionary>
+        </div>
         <div>
           @if (definitionGridData?.get('MidicDictionary')?.invalid) {
           <span class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('MidicDictionary'), '') }}
+            {{ validationError($safeNavigationMigration(definitionGridData?.get('MidicDictionary')), '') }}
           </span>
           }
         </div>
-        @if (previousValue === 'Selected') {
+        @if (!isMrs && previousValue === 'Selected') {
         <div>
           <label class="mb-0">Display Order:</label>
+          <!-- No `appendTo="body"`: this field sits in the Customizations panel's own scroll
+               container (inside the fields grid row expansion). A body-appended overlay is
+               positioned independently of that container, so PrimeNG's hide-on-scroll kicks in
+               mid-scroll and the panel visibly slides/jumps before closing. Rendering inline keeps
+               it in the same flow, so it scrolls with its container instead of fighting it. -->
           <p-dropdown
             class="form-control p-0"
             [options]="displayOrderOption"
             optionLabel="name"
             optionValue="value"
-            appendTo="body"
             formControlName="DisplayOrder"
           ></p-dropdown>
         </div>
         }
       </div>
+      @if (!isMrs) {
       <div class="col-sm-6 col-lg-6">
         <label class="mb-0">Terms:</label>
         <div class="radio-wrapper d-flex p-2">
@@ -47,6 +57,7 @@
               value="All"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse"
             />
             <label for="all" class="checkboxlabel p-0">All</label>
           </div>
@@ -59,6 +70,7 @@
               value="Selected"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse2"
             />
             <label for="selected" class="checkboxlabel p-0">Selected</label>
           </div>
@@ -72,33 +84,51 @@
               value="BeginEnd"
               formControlName="DictTermsToUse"
               (click)="selectTerms($event)"
+              [attr.data-testid]="testIds.dictTermsToUse3"
             />
             <label for="begin" class="checkboxlabel p-0">Begin/End</label>
           </div>
         </div>
       </div>
+      }
     </div>
-    @if (previousValue === 'Selected') {
+    @if (isMrs || previousValue === 'Selected') {
     <div class="col-md-12 border-rounded multiline-frame mt-2">
       <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} </label>
+      @if (dictionaryUnresolved) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.dictionaryUnresolved">
+        {{ dictionaryUnresolvedMessage }}
+      </span>
+      } @else if (dictionaryToSearch) {
+      <!-- Popup titles are passed explicitly: the control's DOM-scrape fallback (`Utilities.getFieldLabelText`)
+           resolves the first label in the enclosing `.row`, so the side-by-side End With grid picked up Begin
+           With's label, and the scraped value was cached past a field rename (AB#1788776). -->
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
-        lookuptitle="Focus-Subcriteria"
+        [lookuptitle]="subCriteriaLookupTitle"
         fgName="SubCriteria"
         [templateItem]="SubCriteriaWithTemplate"
         [parentArray]="subCriteria"
+        fieldLabelText="Subcriteria - {{ definitionGridData?.get('Criteria')?.value ?? '' }}"
         (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+        [attr.data-testid]="testIds.cmDictionarymultr"
       ></cm-dictionarymultr>
+      }
       <div>
         @if (definitionGridData?.get('SubCriteria')?.invalid) {
         <span class="d-block hasTexError text-invalid">
-          {{ validationError(definitionGridData?.get('SubCriteria'), '') }}
+          {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteria')), '') }}
         </span>
         }
       </div>
     </div>
-    } @if (previousValue === 'BeginEnd') {
+    } @if (!isMrs && previousValue === 'BeginEnd') {
     <div class="col-md-12 mt-2 multiline-beginend">
+      @if (dictionaryUnresolved) {
+      <span class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.dictionaryUnresolved2">
+        {{ dictionaryUnresolvedMessage }}
+      </span>
+      } @else if (dictionaryToSearch) {
       <div class="p-2">
         <div class="row">
           <div class="col-md-6 pl-0">
@@ -106,16 +136,18 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} Begin With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaBeginWith"
                 [templateItem]="subCriteriaBeginWithTemplate"
                 [parentArray]="subCriteriaBeginWith"
+                fieldLabelText="Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} Begin With"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr2"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaBeginWith')?.invalid) {
                 <span class="d-block hasTexError text-invalid">
-                  {{ validationError(definitionGridData?.get('SubCriteriaBeginWith'), '') }}
+                  {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteriaBeginWith')), '') }}
                 </span>
                 }
               </div>
@@ -126,17 +158,18 @@
               <label class="mb-0">Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With</label>
               <cm-dictionarymultr
                 [dictionary]="dictionaryToSearch"
-                lookuptitle="Focus-Subcriteria"
+                [lookuptitle]="subCriteriaLookupTitle"
                 fgName="SubCriteriaEndWith"
                 [templateItem]="subCriteriaEndWithTemplate"
                 [parentArray]="subCriteriaEndWith"
-                [enableAddToDictionary]="true"
+                fieldLabelText="Subcriteria - {{ definitionGridData?.get('Criteria')?.value }} End With"
                 (changed)="fieldTabService?.validateTabOnChange(definitionGridData)"
+                [attr.data-testid]="testIds.cmDictionarymultr3"
               ></cm-dictionarymultr>
               <div>
                 @if (definitionGridData?.get('SubCriteriaEndWith')?.invalid) {
                 <span class="d-block hasTexError text-invalid">
-                  {{ validationError(definitionGridData?.get('SubCriteriaEndWith'), '') }}
+                  {{ validationError($safeNavigationMigration(definitionGridData?.get('SubCriteriaEndWith')), '') }}
                 </span>
                 }
               </div>
@@ -144,6 +177,7 @@
           </div>
         </div>
       </div>
+      }
     </div>
     }
   </form>

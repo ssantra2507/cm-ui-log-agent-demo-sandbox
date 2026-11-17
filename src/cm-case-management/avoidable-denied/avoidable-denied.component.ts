@@ -10,6 +10,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
@@ -57,7 +58,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { UNRESOLVED_ERRORS_MESSAGE, UNRESOLVED_ERRORS_TITLE } from 'src/cm-core/classes/grid-messages';
 import {
   MessageComponent,
@@ -109,6 +110,7 @@ import { CausesComponent } from './causes/causes.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './avoidable-denied.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './avoidable-denied.component.scss',
 })
 export class AvoidableDeniedComponent
@@ -267,7 +269,7 @@ export class AvoidableDeniedComponent
   }
 
   ngAfterViewInit() {
-    // eslint-disable-next-line @typescript-eslint/require-await
+    this.checkPendingCancel();
     setTimeout(() => {
       this.setActiveTab();
       if (this.sidebarEnabled) {
@@ -647,7 +649,6 @@ export class AvoidableDeniedComponent
     return newIndex + 1;
   }
   protected getTabReferences(): { ByField; ByTab? } {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getAvoidableTabReferences();
   }
 
@@ -1053,7 +1054,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({
         Data: this.theData,
-        ExtScreenData: this.extScreenData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
         SaveOnly: this.saveOnly,
       })
       .subscribe(
@@ -1233,7 +1234,12 @@ export class AvoidableDeniedComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
       this.avoiddeniedaccesslogID = response;
     });
   }

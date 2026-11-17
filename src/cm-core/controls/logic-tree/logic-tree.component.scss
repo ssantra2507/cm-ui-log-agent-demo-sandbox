@@ -1,0 +1,215 @@
+/* Lifted from the Form Designer rule builder (cm-fd-logic-group); class prefix renamed to cm-lt-. */
+.cm-lt-root {
+  display: block;
+}
+
+.cm-lt-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 8px;
+}
+
+/* One draggable unit: the connective / first label above and the card below. */
+.cm-lt-node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-lt-operator-col {
+  display: flex;
+  align-items: center;
+}
+
+.cm-lt-when-label {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+}
+
+/* Leaf card: 32px drag strip | [NOT] | leaf body | 32px kebab strip. */
+.cm-lt-block {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.cm-lt-drag-strip,
+.cm-lt-menu-strip {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  color: var(--alloy-alias-color-graphic-strong);
+}
+
+.cm-lt-drag-strip {
+  border-right: 1px solid var(--alloy-alias-color-border-subtle);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* Positioned so the kebab's sympl-contextual-menu anchors inside the scroll container. */
+.cm-lt-menu-strip {
+  position: relative;
+  border-left: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+.cm-lt-not-strip {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 0 0 12px;
+}
+
+.cm-lt-not-btn {
+  min-width: 40px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-background-light);
+  color: var(--alloy-alias-color-text-subtle);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  line-height: var(--alloy-alias-type-bodysm-height);
+  font-weight: var(--alloy-alias-type-bodysm-weight);
+  cursor: pointer;
+
+  &.active {
+    background-color: var(--alloy-alias-color-background-primary-strong);
+    color: var(--alloy-alias-color-text-light);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.cm-lt-block-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px;
+}
+
+.cm-lt-node.cdk-drag-preview {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.cm-lt-node.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drop-list-dragging .cm-lt-node:not(.cdk-drag-placeholder) {
+  transition: transform 150ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.cm-lt-group-drag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--alloy-alias-color-graphic-strong);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cm-lt-group-card {
+  padding: 12px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+.cm-lt-block.cm-lt-flash,
+.cm-lt-group-card.cm-lt-flash {
+  outline: 2px solid var(--alloy-alias-color-border-primary-default);
+  outline-offset: 2px;
+}
+
+.cm-lt-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cm-lt-group-name {
+  font-family: var(--alloy-alias-type-supportsubheadsm-font);
+  font-size: var(--alloy-alias-type-supportsubheadsm-size);
+  line-height: var(--alloy-alias-type-supportsubheadsm-height);
+  letter-spacing: var(--alloy-alias-type-supportsubheadsm-spacing);
+  font-weight: var(--alloy-alias-type-supportsubheadsm-weight);
+  color: var(--alloy-alias-color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-lt-group-name-field {
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 0;
+}
+
+.cm-lt-group-name-input {
+  display: block;
+  width: 100%;
+}
+
+.cm-lt-group-header-spacer {
+  flex: 1 1 auto;
+}
+
+.cm-lt-group-add {
+  display: flex;
+  gap: 8px;
+}
+
+.cm-lt-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--alloy-alias-color-graphic-strong);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--alloy-alias-color-background-subtle);
+  }
+
+  &:disabled {
+    color: var(--alloy-alias-color-graphic-subtle);
+    cursor: default;
+  }
+}
+
+/* notInMenu: NOT is a badge above the leaf body and an item in our own kebab menu. */
+.cm-lt-not-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--alloy-alias-color-status-critical-strong);
+  border-radius: 4px;
+  background-color: var(--alloy-alias-color-status-critical-subtle);
+  color: var(--alloy-alias-color-status-critical-strong);
+  font-family: var(--alloy-alias-type-bodysm-font);
+  font-size: var(--alloy-alias-type-bodysm-size);
+  font-weight: 600;
+  line-height: 22px;
+}

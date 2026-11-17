@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -30,7 +30,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (changed)="onChange()"
             [maxlength]="
               this.fieldData?.field?.MaxLength > 0
-                ? this.fieldData?.field?.MaxLength
+                ? $safeNavigationMigration(this.fieldData?.field?.MaxLength)
                 : gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
                 ? 60
                 : ''
@@ -38,8 +38,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
+          <!-- AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value are
+               set true together by every Save handler, so gating on both suppressed every error type
+               (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
           @if ( formControl?.invalid && !this.fieldData?.inGrid && formControl?.touched &&
-          !formControl?.errors?.required && !(clikedsaveForm && rulesService.validationDisplayStatus$.value) ) {
+          !formControl?.errors?.required ) {
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>
@@ -52,6 +55,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .required {
@@ -83,6 +87,15 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   /** name of grid */
   gridName: string = '';
   clikedsaveForm: boolean = false;
+  /**
+   * Latest `FieldRulesService.showRules$` value, read by `shouldShowIcons()`.
+   *
+   * Held here, from one subscription opened in `ngOnInit`, because `shouldShowIcons()` is a template
+   * binding: it used to subscribe on every call, so every change-detection pass added one never-released
+   * subscriber per text field to a root `BehaviorSubject`. With a 1000-field form that grew the heap by
+   * hundreds of MB on every Form Definition preview, and none of it was reclaimed on close.
+   */
+  private showRuleIcon = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    * @param fieldRulesService is the instance of Field Rules Service
@@ -106,6 +119,10 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
       .subscribe(() => {
         if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
       });
+
+    // `showRules$` is a BehaviorSubject, so this lands the current value synchronously, before the
+    // first render reads `shouldShowIcons()`. Released with the rest of `subSink` in `ngOnDestroy`.
+    this.subSink.sink = this.fieldRulesService.showRules$.subscribe((show) => (this.showRuleIcon = show));
   }
 
   /** triggers a rule action if field has a change watch on it. */
@@ -128,8 +145,6 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
     const hasHelpText = !this.field?.data?.inGrid && this.to && !this.to.label && !!this.to?.helpText;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const hasLegacyHelpText = !this.field?.data && !!(this.field as any)?.HelpText;
-    let showRuleIcon = false;
-    this.fieldRulesService.showRules$.subscribe((show) => showRuleIcon = show);
-    return hasHelpText || hasLegacyHelpText ||showRuleIcon;
+    return hasHelpText || hasLegacyHelpText || this.showRuleIcon;
   }
 }

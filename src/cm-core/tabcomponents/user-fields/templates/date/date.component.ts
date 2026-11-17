@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { filter } from 'rxjs';
@@ -21,7 +21,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled || this.fieldData.isInquiry"
             [dpConfig]="props.dpConfig || to.dpConfig || {}"
           ></cm-date>
-          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
+          <!-- required is left to the wrapper (shown on Save); format errors show as soon as invalid.
+               AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value
+               are set true together by every Save handler, so gating on both suppressed every error
+               type (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !formControl.errors?.required) {
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>
@@ -50,6 +54,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
     </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .cmdatestyles {
@@ -120,7 +125,7 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
       isDisplayVaidation = true;
     }
 
-    if (this.fieldData.inGrid && this.formControl?.errors?.yearTooHigh) {
+    if (this.fieldData.inGrid && (this.formControl?.errors?.yearTooHigh || this.formControl?.errors?.yearTooLow)) {
       isDisplayVaidation = true;
     }
     return isDisplayVaidation;

@@ -29,11 +29,11 @@
             <div class="report-card-timestamps">
               <div class="timestamp-row">
                 <span class="timestamp-label">Compiled</span>
-                <span class="timestamp-value">{{ report?.compiledLocalDate | date : 'MM/dd/yyyy hh:mm a' }}</span>
+                <span class="timestamp-value">{{ $safeNavigationMigration(report?.compiledLocalDate) | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
               <div class="timestamp-row">
                 <span class="timestamp-label">Server</span>
-                <span class="timestamp-value">{{ report?.compiledServerDate | date : 'MM/dd/yyyy hh:mm a' }}</span>
+                <span class="timestamp-value">{{ $safeNavigationMigration(report?.compiledServerDate) | date : 'MM/dd/yyyy hh:mm a' }}</span>
               </div>
               @if (report?.Message) {
               <div class="timestamp-row">
@@ -45,7 +45,7 @@
           </div>
           <div class="report-card-recipients">
             <span class="recipients-label">Recipients</span>
-            <span class="recipients-names">{{ formatRecipientNames(report?.recipientName) }}</span>
+            <span class="recipients-names">{{ formatRecipientNames($safeNavigationMigration(report?.recipientName)) }}</span>
           </div>
           <div class="report-card-actions">
             @if (isMaintenanceMode) {

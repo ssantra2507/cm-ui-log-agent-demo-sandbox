@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs';
@@ -23,7 +23,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
             (onblur)="onChange()"
           ></cm-time>
-          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm) {
+          @if (formControl.status === 'INVALID' && !this.fieldData.inGrid) {
           <span
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
@@ -39,6 +39,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .required {

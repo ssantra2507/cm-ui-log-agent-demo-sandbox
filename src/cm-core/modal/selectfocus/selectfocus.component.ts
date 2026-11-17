@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -35,6 +35,7 @@ type FormResult = { initParams: InitParams; initResponse: UserFormForm };
   standalone: false,
   selector: 'cm-core-selectfocus',
   templateUrl: './selectfocus.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./selectfocus.component.scss'],
 })
 export class SelectfocusComponent extends CleanUpComponent implements OnInit {

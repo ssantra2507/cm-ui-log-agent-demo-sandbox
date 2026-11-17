@@ -18,10 +18,10 @@ export class ToastNotificationService {
   constructor() {}
   public ToastNotification = new BehaviorSubject<ToastMessage>(null);
 
-  public successToast() {
+  public successToast(header = 'Save Success!', secondary = 'Form Saved Successfully') {
     this.ToastNotification.next({
-      header: 'Save Success!',
-      secondaryText: 'Form Saved Successfully',
+      header,
+      secondaryText: secondary,
       type: 'success',
     });
   }

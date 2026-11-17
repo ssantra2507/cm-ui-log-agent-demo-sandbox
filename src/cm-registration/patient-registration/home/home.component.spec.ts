@@ -36,7 +36,7 @@ describe('RGHomeComponent', () => {
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         FormsModule,
-        TypeaheadModule.forRoot(),
+        TypeaheadModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -44,7 +44,7 @@ describe('RGHomeComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
+        TooltipModule,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [

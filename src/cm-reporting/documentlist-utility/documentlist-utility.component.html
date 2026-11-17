@@ -9,7 +9,7 @@
                 <h1 class="page-title mt-0 mb-0">Document List</h1>
               </div>
             </div>
-            <div class="col-md-2 d-flex justify-content-end align-items-center px-0">
+            <div class="col-md-2 d-flex justify-content-end align-items-center px-0 button-group">
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
@@ -65,7 +65,7 @@
                         @if( theForm?.get('patientName')?.invalid &&
                         submittedInvalid ){
                         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                          validationError(theForm?.get('patientName'))
+                          validationError($safeNavigationMigration(theForm?.get('patientName')))
                         }}</span>
                         }
                       </div>
@@ -98,7 +98,7 @@
                               @if( theForm?.get('generatedFrom').invalid &&(theForm?.get('generatedFrom')?.touched ||
                               submittedInvalid)){
                               <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                                validationError(theForm?.get('generatedFrom'))
+                                validationError($safeNavigationMigration(theForm?.get('generatedFrom')))
                               }}</span>
                               }
                             </div>
@@ -123,7 +123,7 @@
                               @if( theForm?.get('generatedTo').invalid &&(theForm?.get('generatedTo')?.touched ||
                               submittedInvalid)){
                               <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                                validationError(theForm?.get('generatedTo'))
+                                validationError($safeNavigationMigration(theForm?.get('generatedTo')))
                               }}</span>
                               }
                             </div>
@@ -167,9 +167,9 @@
       </div>
     </div>
   </div>
-  <div class="row bottom-buttons mx-0">
-    <div class="footer-wrap">
-      <div>
+  <div class="container-fluid bottom-buttons global-actions py-2">
+    <div class="col-md-12 lower-btn-row row form-lower-button-row">
+      <div class="float-end lower-btn-section padding-right">
         <sympl-primary-button
           type="button"
           text="Save & close"

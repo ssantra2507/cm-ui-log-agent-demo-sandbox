@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ReactiveFormsModule,
@@ -54,6 +54,7 @@ export interface ProfileDetailResult {
   templateUrl: './profile-detail-modal.component.html',
   styleUrls: ['./profile-detail-modal.component.scss'],
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ProfileDetailModalComponent implements OnInit, OnDestroy {
@@ -63,6 +64,8 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   public title = '';
   public profileOID = 0;
   public isInquiry = false;
+  /** Description max length from the editor — 50, or an opened non-MIDAS profile's loaded name length. */
+  public nameMaxLength = 50;
   /** Set by the dialog on Apply; null when closed any other way. */
   public result: ProfileDetailResult | null = null;
 
@@ -105,7 +108,14 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   constructor(public modalRef: BsModalRef) {}
 
   ngOnInit(): void {
+    // The editor decides the limit (MIDAS vs non-MIDAS on Open/Edit); required + illegal characters always apply.
+    this.form.get('Name')?.setValidators([
+      Validators.required,
+      this.cv.noInvalidCacheCharacters(),
+      Validators.maxLength(this.nameMaxLength || 50),
+    ]);
     this.form.patchValue({ Name: this.name, Code: this.code, ProfileTitle: this.title }, { emitEvent: false });
+    this.form.get('Name')?.updateValueAndValidity({ emitEvent: false });
     if (this.isInquiry) {
       this.form.disable({ emitEvent: false });
     }
@@ -217,10 +227,10 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     this.finish(name);
   }
 
-  /** No — restore the previous text and stay in the dialog (legacy restores `msDescText`). */
+  /** No — clear the Description and stay in the dialog. */
   protected rejectDuplicate(): void {
     this.duplicateWarning.set(false);
-    this.form.get('Name')?.setValue(this.name ?? '');
+    this.form.get('Name')?.setValue('');
   }
 
   /**

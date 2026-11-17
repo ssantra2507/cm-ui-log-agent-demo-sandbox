@@ -10,6 +10,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, Route, RouteReuseStrategy } from '@angular/router';
@@ -59,7 +60,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BehaviorSubject, delay, filter, map, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -113,6 +114,7 @@ export interface ISymplListOption {
   encapsulation: ViewEncapsulation.None,
   templateUrl: './support-services-entry.component.html',
   styleUrl: './support-services-entry.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 export class SupportServicesEntryComponent
@@ -326,6 +328,7 @@ export class SupportServicesEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       this.registerForSidebarDocument();
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
@@ -549,7 +552,6 @@ export class SupportServicesEntryComponent
   protected assignArrayValueToTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -573,8 +575,10 @@ export class SupportServicesEntryComponent
   }
   protected loadTheData() {
     this.episodeOID = this.episodeIDFromParent ?? this.episodeOID;
+    // With no episode selected the form never reads the encounter's existing supports, so tell the API to skip loading them.
+    const newEntry = !this.episodeOID;
     this.subSink.sink = this.hcmApiService
-      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      ?.getHCMSupport(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode, newEntry)
       .subscribe((response: HCMSupportHCMExtendSupportScreen) => {
         this.loadData = response;
         this.episodeLockID = response.Data.LockID;
@@ -707,8 +711,19 @@ export class SupportServicesEntryComponent
     } else {
       this.documentGenerateSelectied = null; // reset document generation selection to null
       this.submittedInvalid = true;
-      this.processInvalidSave(HCMSupportTabs);
+      // Toasts from processInvalidSave and subTabValidation are suppressed so that a single
+      // "Cannot Save Form" toast is shown, even when both episode and series user fields are invalid.
+      this.processInvalidSave(HCMSupportTabs, false);
+      // Setting timeProcess keeps subTabValidation from showing its own toast.
+      this.timeProcess = new Date();
       this.subTabValidation(supportServiceSubTabs, true);
+      if (
+        this.invalidTabAndFields?.size > 0 ||
+        this.seriesUserFields?.theModel?.invalidGrids?.length > 0 ||
+        this.issubtabUserFieldTabInvalid
+      ) {
+        this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      }
       this.ErrorAccordionSettings();
       this.focusInvalidInEntry = true;
     }
@@ -721,7 +736,6 @@ export class SupportServicesEntryComponent
         ? item?.nativeElement?.querySelector(`.midastab-invalid`)?.classList?.remove('midastab-invalid')
         : '';
     });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.multipleUserfields?._results?.some((fileds) => {
       if (fileds?.theForm?.status === 'INVALID') {
         return true;
@@ -729,12 +743,10 @@ export class SupportServicesEntryComponent
     });
   }
   protected getinvalidField(tabDetails): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return tabDetails?.tabDetails?.some((fields) => {
       if (this.theForm?.controls[fields]?.status === 'INVALID') {
         this.addInvalidTab(tabDetails.tabName, fields);
         this.InvalidFormControlName = fields;
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return true;
       }
     });
@@ -852,8 +864,8 @@ export class SupportServicesEntryComponent
     const supportArr: HCMSupport = this.buildData();
     let postData: HCMSupportHCMExtendedScreen = {
       Data: supportArr,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -863,7 +875,11 @@ export class SupportServicesEntryComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
-    if (userFieldRulesPassed) {
+    // processOnSaveRules builds deferred user field tabs (e.g. nested tabs never opened) but only
+    // returns the rule result, so check the user field forms for required-field errors as well.
+    const userFieldFormsValid = !this.child?.theForm?.invalid && !this.seriesUserFields?.theForm?.invalid;
+
+    if (userFieldRulesPassed && userFieldFormsValid) {
       if (seriesUserFieldRulesPassed ?? !seriesUserFieldRulesPassed) {
         if (this.status === 'New') {
           this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
@@ -892,6 +908,18 @@ export class SupportServicesEntryComponent
           this.afterSave(res, postData, this.documentGenerateSelectied);
         });
       }
+    }
+    // User field on-save rules (e.g. mandatory fields in nested user field tabs) blocked the save.
+    if (!userFieldRulesPassed || seriesUserFieldRulesPassed === false || !userFieldFormsValid) {
+      this.documentGenerateSelectied = null;
+      this.submittedInvalid = true;
+      // Setting timeProcess keeps subTabValidation from showing a duplicate toast.
+      this.timeProcess = new Date();
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.processInvalidSave(HCMSupportTabs, false);
+      this.subTabValidation(supportServiceSubTabs, true);
+      this.ErrorAccordionSettings();
+      this.focusInvalidInEntry = true;
     }
     this.spinner?.hide();
   }
@@ -965,7 +993,12 @@ export class SupportServicesEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   // Method to handle alloy accordion expansion
@@ -1056,7 +1089,7 @@ export class SupportServicesEntryComponent
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
     this.isAccordionExpanded['seriesDetailsAccordion'] ? '' : this.toggleExpandCollapseBtn('seriesDetailsAccordion');
     this.symplrAccordionState = this.subtabInvalidTabID;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }
@@ -1194,7 +1227,7 @@ export class SupportServicesEntryComponent
     hcmSupport.PatientSupportServices = null;
     let postData: HCMSupportHCMExtendedScreen = {
       Data: hcmSupport,
-      SeriesExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {
@@ -1439,7 +1472,6 @@ export class SupportServicesEntryComponent
 
 export class AppRouteReuseStrategy extends BaseRouteReuseStrategy {
   public shouldReuseRoute(future: ActivatedRouteSnapshot, curr: ActivatedRouteSnapshot): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return future.routeConfig === curr.routeConfig || future.data.reuseComponent;
   }
 }

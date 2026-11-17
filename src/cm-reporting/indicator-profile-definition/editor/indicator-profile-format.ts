@@ -161,3 +161,23 @@ export interface IndicatorFormatChange {
   size: number;
   fontChanged: boolean;
 }
+
+/** The Display-properties panel's unfinished (invalid) entry, kept across a pill round trip. */
+export interface IndicatorFormatDraft {
+  labelText: string;
+  color: string;
+  fontSize: string;
+  bold: boolean;
+}
+
+/** Session storage is client-writable — accept a stored draft only if every field has the right type. */
+export const toIndicatorFormatDraft = (value: unknown): IndicatorFormatDraft | null => {
+  const d = value as Partial<IndicatorFormatDraft> | null;
+  return d &&
+    typeof d.labelText === 'string' &&
+    typeof d.color === 'string' &&
+    typeof d.fontSize === 'string' &&
+    typeof d.bold === 'boolean'
+    ? { labelText: d.labelText, color: d.color, fontSize: d.fontSize, bold: d.bold }
+    : null;
+};

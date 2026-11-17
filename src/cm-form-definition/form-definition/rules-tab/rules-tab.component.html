@@ -1,74 +1,270 @@
-<div class="focus-container">
-  <div class="container-fluid pt-3 container-width over-flow-x-auto">
-    <p-table
-      [id]="'tblRulesTab'"
-      [value]="rulesData"
-      [columns]="columns"
-      [(selection)]="selectedRule"
-      selectionMode="single"
-      [scrollable]="true"
-      [scrollHeight]="getTableHeight()"
-      [columnResizeMode]="'expand'"
-      [resizableColumns]="true"
-    >
-      <ng-template pTemplate="header" let-columns>
-        <tr>
-          @for (col of columns; track col) {
-          <th [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }" pResizableColumn>
-            {{ col }}
-          </th>
-          }
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-ruleGridData>
-        <tr [pSelectableRow]="ruleGridData">
-          <td>{{ ruleGridData.EventType }}</td>
-          <td>{{ ruleGridData.Name }}</td>
-          <td>
-            <label class="checkboxinput">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                ng-true-value="true"
-                ng-false-value="false"
-                [checked]="ruleGridData.Active"
-              />
-              <span class="ml-2 checkbox"></span>
-            </label>
-          </td>
-          <td>
-            <label class="checkboxinput">
-              <input
-                class="ml-3 form-check-input"
-                type="checkbox"
-                ng-true-value="true"
-                ng-false-value="false"
-                [checked]="ruleGridData.ApplyAlways"
-              />
-              <span class="ml-3 checkbox"></span>
-            </label>
-          </td>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td></td>
-          <td></td>
-          <td>
-            <label class="checkboxinput">
-              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-              <span class="ml-2 checkbox"></span>
-            </label>
-          </td>
-          <td>
-            <label class="checkboxinput">
-              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-              <span class="ml-3 checkbox"></span>
-            </label>
-          </td>
-        </tr>
-        <br />
-      </ng-template>
-    </p-table>
+<form [formGroup]="theForm">
+  <!-- Read once per render: Add rule and the row menus all ask, and the scan walks every rule. -->
+  @let actionLock = rowActionLock();
+  <div class="focus-container pb-1 pt-2">
+    <div class="container-width rules-tab-wrapper" [ngClass]="parentDisabled ? 'readonly' : ''">
+      <div class="rules-tab-split">
+        <!-- ================================================================= LEFT: rule list -->
+        <div class="rules-tab-list">
+          <div class="mb-2 d-flex align-items-center justify-content-end rules-add-bar">
+            <sympl-secondary-button
+              id="addRuleBtn"
+              size="sm"
+              type="button"
+              text="Add rule"
+              icon="si-plus"
+              [attr.disabled]="parentDisabled || actionLock.anyInvalid ? true : null"
+              (click)="onAddRuleClick()"
+              [attr.data-testid]="testIds.addRuleBtn"
+            ></sympl-secondary-button>
+            <sympl-contextual-menu
+              [items]="addRuleMenuItems"
+              [attr.data-testid]="testIds.addRuleOptions"
+              directional-hint="bottom-end"
+              target="#addRuleBtn"
+              aria-label="Add rule options"
+              [visible]="addRuleMenuVisible"
+              (selected)="onAddRuleMenu($event.detail); addRuleMenuVisible = false"
+              (menuClose)="addRuleMenuVisible = false"
+            ></sympl-contextual-menu>
+          </div>
+
+          <!--
+            DevExtreme DataGrid, mirroring the sibling Fields tab (fields-tab-v2). The grid is
+            presentation only — `theForm.get('rulesTab')` (the `rulesArray` FormArray) stays the single
+            source of truth for order, validity and the save payload; cells bind straight into each row
+            FormGroup with `[formGroup]="cell.data"`. DevExtreme's own editing/data-cache is left off so
+            there is no second copy to diff.
+
+            Performance parity with fields-tab-v2: rows come from the `rows()` computed (recomputed only
+            when `rowsRevision` bumps), each row is stamped with a JSON-serialisable `__gridRowKey`
+            (`keyExpr`) so the virtual `rowRenderingMode` diff never trips over the FormGroup's circular
+            back-references, and the row-action menu items are WeakMap-cached per row.
+          -->
+          <dx-data-grid
+            id="tblRulesTab"
+            class="rules-tab__grid color-table"
+            [height]="'100%'"
+            [width]="'100%'"
+            [dataSource]="rows()"
+            keyExpr="__gridRowKey"
+            [selectedRowKeys]="selectedKeys()"
+            [showBorders]="true"
+            [showRowLines]="true"
+            [showColumnLines]="false"
+            [hoverStateEnabled]="true"
+            [columnAutoWidth]="false"
+            [wordWrapEnabled]="false"
+            [noDataText]="'No rules have been added. Select &quot;Add rule&quot; to create one.'"
+            [rowDragging]="rowDragging"
+            (onInitialized)="onGridInitialized($event)"
+            (onRowClick)="onRowClick($event)"
+            (onRowPrepared)="onRowPrepared($event)"
+          >
+            <dxo-scrolling mode="standard" rowRenderingMode="virtual" [renderAsync]="false"></dxo-scrolling>
+
+            <dxo-paging [enabled]="false"></dxo-paging>
+            <dxo-pager [visible]="false"></dxo-pager>
+
+            <!-- No header sorting: row order *is* evaluation order (drag to reorder). Sorting also makes
+                 DevExtreme reserve hidden sort-indicator space in each header cell, pushing centred captions
+                 (Active / Apply Always) off the centre of their checkboxes. -->
+            <dxo-sorting mode="none"></dxo-sorting>
+            <dxo-load-panel [enabled]="false"></dxo-load-panel>
+            <dxo-selection mode="single"></dxo-selection>
+
+            <!-- Reorder handle. Order is evaluation order, so the handle stays available whenever the
+                 row itself is editable — only a whole-definition lock or a per-row system lock removes it. -->
+            <dxi-column
+              caption=""
+              cellTemplate="dragCell"
+              cssClass="rules-tab__col-drag"
+              [width]="40"
+              [minWidth]="24"
+              [allowResizing]="false"
+            ></dxi-column>
+
+            <dxi-column
+              caption="Rule Name"
+              cellTemplate="nameCell"
+              headerCellTemplate="requiredHeader"
+              [minWidth]="160"
+              [width]="300"
+            ></dxi-column>
+            <dxi-column
+              caption="Apply Rule"
+              cellTemplate="applyCell"
+              headerCellTemplate="requiredHeader"
+              [minWidth]="128"
+              [width]="190"
+            ></dxi-column>
+            <dxi-column
+              caption="Active"
+              cellTemplate="activeCell"
+              cssClass="rules-tab__col-checkbox"
+              [width]="100"
+              [minWidth]="64"
+              alignment="center"
+            ></dxi-column>
+            <dxi-column
+              caption="Apply Always"
+              cellTemplate="alwaysCell"
+              cssClass="rules-tab__col-checkbox"
+              [width]="100"
+              [minWidth]="96"
+              alignment="center"
+            ></dxi-column>
+            <dxi-column
+              caption=""
+              cellTemplate="actionsCell"
+              cssClass="rules-tab__col-actions"
+              [width]="55"
+              [minWidth]="32"
+              alignment="right"
+            ></dxi-column>
+
+            <!-- Drag handle -->
+            <div *dxTemplate="let cell of 'dragCell'" class="rules-tab__cell rules-tab__drag rules-tab__cell-main">
+              <!-- While a rule is invalid only the invalid rules keep their grip (matching the Fields tab). -->
+              @let dragIndex = indexOf(cell.data);
+              @if (!parentDisabled && !isRowReadOnly(dragIndex) && !isDragLockedByInvalidRule(dragIndex, actionLock)) {
+              <i class="si-grip-vertical rules-tab__drag-handle" aria-hidden="true"></i>
+              }
+            </div>
+
+            <!-- The red asterisk is CSS rather than part of the caption, matching the Fields tab. -->
+            <div *dxTemplate="let info of 'requiredHeader'" class="rules-tab__header-required">
+              {{ info.column.caption }}
+            </div>
+
+            <!-- Rule Name. `(focusout)`, not `(blur)`: `cm-text` re-emits blur only as `onblur`, and a native
+                 blur on its inner input doesn't bubble to the host, so `(blur)` never fired and the
+                 sibling row of a duplicate pair was never revalidated (same binding as the Fields tab). -->
+            <div *dxTemplate="let cell of 'nameCell'" [formGroup]="cell.data" class="rules-tab__cell rules-tab__cell--name">
+              <div class="rule-name-cell rules-tab__cell-main">
+                <cm-text
+                  type="text"
+                  formControlName="Name"
+                  [attr.data-testid]="testIds.name + '-' + cell.rowIndex"
+                  [placeholder]="'Rule name'"
+                  maxlength="100"
+                  minlength="1"
+                  required="true"
+                  [showMaxLengthError]="false"
+                  class="inputstyle"
+                  [cmclass]="hasError($safeNavigationMigration(cell.data?.get('Name'))) ? 'form-icon-field-invalid' : ''"
+                  (focusout)="onNameBlur(indexOf(cell.data))"
+                ></cm-text>
+
+                @if (isRowReadOnly(indexOf(cell.data))) {
+                <!-- D-3(b): legacy just repaints the row and says nothing, so a locked rule looks
+                     broken rather than protected. The lock names its own reason. -->
+                <i
+                  class="si-lock si-sm rule-lock"
+                  [tooltip]="rowReadOnlyReason(indexOf(cell.data))"
+                  container="body"
+                  aria-hidden="true"
+                ></i>
+                <span class="visually-hidden">{{ rowReadOnlyReason(indexOf(cell.data)) }}</span>
+                }
+              </div>
+              @if (hasError($safeNavigationMigration(cell.data?.get('Name')))) {
+              <span class="d-block hasTexError text-invalid">
+                {{ validationError($safeNavigationMigration(cell.data?.get('Name'))) }}
+              </span>
+              }
+            </div>
+
+            <!-- Apply Rule (EventType) -->
+            <div *dxTemplate="let cell of 'applyCell'" [formGroup]="cell.data" class="rules-tab__cell rules-tab__cell--apply">
+              <div class="rules-tab__cell-main">
+                <cm-staticdropdown
+                  [Id]="'ruleEventType' + cell.rowIndex"
+                  [optionList]="eventOptions"
+                  [value]="$safeNavigationMigration(cell.data?.get('EventType')?.value)"
+                  [Isdisabled]="isRowReadOnly(indexOf(cell.data)) ? true : null"
+                  [showClear]="false"
+                  [className]="hasError($safeNavigationMigration(cell.data?.get('EventType'))) ? 'cm-fd-dropdown form-icon-field-invalid' : 'cm-fd-dropdown'"
+                  (dropdownValueChanged)="onEventTypeChange(indexOf(cell.data), $event.detail)"
+                  [attr.data-testid]="testIds.cmStaticdropdown"
+                ></cm-staticdropdown>
+              </div>
+              @if (hasError($safeNavigationMigration(cell.data?.get('EventType')))) {
+              <span class="d-block hasTexError text-invalid">
+                {{ validationError($safeNavigationMigration(cell.data?.get('EventType')), 'Apply Rule') }}
+              </span>
+              }
+            </div>
+
+            <!-- Active. `sympl-check-box` rather than a raw <input type="checkbox">: a raw input bypasses the
+                 control's own disabled handling, which is CF-014's second mechanism. Bound with `[value]` +
+                 `(symplvalue)` like Always Apply (not formControlName) so the change can be refused while
+                 another rule is blocked (AB#1769341). -->
+            <div *dxTemplate="let cell of 'activeCell'" class="rules-tab__cell text-center">
+              <div class="rules-tab__cell-main justify-content-center">
+                <sympl-check-box
+                  class="cm-fd-rule-checkbox"
+                  [value]="!!cell.data?.get('Active')?.value"
+                  [attr.data-testid]="testIds.active + '-' + cell.rowIndex"
+                  [disabled]="isRowReadOnly(indexOf(cell.data))"
+                  aria-label="Active"
+                  (symplvalue)="onActiveChange(indexOf(cell.data), $event.detail)"
+                ></sympl-check-box>
+              </div>
+            </div>
+
+            <!-- Always Apply. Not bound with formControlName: this change has to be *vetoed* when it
+                 conflicts with Prevent Save, and a CVA write has already landed by the time we hear about it.
+                 Bound with `[value]` (the property), not `[attr.checked]`: `sympl-check-box` reads the
+                 attribute only at init and then owns its own visual state, so an attribute rewrite after a
+                 veto/commit never re-syncs the box (it sticks). The `[value]` property setter does re-sync,
+                 matching the vetoable pattern in duplicate-focus-study-modal. `onApplyAlwaysChange` guards
+                 the echo the property write emits. -->
+            <div *dxTemplate="let cell of 'alwaysCell'" class="rules-tab__cell text-center">
+              <div class="rules-tab__cell-main justify-content-center">
+                <sympl-check-box
+                  class="cm-fd-rule-checkbox"
+                  [value]="!!cell.data?.get('ApplyAlways')?.value"
+                  [attr.data-testid]="testIds.alwaysApply + '-' + cell.rowIndex"
+                  [disabled]="isRowReadOnly(indexOf(cell.data))"
+                  aria-label="Always Apply"
+                  (symplvalue)="onApplyAlwaysChange(indexOf(cell.data), $event.detail)"
+                ></sympl-check-box>
+              </div>
+            </div>
+
+            <!-- Row actions. `cm-fd-row-action-menu` (ngx-bootstrap dropdown), matching the Fields tab — its
+                 list is appended to `body` so the grid's scroll container can't clip it, and unlike
+                 `sympl-quick-menu` a closed menu does no layout work during the grid render. -->
+            <div *dxTemplate="let cell of 'actionsCell'" class="rules-tab__cell rules-tab__actions rules-tab__cell-main">
+              <cm-fd-row-action-menu
+                [menuId]="'ruleRowMenu' + cell.rowIndex"
+                [items]="rowMenuItemsFor(cell.data, actionLock)"
+                ariaLabel="Row actions"
+                [testId]="testIds.rowActions"
+                (selected)="onRowMenuSelected($event, cell.data)"
+              ></cm-fd-row-action-menu>
+            </div>
+          </dx-data-grid>
+        </div>
+
+        <!-- ============================================================== RIGHT: rule builder -->
+        <div class="rules-tab-builder pr-2">
+          <cm-fd-rule-builder
+            [attr.data-testid]="testIds.ruleBuilder"
+            [rule]="selectedRule"
+            [criteria]="criteria"
+            [readOnly]="selectedReadOnly"
+            [readOnlyReason]="selectedReadOnlyReason"
+            [mode]="builderMode"
+            (modeChange)="onBuilderModeChange($event)"
+            (done)="onBuilderDone()"
+            (cancelled)="onBuilderCancelled()"
+            (blocked)="onBuilderBlocked()"
+            (treeChanged)="onTreeChanged()"
+          ></cm-fd-rule-builder>
+        </div>
+      </div>
+    </div>
   </div>
-</div>
+</form>

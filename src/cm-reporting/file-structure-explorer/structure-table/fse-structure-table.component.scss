@@ -26,6 +26,12 @@
      just scrolled past showing above the sticky header, between it and the title. `collapse` closes
      that gap so the header's opaque background fully occludes what is behind it. */
   border-collapse: collapse;
+
+  /* The listing is boxed on all four sides (Figma 436:5090) — this was missing entirely (only the
+     per-row dividers existed), not just the doubled/then-vanished row-border regression. `<table>`
+     is a table-model element, so this paints reliably at every zoom level (see the row-divider fix
+     above for why that distinction matters here). */
+  border: 1px solid var(--alloy-comp-color-table-border-default);
 }
 
 /* PrimeNG's `.p-datatable-wrapper` sets its OWN `overflow: auto` unconditionally
@@ -51,7 +57,10 @@
     background-color: var(--alloy-comp-color-table-background-subtle);
     border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
     font-weight: 600;
-    font-size: 0.875rem;
+    /* Size token only, never the type mixin: the mixin would also set line-height and a 700 weight,
+       and the fixed line-height above is what keeps the row height independent of this value. */
+    font-size: var(--alloy-alias-type-supportlabelsm-size, 0.75rem);
+    line-height: 1rem;
     padding: 0.5rem 0.75rem;
     text-align: left;
   }
@@ -71,9 +80,21 @@
   td.fse-cell {
     padding: 0;
     vertical-align: middle;
-    /* No border here — the separator belongs to .fse-cell-inner so it starts at the indent. */
+    /* The separator lives on the `td` itself, not a nested div: `border-collapse: collapse`
+       on the ancestor table (line 28) only reliably paints borders on table-model elements
+       (table/tr/td) at every zoom level — a plain div's own border inside a collapsed-border
+       table silently fails to paint at 100% zoom (confirmed live; reappears when zoomed in),
+       while the header's `<th>` border-bottom, a table-model element, never had this problem. */
     border: none;
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   }
+}
+
+/* The global `tbody.p-element.p-datatable-tbody > tr` rule puts a full border on every PrimeNG row,
+   which the `td`-scoped reset above does not reach — so each boundary painted twice: the row's
+   full-width border plus .fse-cell-inner's indent-aligned one. Only the latter is wanted. */
+::ng-deep .p-datatable-tbody > tr.fse-data-row {
+  border: none !important;
 }
 
 /* Collapsed descendants are hidden in CSS rather than filtered out of the DOM, so the print
@@ -86,10 +107,17 @@
 .fse-cell-inner {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
   min-height: 2rem;
   padding: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+/* Carries the indent instead of .fse-cell-inner, so the separator above always starts at the
+   same fixed x (design 436:5090) regardless of IndentLevel. */
+.fse-row-content {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 /* The ReporTrack Object Name column needs base left padding to align content properly.

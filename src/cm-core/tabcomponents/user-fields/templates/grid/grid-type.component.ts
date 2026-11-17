@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -59,7 +59,7 @@ enum minWidth {
         @if (!fieldData.isInquiry && checkGridMandatory()) {
         <span class="grid-header-asterisk">*</span>
         }
-        <span [innerHTML]="sanitizeHtml(this.fieldData?.field?.Prompt)"></span>
+        <span [innerHTML]="sanitizeHtml($safeNavigationMigration(this.fieldData?.field?.Prompt))"></span>
       </p>
     </div>
     } @if (to.columns?.length > 0 && formControl.controls?.length > 0) {
@@ -67,8 +67,9 @@ enum minWidth {
       #table
       id="grid"
       class="bootstrap"
-      [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
+      [class.footer-disabled]="fieldData.isInquiry"
       style="width: calc(100% + 1px);"
+      [style.--cm-grid-body-height]="fieldData.field?.FieldHeight ? fieldData.field.FieldHeight + 'px' : null"
       [rows]="formControl.controls"
       [columns]="to.columns"
       [columnMode]="ColumnMode.standard"
@@ -85,8 +86,8 @@ enum minWidth {
     >
       @for (col of to.columns; track col) {
       <ngx-datatable-column
-        [name]="col?.name"
-        [prop]="col?.prop"
+        [name]="$safeNavigationMigration(col?.name)"
+        [prop]="$safeNavigationMigration(col?.prop)"
         [width]="getColumnWidth(col, true)"
         canAutoResize="false"
       >
@@ -94,11 +95,11 @@ enum minWidth {
           <div class="d-flex p-1">
             <div
               class="column-caption-text two-line-wrap"
-              [tooltip]="col?.name"
+              [tooltip]="$safeNavigationMigration(col?.name)"
               container="body"
-              [innerHTML]="sanitizeHtml(col?.name)"
+              [innerHTML]="sanitizeHtml($safeNavigationMigration(col?.name))"
             ></div>
-            <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+            <cm-common-icons class="ps-1" [inHeader]="true" [field]="$safeNavigationMigration(col?.field)"></cm-common-icons>
           </div>
         </ng-template>
         <ng-template
@@ -247,6 +248,7 @@ enum minWidth {
     </ng-container>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./grid-type.component.scss'],
 })
 
@@ -288,6 +290,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** Used to check save button clik  */
   private isSaveButtonClicked = false;
+
+  /** Set on the first user edit to a grid cell; read only under `deferInitialValidation` */
+  private hasUserEdited = false;
 
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
@@ -450,8 +455,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
-    const element = document.getElementById('grid');
-    element.classList.remove('fixed-header');
+    // Use this grid's own datatable element, not `document.getElementById('grid')`: the datatable only renders
+    // when the grid has columns and rows (so the lookup returned null and threw on an empty grid), and every
+    // grid field shares `id="grid"`, so the global lookup only ever reached the first grid on the page.
+    (this.table?.element as HTMLElement | undefined)?.classList.remove('fixed-header');
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
    * @param fieldId Id of the field to show/hide
@@ -494,6 +501,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** triggers a rule action if field has a change watch on it. */
   onChange() {
+    this.hasUserEdited = true;
     this.checkGridMandatory();
     if (this.isDisplayvalidation) {
       this.displayGridValidations(0);
@@ -621,7 +629,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   clearItemFields(item, fields) {
     // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
-      // eslint-disable-next-line guard-for-in
       for (const f in fields) {
         if (fields[f] === o) {
           item.get(o).setValue('');
@@ -841,7 +848,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           if (index && this.ruleService.getGridFieldsState(this.fieldId, 0, field) !== undefined) {
             this.ruleService.setGridFieldsState(this.fieldId, index, field, 'mandatory', true);
           } else {
-            // eslint-disable-next-line @typescript-eslint/prefer-for-of
             for (let rowIndex = 0; rowIndex < this.formControl.controls.length; rowIndex++) {
               this.ruleService.setGridFieldsState(this.fieldId, rowIndex, field, 'mandatory', true);
             }
@@ -860,7 +866,14 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       return;
     }
 
-    this.isDisplayvalidation = true;
+    // `gridErrors` is always collected - it is what blocks the save. Under `deferInitialValidation` it is
+    // only *shown* once there is something to show it against: an edit, a Save attempt, or data already
+    // in the grid. Without the flag this short-circuits to `true`, as it always has.
+    this.isDisplayvalidation =
+      !this.fieldData.model?.deferInitialValidation ||
+      this.hasUserEdited ||
+      this.isSaveButtonClicked ||
+      this.fromGroupIterator();
     this.gridErrors = [];
     this.isDirty = false;
 
@@ -946,7 +959,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           formGroup.controls[key].setErrors({ required: true });
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
         }
-        if (formGroup.controls[key]?.errors?.yearTooHigh) {
+        if (
+          formGroup.controls[key]?.errors?.yearTooHigh ||
+          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
+        ) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
         if (
@@ -1051,6 +1067,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       // Row might have been removed/reordered
       const index = this.formControl.controls.indexOf(control);
       if (index === -1) return;
+      // The blank last row addGridRow appends (and clears) must not steal the current row from the row being edited
+      if (index === this.formControl.controls.length - 1 && !hasValue(control)) return;
       this.setCurrentRow(index);
     });
   }

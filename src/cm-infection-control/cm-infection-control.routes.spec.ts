@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { CM_INFECTION_CONTROL_ROUTES } from './cm-infection-control.routes';
 import { InfectionCtrlComponent } from './infection-ctrl/infection-ctrl.component';
@@ -9,7 +9,8 @@ import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 
-@Component({ template: '', standalone: true })
+@Component({ template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: true })
 class DummyComponent {}
 
 describe('CM_INFECTION_CONTROL_ROUTES', () => {

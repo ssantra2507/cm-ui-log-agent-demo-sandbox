@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +54,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: false,
   selector: 'lib-cm-app-rde-form-entry',
   templateUrl: './form-entry.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./form-entry.component.css'],
 })
 
@@ -242,6 +244,13 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
+    // AB#1778958: leaving without saving exits the form's entry row (Access / Data Saved No); a save hands the row
+    // to the server with the RDE save (postRDEUserForm), which closes it
+    if (this.accessLogID > 0 && !this.formSaved) {
+      this.accessLogService
+        .addAuditLog(this.accessLogService.setAccessLogAction(AccessLogAction.Cancel, this.accessLogID, { ...this.accessLog }))
+        .subscribe({ error: (err) => console.log(err) });
+    }
     super.ngOnDestroy();
   }
 
@@ -490,7 +499,6 @@ export class FormEntryComponent
    * to find out the Risk EventType and Risk Event Parameters dictionary fields in the form to trigger
    * Risk Event Filtering */
   private getRiskTypeAndParamFields(data, dictField) {
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < data?.length; i++) {
       if (data[i]?.Dictionary === dictField) {
         this.filterDataSet?.push(data[i]);

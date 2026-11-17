@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, Input, NgZone, OnInit, inject } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, Input, NgZone, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -10,6 +10,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   imports: [FormsModule,CommonModule],
   schemas:[CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './system-rule-definition.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './system-rule-definition.scss',
 })
 export class SystemRuleDefinitionSideBarComponent implements OnInit {

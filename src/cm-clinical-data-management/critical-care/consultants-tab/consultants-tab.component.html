@@ -18,7 +18,7 @@
           [functionCode]="functionCode"
           [dictEncounterOID]="encounterOID"
           [disabled]="isInquiry"
-          [applyInvalidClass]="consultants?.hasError('duplicates')"
+          [applyInvalidClass]="$safeNavigationMigration(consultants?.hasError('duplicates'))"
           (changed)="onListChanged()"
           [attr.data-testid]="testIds.providers"
         ></cm-dictionarymultr>
@@ -43,7 +43,7 @@
           [functionCode]="functionCode"
           [dictEncounterOID]="encounterOID"
           [disabled]="isInquiry"
-          [applyInvalidClass]="admissionReasons?.hasError('duplicates')"
+          [applyInvalidClass]="$safeNavigationMigration(admissionReasons?.hasError('duplicates'))"
           (changed)="onListChanged()"
           [attr.data-testid]="testIds.critAdmissionReason"
         ></cm-dictionarymultr>

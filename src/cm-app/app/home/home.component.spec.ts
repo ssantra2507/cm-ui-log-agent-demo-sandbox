@@ -281,6 +281,28 @@ describe('HomeComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
+    it('should call initializePageTracking before awaiting loadClientOnlyURL (AB#1758635)', async () => {
+      const order: string[] = [];
+      spyOn(component, 'initializePageTracking').and.callFake(() => {
+        order.push('initializePageTracking');
+      });
+      let releaseLoad: () => void;
+      const loadGate = new Promise<void>((resolve) => (releaseLoad = resolve));
+      spyOn<any>(component, 'loadClientOnlyURL').and.callFake(async () => {
+        order.push('loadClientOnlyURL');
+        await loadGate;
+      });
+
+      const init = component.ngOnInit();
+      // Everything up to the first await has already run: pill bookkeeping must be in that window,
+      // so a Home destroyed mid-flight can never deselect the pill of the screen now in front.
+      expect(order).toEqual(['initializePageTracking', 'loadClientOnlyURL']);
+
+      releaseLoad();
+      await init;
+      expect(order).toEqual(['initializePageTracking', 'loadClientOnlyURL']);
+    });
+
     it('should call getUserPreferences when midasUser exists', async () => {
       const spy = spyOn(component, 'getUserPreferences').and.callThrough();
       await component.ngOnInit();
@@ -373,6 +395,49 @@ describe('HomeComponent', () => {
       dashboardServiceMock.isLoaded = true;
       component.ngOnDestroy();
       expect(dashboardServiceMock.isLoaded).toBeFalse();
+    });
+
+    // AB#1799473 - Home never called super.ngOnDestroy(), so its subSink (incl. the root
+    // holdLatestRSSFeeds subscription) was never released and every return to Home pinned the old instance.
+    it('should release subSink via the base ngOnDestroy', () => {
+      spyOn(component['subSink'], 'unsubscribe').and.callThrough();
+      component.ngOnDestroy();
+      expect(component['subSink'].unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should release the base-class subscriptions', () => {
+      spyOn<any>(component, 'unsubscribeBaseSubscriptions').and.callThrough();
+      component.ngOnDestroy();
+      expect((component as any).unsubscribeBaseSubscriptions).toHaveBeenCalled();
+    });
+
+    it('should stop forwarding holdLatestRSSFeeds to accessRSSList after destroy', async () => {
+      await component.ngOnInit();
+      component.ngOnDestroy();
+      holdLatestRSSFeeds.next('<div>After destroy</div>');
+      expect(component.accessRSSList.getValue()).not.toBe('<div>After destroy</div>');
+    });
+
+    it('should stop forwarding holdLatestHomePage to setHomePageUpdate after destroy', async () => {
+      await component.ngOnInit();
+      component.ngOnDestroy();
+      spyOn(component, 'setHomePageUpdate');
+      holdLatestHomePage.next({} as HomePageUpdate);
+      expect(component.setHomePageUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should not subscribe to holdLatestRSSFeeds when destroyed while loadClientOnlyURL is pending', async () => {
+      let resolveLoad: () => void;
+      spyOn<any>(component, 'loadClientOnlyURL').and.returnValue(
+        new Promise<void>((resolve) => (resolveLoad = resolve))
+      );
+      const init = component.ngOnInit();
+      component.ngOnDestroy();
+      resolveLoad();
+      await init;
+      holdLatestRSSFeeds.next('<div>Late after destroy</div>');
+      expect(component.accessRSSList.getValue()).not.toBe('<div>Late after destroy</div>');
+      expect(component['subSink']['_subs'].length).toBe(0);
     });
   });
 

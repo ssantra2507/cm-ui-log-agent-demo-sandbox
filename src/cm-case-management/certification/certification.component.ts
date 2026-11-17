@@ -13,6 +13,7 @@ import {
   ViewEncapsulation,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -67,7 +68,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BehaviorSubject, delay, filter, map, of, Subscriber, take, tap, timeout } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -117,6 +118,7 @@ import { HCMPayersListComponent } from './payers-list/payers-list.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './certification.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './certification.component.scss',
 })
 export class CertificationComponent
@@ -310,10 +312,9 @@ export class CertificationComponent
     this.hasDuplicatePayer = hasDuplicate;
   }
 
-  // eslint-disable-next-line @typescript-eslint/require-await
 
-  // eslint-disable-next-line @typescript-eslint/require-await
   ngAfterViewInit() {
+    this.checkPendingCancel();
     this.loadLastSelectedPayer();
     setTimeout(() => {
       this.setActiveTab();
@@ -476,7 +477,6 @@ export class CertificationComponent
     if (this.theData) {
       (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -642,7 +642,12 @@ export class CertificationComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
       this.certificationaccesslogID = response;
     });
   }
@@ -687,7 +692,11 @@ export class CertificationComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMCert({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      ?.setHCMCert({
+        Data: this.theData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response !== -1) {

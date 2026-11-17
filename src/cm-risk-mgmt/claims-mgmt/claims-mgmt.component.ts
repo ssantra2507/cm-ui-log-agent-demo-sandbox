@@ -10,6 +10,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -91,6 +92,7 @@ import { ClaimsMgmtTestIds } from './claims-mgmt.testids';
     ClaimsExpenseGridComponent,
     ClaimsAccordionGridComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsMgmtComponent
@@ -1174,10 +1176,14 @@ export class ClaimsMgmtComponent
               this.child?.theForm.markAsPristine();
             }
           } else {
+            this.afterAccessLogSaveFailed();
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        () => {
+          this.afterAccessLogSaveFailed();
+          this.toastService.ErrorToast();
+        }
       );
   }
 

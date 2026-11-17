@@ -11,6 +11,7 @@ import {
   OnInit,
   signal,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -129,6 +130,7 @@ interface TabSaveResult {
     SecureCommentsComponent,
     ConfidentialityStatementComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SystemSecurityComponent
@@ -589,7 +591,7 @@ export class SystemSecurityComponent
     // pill must be able to close itself too.
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm, this.unsavedChangesMessage());
       }
     });
   }
@@ -888,8 +890,10 @@ export class SystemSecurityComponent
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
-    accessLog.EntryLog = true;
-    accessLog.OID = 0;
+    // AB#1778958: a close (Cancel) exits the tab's own Access row; everything else is a new row
+    const isExit = action === AccessLogAction.Cancel;
+    accessLog.EntryLog = !isExit;
+    accessLog.OID = isExit ? existingId : 0;
 
     if (accessLog.Action === null) {
       return;
@@ -904,7 +908,7 @@ export class SystemSecurityComponent
     // leak once the response (or error) arrives.
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
-        if (!existingId) {
+        if (!existingId && !isExit) {
           this.tabAccessLogIds.set(tab.id, response);
         }
       },
@@ -1108,6 +1112,55 @@ export class SystemSecurityComponent
       const group = this.tabForm(tab.id);
       return !!group && !group.disabled && group.dirty && !this.readOnlyTabs.has(tab.id);
     });
+  }
+
+  /**
+   * Names the dirty tab(s) in the base class's own Unsaved-Changes modal, via `cancelForm`'s
+   * `customMessage` override (`modulecomponent.ts`) — the same mechanism, and the same line-per-tab
+   * message shape, Patient Data Management's `closeShell` uses for its own multi-tab shell
+   * (`patient-data-management.constants.ts`'s `singleTabUnsavedChangesMessage`/
+   * `multiTabUnsavedChangesMessage`). Keeps the base's own closing question verbatim; only names
+   * which tab(s) it is about, each on its own line.
+   *
+   * `MessageComponent`'s `message` binds via `[innerHTML]` (`message.component.html:14`), so a plain
+   * `\n` would collapse rather than break the line — `<br>` is used directly instead of going through
+   * Patient Data Management's own `messageToHtml()` escaping helper, since a tab label is always plain
+   * text (never user-entered), so there is nothing to escape.
+   *
+   * Returns `undefined` when nothing is dirty — `cancelForm`'s `theForm.dirty` check already gates
+   * whether the modal shows at all, so there is nothing to name and the base's default message
+   * (unused in that case) is left alone.
+   */
+  private unsavedChangesMessage(): string | undefined {
+    const names = this.dirtyTabs().map((tab) => tab.label);
+    if (names.length === 0) {
+      return undefined;
+    }
+    const heading = names.length === 1 ? 'You have unsaved changes in the following tab:' : 'You have unsaved changes in the following tabs:';
+    return `${heading}<br>${names.join('<br>')}<br>Would you like to save your changes before closing this page?`;
+  }
+
+  /**
+   * The footer "X" on an *inactive* pill (this screen navigated away from, not currently mounted)
+   * doesn't go through the live `pillCloseEvent` subscription in `ngOnInit` — there is no mounted
+   * component to receive it. Instead the footer remounts this screen (restoring from pill storage)
+   * and leaves `pendingCancelPillIndex` set; the base's `ngAfterViewInit` -> `checkPendingCancel()`
+   * (`modulecomponent.ts`) then calls `cancelForm` with no `customMessage`, so left un-overridden this
+   * third path falls back to the generic message while the other two already name the dirty tab(s).
+   * Duplicated rather than added to the base, matching the task's "scoped to System Security, no
+   * shared-component changes" constraint — same reasoning as `onCancel`'s override below.
+   */
+  protected override checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
+      }
+      this.cancelForm(this.theForm, this.theData, this.accessLog, false, this.unsavedChangesMessage());
+    }
   }
 
   /**
@@ -1326,6 +1379,13 @@ export class SystemSecurityComponent
    */
   override cleanupPage(lockOID?: number): void {
     this.releaseHeldLocks(lockOID);
+    // AB#1778958: close every tab's Access row - the base class only knows AccessLogID, which this page never uses
+    if (!this.pageCleanup) {
+      this.allTabs
+        .filter((tab) => this.tabAccessLogIds.get(tab.id) > 0)
+        .forEach((tab) => this.logTabAccessLog(tab, AccessLogAction.Cancel));
+      this.tabAccessLogIds.clear();
+    }
     super.cleanupPage(0);
   }
 
@@ -1545,8 +1605,9 @@ export class SystemSecurityComponent
   }
 
   /** Footer Cancel / Close. The base's modal already spans all three tabs — the root group is dirty
-   * whenever any child group is, so no cm-core change is needed to make it cross-tab. */
+   * whenever any child group is — and now names whichever tab(s) are actually dirty via
+   * `unsavedChangesMessage()`, so no cm-core change is needed to make it cross-tab or tab-aware. */
   onCancel(): void {
-    this.cancelForm(this.theForm, this.theData, this.accessLog);
+    this.cancelForm(this.theForm, this.theData, this.accessLog, false, this.unsavedChangesMessage());
   }
 }

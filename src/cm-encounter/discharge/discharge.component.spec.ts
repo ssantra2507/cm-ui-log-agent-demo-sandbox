@@ -92,6 +92,7 @@ describe('DischargeComponent', () => {
       'cameFromWorklist',
     ]);
     openItemsServiceSpy.pillCloseEvent = pillCloseSubject;
+    openItemsServiceSpy.pendingCancelPillIndex = null;
     openItemsServiceSpy.getItemList.and.returnValue([]);
     openItemsServiceSpy.registerItem.and.returnValue(0);
     openItemsServiceSpy.getItemIndexByProp.and.returnValue(-1);
@@ -127,6 +128,7 @@ describe('DischargeComponent', () => {
     authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['isAuthorized', 'isUserLoggedIn']);
     authServiceSpy.cmFunctions = { getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('DC') };
     authServiceSpy.isUserLoggedIn.and.returnValue(false);
+    authServiceSpy.loggingOut = false;
 
     coreServiceMock = {
       setCommonCodes: jasmine.createSpy('setCommonCodes'),
@@ -144,10 +146,10 @@ describe('DischargeComponent', () => {
         FormsModule,
         HttpClientTestingModule,
         RouterTestingModule,
-        BsDatepickerModule.forRoot(),
-        TypeaheadModule.forRoot(),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        BsDatepickerModule,
+        TypeaheadModule,
+        TooltipModule,
+        ModalModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',

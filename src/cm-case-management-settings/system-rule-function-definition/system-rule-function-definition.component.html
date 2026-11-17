@@ -16,7 +16,7 @@
         search-icon="Search"
         show-icon="false"
         [value]="filterText()"
-        (symplvalue)="onFilterChange($event?.detail)"
+        (symplvalue)="onFilterChange($safeNavigationMigration($event?.detail))"
       ></sympl-search-box>
     </div>
   </div>

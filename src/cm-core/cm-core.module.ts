@@ -22,6 +22,7 @@ import { TableModule } from 'primeng/table';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
+import { BS_MODAL_PROVIDERS } from './classes/bs-modal-providers';
 import { Utilities } from './classes/utilities';
 import { CommentComponent } from './controls/comment/comment.component';
 import { DateComponent } from './controls/date/date.component';
@@ -73,6 +74,8 @@ import { FormlyTabTypeComponent } from './tabcomponents/user-fields/templates/ta
 import { FormlyTextComponent } from './tabcomponents/user-fields/templates/text/formly-text.component';
 import { FormlyTimePickerComponent } from './tabcomponents/user-fields/templates/time-picker/formly-time-picker.component';
 import { FormlyMultitextComponent } from './tabcomponents/user-fields/templates/multitext/formly-multitext.component';
+import { ProcessFocusMultiselectComponent } from './tabcomponents/user-fields/templates/process-focus-multiselect/process-focus-multiselect.component';
+import { PatientEncounterMultiselectComponent } from './tabcomponents/user-fields/templates/patient-encounter-multiselect/patient-encounter-multiselect.component';
 import { UserFieldsComponent } from './tabcomponents/user-fields/user-fields.component';
 import { DateTimeWrapperComponent } from './tabcomponents/user-fields/wrappers/date-time-wrapper.component';
 import { HorizontalWrapperComponent } from './tabcomponents/user-fields/wrappers/horizontal-wrapper.component';
@@ -86,7 +89,6 @@ import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { SanitizeUrlPipe } from './pipes/safeUrl.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
-import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { NumericOnlyDirective } from './directives/numeric-only.directive';
 import { StaticdropdownComponent } from './controls/staticdropdown/staticdropdown.component';
 import { AddToDictionaryModalComponent } from './modal/dictlookup/addToDictionary/addToDictionary.component';
@@ -134,6 +136,8 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     FormlyEncounterLookupComponent,
     FormlyTextComponent,
     FormlyMultitextComponent,
+    ProcessFocusMultiselectComponent,
+    PatientEncounterMultiselectComponent,
     FormlyHtmlComponent,
     FormlyTimePickerComponent,
     FormlyCategoricalComponent,
@@ -160,7 +164,6 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     SanitizeUrlPipe,
     FileViewerComponent,
     UserFieldsDefinitionComponent,
-    RdeParameterLookupComponent,
     NumericOnlyDirective,
     StaticdropdownComponent,
     AddToDictionaryModalComponent,
@@ -171,19 +174,19 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    TypeaheadModule.forRoot(),
-    BsDatepickerModule.forRoot(),
-    SortableModule.forRoot(),
+    TypeaheadModule,
+    BsDatepickerModule,
+    SortableModule,
     TableModule,
     CheckboxModule,
     ListboxModule,
     RadioButtonModule,
     ListboxModule,
     HttpClientModule,
-    TooltipModule.forRoot(),
-    TimepickerModule.forRoot(),
-    ModalModule.forRoot(),
-    TabsModule.forRoot(),
+    TooltipModule,
+    TimepickerModule,
+    ModalModule,
+    TabsModule,
     FormlyBootstrapModule,
     FormlyModule.forRoot({
       // extras: { immutable: true },
@@ -238,6 +241,8 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
         { name: 'cm-formly-dictionarymultr', component: FormlyDictionaryMultrComponent },
         { name: 'cm-formly-encounter-lookup', component: FormlyEncounterLookupComponent },
         { name: 'cm-formly-multitext', component: FormlyMultitextComponent },
+        { name: 'cm-formly-process-focus-multiselect', component: ProcessFocusMultiselectComponent },
+        { name: 'cm-formly-patient-encounter-multiselect', component: PatientEncounterMultiselectComponent },
         { name: 'cm-formly-html', component: FormlyHtmlComponent },
         { name: 'cm-formly-date-time', component: FormlyDateTimeComponent },
         { name: 'cm-formly-tab', component: FormlyTabTypeComponent },
@@ -295,6 +300,7 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
     StaticdropdownComponent,
   ],
   providers: [
+    ...BS_MODAL_PROVIDERS,
     FormGroupDirective,
     Utilities,
     {

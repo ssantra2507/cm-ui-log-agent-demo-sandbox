@@ -36,9 +36,9 @@
 </ng-template>
 
 <ng-template #intSummary let-row let-i="i" let-expand="expand">
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('DateOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfInterview')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('TimeOfInterview')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('TimeOfInterview')?.value || '—' }}</td>
-  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="row?.get('PersonInterviewed')?.value" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('PersonInterviewed')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="$safeNavigationMigration(row?.get('DateOfInterview')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('DateOfInterview')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="$safeNavigationMigration(row?.get('TimeOfInterview')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('TimeOfInterview')?.value || '—' }}</td>
+  <td class="p-2 text-ellipsis" (click)="expand(i)" title="" [tooltip]="$safeNavigationMigration(row?.get('PersonInterviewed')?.value)" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row?.get('PersonInterviewed')?.value || '—' }}</td>
 </ng-template>
 
 <ng-template #intDetail let-row>
@@ -56,12 +56,12 @@
             formControlName="DateOfInterview"
             [readonly]="isInquiry"
             (changed)="onInterviewChange(row)"
-            [currentDateError]="validationError(row?.get('DateOfInterview'), 'Date')"
-            [cmclass]="hasError(row?.get('DateOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError($safeNavigationMigration(row?.get('DateOfInterview')), 'Date')"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('DateOfInterview'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfInterview"
           ></cm-date>
-          @if (hasError(row?.get('DateOfInterview'))) {
-          <span class="text-invalid">{{ validationError(row?.get('DateOfInterview'), 'Date') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('DateOfInterview')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('DateOfInterview')), 'Date') }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -70,11 +70,11 @@
             formControlName="TimeOfInterview"
             [readonly]="isInquiry"
             (changed)="onInterviewChange(row)"
-            [cmclass]="hasError(row?.get('TimeOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('TimeOfInterview'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.timeOfInterview"
           ></cm-time>
-          @if (hasError(row?.get('TimeOfInterview'))) {
-          <span class="text-invalid">{{ validationError(row?.get('TimeOfInterview'), 'Time') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('TimeOfInterview')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('TimeOfInterview')), 'Time') }}</span>
           }
         </div>
         <div class="form-group col-md-4">
@@ -84,11 +84,11 @@
             [maxlength]="40"
             [readonly]="isInquiry"
             (changed)="onInterviewChange(row)"
-            [cmclass]="hasError(row?.get('PersonInterviewed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(row?.get('PersonInterviewed'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.personInterviewed"
           ></cm-text>
-          @if (hasError(row?.get('PersonInterviewed'))) {
-          <span class="text-invalid">{{ validationError(row?.get('PersonInterviewed'), 'Person Interviewed') }}</span>
+          @if (hasError($safeNavigationMigration(row?.get('PersonInterviewed')))) {
+          <span class="text-invalid">{{ validationError($safeNavigationMigration(row?.get('PersonInterviewed')), 'Person Interviewed') }}</span>
           }
         </div>
       </div>

@@ -1,0 +1,96 @@
+<div class="worklist-rule-details-modal" [attr.data-testid]="testIds.modal">
+  <div class="wdm-header d-flex align-items-center justify-content-between px-4 py-3">
+    <span class="heading-xsmall" [attr.data-testid]="testIds.heading">Rule details</span>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      role="button"
+      tabindex="0"
+      aria-label="Close"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+      (keydown.enter)="close()"
+      (keydown.space)="$event.preventDefault(); close()"
+    ></sympl-icon>
+  </div>
+
+  <form
+    class="row g-3 mx-0 px-4 py-3"
+    [formGroup]="form"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    [(appSelectFirstInvalid)]="selectInvalidField"
+  >
+    <div class="col-12 px-0 form-icon-wrapper">
+      <label for="wrdDetailsName" class="pb-1 pt-0 d-block required">Rule name</label>
+      <cm-text
+        formControlName="Name"
+        id="wrdDetailsName"
+        [maxlength]="maxLength.description"
+        [showMaxLengthError]="false"
+        [readonly]="readOnly"
+        [cmclass]="errorFor('Name', 'Rule name') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.name"
+        (onblur)="nameBlur()"
+      ></cm-text>
+      @if (errorFor('Name', 'Rule name'); as err) {
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.nameError">{{ err }}</div>
+      }
+    </div>
+    <div class="col-8 ps-0 form-icon-wrapper">
+      <label for="wrdDetailsCode" class="pb-1 pt-0 d-block required">Code</label>
+      <cm-text
+        formControlName="Code"
+        id="wrdDetailsCode"
+        [maxlength]="maxLength.code"
+        [readonly]="readOnly"
+        [cmclass]="errorFor('Code', 'Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.code"
+      ></cm-text>
+      @if (errorFor('Code', 'Code'); as err) {
+        <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.codeError">{{ err }}</div>
+      }
+    </div>
+    <div class="col-4 pe-0 wdm-type-field">
+      <label class="pb-1 pt-0 d-block">Rule type</label>
+      <cm-text [formControl]="typeDisplay" [readonly]="true" [attr.data-testid]="testIds.type"></cm-text>
+    </div>
+    @if (showTitle) {
+      <div class="col-12 px-0 form-icon-wrapper">
+        <label for="wrdDetailsTitle" class="pb-1 pt-0 d-block required">Worklist title</label>
+        <cm-text
+          formControlName="Title"
+          id="wrdDetailsTitle"
+          [maxlength]="maxLength.title"
+          [showMaxLengthError]="false"
+          [readonly]="readOnly"
+          [cmclass]="errorFor('Title', 'Worklist title') ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.title"
+        ></cm-text>
+        @if (errorFor('Title', 'Worklist title'); as err) {
+          <div class="d-block hasTexError text-invalid" [attr.data-testid]="testIds.titleError">{{ err }}</div>
+        }
+      </div>
+    }
+  </form>
+
+  <div class="wdm-footer d-flex justify-content-end gap-2 px-4 py-3">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    @if (!readOnly) {
+      <sympl-primary-button
+        type="button"
+        text="OK"
+        [attr.disabled]="canSave ? null : true"
+        [attr.data-testid]="testIds.save"
+        (click)="onSave()"
+      ></sympl-primary-button>
+    }
+  </div>
+</div>

@@ -11,6 +11,7 @@ import {
   ViewEncapsulation,
   effect,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -52,7 +53,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { delay, filter, map, of, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -97,6 +98,7 @@ import { SociodemographicInfoComponent } from './sociodemographic-info/sociodemo
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './discharge-planning.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './discharge-planning.component.scss',
 })
 export class DischargePlanningComponent
@@ -242,6 +244,7 @@ export class DischargePlanningComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
@@ -688,7 +691,11 @@ export class DischargePlanningComponent
     this.saveOnly = !saveAndClose ? 1 : null;
     this.updateAccessLog();
     this.subSink.sink = this.hcmApiService
-      ?.setHCMDischargePlanning({ Data: this.theData, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      ?.setHCMDischargePlanning({
+        Data: this.theData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe((response) => {
         if (response !== -1) {
           if (response > 0) {
@@ -853,7 +860,12 @@ export class DischargePlanningComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
   public registerForSidebarDocument() {
     this.subSink.sink = this.sidebarCommentService

@@ -19,6 +19,9 @@ import {
   deepCloneObj,
   ModalOptions,
   MAX_WINDOW_WIDTH_IPAD,
+  markControlPathsTouched,
+  touchedControlPaths,
+  withoutSecureCommentMarkers,
 } from './utilities';
 import {
   UntypedFormGroup,
@@ -162,6 +165,28 @@ describe('Utilities', () => {
       spyOn(Utilities, 'setStyleProperty');
       Utilities.dictionaryDropdownLeftAlignment('10px');
       expect(Utilities.setStyleProperty).toHaveBeenCalledWith('10px', '--dictionary-left');
+    });
+  });
+
+  describe('typeaheadDropup', () => {
+    const rect = (top: number, bottom: number) => ({ top, bottom } as DOMRect);
+
+    it('should open below when the list fits under the input', () => {
+      expect(Utilities.typeaheadDropup(rect(100, 130))).toBeFalse();
+    });
+
+    it('should open above when there is no room below and more room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(h - 80, h - 40))).toBeTrue();
+    });
+
+    it('should stay below when there is even less room above', () => {
+      const h = window.innerHeight;
+      expect(Utilities.typeaheadDropup(rect(10, h - 50), h)).toBeFalse();
+    });
+
+    it('should stay below without a rect', () => {
+      expect(Utilities.typeaheadDropup(undefined)).toBeFalse();
     });
   });
 
@@ -2121,4 +2146,144 @@ describe('Utilities.copySvgAsImage', () => {
     expect(drawArgs[1]).toBe(0);
     expect(drawArgs[2]).toBe(68);
   }));
+});
+
+describe('touchedControlPaths / markControlPathsTouched', () => {
+  const build = (): FormGroup =>
+    new FormGroup({
+      Header: new FormGroup({ Name: new FormControl(''), Code: new FormControl('') }),
+      Rows: new FormArray([new FormGroup({ Recipient: new FormControl(null), Option: new FormControl('') })]),
+    });
+
+  it('lists the touched or dirty leaf controls by dotted path', () => {
+    const form = build();
+    form.get('Header.Name').markAsTouched();
+    form.get('Rows.0.Option').markAsDirty();
+    expect(touchedControlPaths(form)).toEqual(['Header.Name', 'Rows.0.Option']);
+  });
+
+  it('leaves out the skipped subtrees', () => {
+    const form = build();
+    form.get('Rows.0.Recipient').markAsTouched();
+    const row = form.get('Rows.0');
+    expect(touchedControlPaths(form, (control) => control === row)).toEqual([]);
+  });
+
+  it('marks the stored paths touched and ignores the ones that no longer exist', () => {
+    const form = build();
+    markControlPathsTouched(form, ['Header.Code', 'Rows.3.Recipient']);
+    expect(form.get('Header.Code').touched).toBeTrue();
+    expect(form.get('Header.Name').touched).toBeFalse();
+    expect(() => markControlPathsTouched(form, undefined)).not.toThrow();
+  });
+});
+
+describe('Utilities.getFocusStudyBasePath (AB#1797671)', () => {
+  it('should drop the last two segments of the FOCUS STUDY WEB PATH', () => {
+    expect(
+      Utilities.getFocusStudyBasePath('https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx')
+    ).toBe('https://host/MidasWeb/SITE/FQA/FocusStudy');
+  });
+
+  it('should produce the base the relative image src resolves onto', () => {
+    const base = Utilities.getFocusStudyBasePath('/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx');
+    expect(base + '../clientimages/midas.GIF'.slice(2)).toBe('/MidasWeb/SITE/FQA/FocusStudy/clientimages/midas.GIF');
+  });
+
+  it('should return undefined for an empty, null or undefined parameter', () => {
+    expect(Utilities.getFocusStudyBasePath('')).toBeUndefined();
+    expect(Utilities.getFocusStudyBasePath(null)).toBeUndefined();
+    expect(Utilities.getFocusStudyBasePath(undefined)).toBeUndefined();
+  });
+
+  it('should handle a site-relative parameter without protocol or host', () => {
+    expect(Utilities.getFocusStudyBasePath('/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx')).toBe(
+      '/MidasWeb/SITE/FQA/FocusStudy'
+    );
+  });
+
+  it('should treat a trailing slash as the last (empty) segment', () => {
+    expect(Utilities.getFocusStudyBasePath('https://host/MidasWeb/FocusStudy/Framework/')).toBe(
+      'https://host/MidasWeb/FocusStudy'
+    );
+  });
+
+  it('should return an empty string when the parameter has only two segments', () => {
+    expect(Utilities.getFocusStudyBasePath('Framework/WinAppEntryPoint.aspx')).toBe('');
+  });
+
+  it('should match the inline calculation it replaced in UserFieldsComponent', () => {
+    const inline = (parameter: string): string => {
+      const seperator = parameter.split('/').slice(-2).join('/');
+      return parameter.substring(0, parameter.indexOf(seperator) - 1);
+    };
+    [
+      'https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx',
+      'http://WEBDEV4/MIDASWEB/PROVCMQIDB2/T11-1/FOCUSSTUDY/FRAMEWORK/WINAPPENTRYPOINT.ASPX',
+      '/MidasWeb/FocusStudy/Framework/',
+    ].forEach((parameter) => expect(Utilities.getFocusStudyBasePath(parameter)).toBe(inline(parameter)));
+  });
+});
+
+describe('withoutSecureCommentMarkers (Bug 1737738)', () => {
+  const MARK = String.fromCharCode(4);
+
+  it('should pass null and undefined through', () => {
+    expect(withoutSecureCommentMarkers(null)).toBeNull();
+    expect(withoutSecureCommentMarkers(undefined)).toBeUndefined();
+  });
+
+  it('should return the same reference when there is no Data or no marker', () => {
+    const noData = { RootField: { Fields: [] } };
+    const noMarker = { Data: [{ FieldID: 'A', DisplayValue: 'plain' }, { FieldID: 'B', DisplayValue: null }] };
+    expect(withoutSecureCommentMarkers(noData)).toBe(noData);
+    expect(withoutSecureCommentMarkers(noMarker)).toBe(noMarker);
+  });
+
+  it('should strip only the leading marker from every marked row, grid rows included', () => {
+    const screenData = {
+      Name: 'UF',
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}--- hdr ---\nnew` },
+        { FieldID: 'GRID_SC', RowID: 2, DisplayValue: `${MARK}grid comment` },
+        { FieldID: 'MID', DisplayValue: `a${MARK}b` },
+        { FieldID: 'T', DisplayValue: 'plain' },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data.map((d) => d.DisplayValue)).toEqual(['--- hdr ---\nnew', 'grid comment', `a${MARK}b`, 'plain']);
+    expect(result.Data[1].RowID).toBe(2);
+    expect(result.Name).toBe('UF');
+  });
+
+  it('should not mutate the input, and should reuse unmarked rows', () => {
+    const marked = { FieldID: 'SC', DisplayValue: `${MARK}new` };
+    const plain = { FieldID: 'T', DisplayValue: 'plain' };
+    const screenData = { Data: [marked, plain] };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result).not.toBe(screenData);
+    expect(result.Data).not.toBe(screenData.Data);
+    expect(screenData.Data[0]).toBe(marked);
+    expect(marked.DisplayValue).toBe(`${MARK}new`);
+    expect(result.Data[0]).not.toBe(marked);
+    expect(result.Data[1]).toBe(plain);
+  });
+
+  it('should strip only one leading marker and ignore non-string values', () => {
+    const screenData = {
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}${MARK}x` },
+        { FieldID: 'N', DisplayValue: 5 as unknown as string },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data[0].DisplayValue).toBe(`${MARK}x`);
+    expect(result.Data[1].DisplayValue).toBe(5 as unknown as string);
+  });
 });

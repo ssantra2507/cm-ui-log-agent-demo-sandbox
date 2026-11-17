@@ -193,7 +193,7 @@
           >
             <ng-template let-form pTemplate="item">
               <ng-template #tooltip>
-                <div [innerHtml]="formatInnerHTML(form.value?.HelpText)"></div>
+                <div [innerHtml]="formatInnerHTML($safeNavigationMigration(form.value?.HelpText))"></div>
               </ng-template>
               <div>
                 {{ form.label }}
@@ -273,9 +273,9 @@
             </div>
             <div class="form-icon-wrapper sympl-col-7" [ngClass]="isIOSDevice() === true ? 'pt-0 w-100' : ''">
               <cm-date formControlName="eventDate"></cm-date>
-              @if (hasError(rdeForm?.controls?.eventDate) && rdeForm?.controls?.eventDate?.touched) {
+              @if (hasError($safeNavigationMigration(rdeForm?.controls?.eventDate)) && rdeForm?.controls?.eventDate?.touched) {
               <div class="text-invalid ipad-ml-3">
-                {{ validationError(rdeForm?.controls?.eventDate, 'Event Date') }}
+                {{ validationError($safeNavigationMigration(rdeForm?.controls?.eventDate), 'Event Date') }}
               </div>
               }
             </div>
@@ -374,7 +374,7 @@
                     class="mx-2 text-nowrap button-pad float-end"
                     [disabled]="
                       isEmployeeHealthForm
-                        ? rdeForm?.controls?.eventDate?.errors
+                        ? $safeNavigationMigration(rdeForm?.controls?.eventDate?.errors)
                         : rdeForm?.controls?.Facility?.errors ||
                           rdeForm?.controls?.eventDate?.errors ||
                           !rdeForm?.controls?.entryType?.value
@@ -597,7 +597,7 @@
               type="submit"
               text="Launch Form"
               class="m-2 me-0 text-nowrap button-pad ipad-next-button"
-              [disabled]="isEmployeeHealthForm ? (this.employeeTable === undefined || this.employeeTable?.selectedEmployee === null) : (this.encounterTable === undefined || this.encounterTable?.selectedEncounter === null)"
+              [disabled]="isEmployeeHealthForm ? (this.employeeTable === undefined || $safeNavigationMigration(this.employeeTable?.selectedEmployee) === null) : (this.encounterTable === undefined || $safeNavigationMigration(this.encounterTable?.selectedEncounter) === null)"
               (click)="launchForm()"
             ></sympl-primary-button>
           </div>

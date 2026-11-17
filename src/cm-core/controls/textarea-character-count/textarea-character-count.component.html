@@ -14,7 +14,7 @@
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [ngClass]="{
-                'form-icon-field-invalid': commentForm?.get('NewComment')?.invalid
+                'form-icon-field-invalid': $safeNavigationMigration(commentForm?.get('NewComment')?.invalid)
               }"
               [rows]="commentRows"
               (keyup.space)="onKeyUp()"
@@ -26,7 +26,7 @@
         </div>
         @if (commentForm?.get('NewComment')?.invalid) {
         <span class="text-invalid pt-0 ps-0">
-          {{ validationError(commentForm?.get('NewComment'), '') }}
+          {{ validationError($safeNavigationMigration(commentForm?.get('NewComment')), '') }}
         </span>
         }
       </div>

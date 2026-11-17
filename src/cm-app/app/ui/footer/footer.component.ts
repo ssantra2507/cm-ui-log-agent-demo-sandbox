@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -14,13 +14,14 @@ import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service
  * being clipped, because the full label text is longer than the pill's fixed-width single-line row
  * can show. Any module can append its own MidasFunctions code here to opt in — this is the single
  * reusable hook, so no form-specific check needs to be hardcoded in the footer template. */
-export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM];
+export const PILL_WRAP_LABEL_FUNCTION_CODES: string[] = [MidasFunctions.CDBM, MidasFunctions.STTL];
 
 /** component declaration for the footer (open items) */
 @Component({
   standalone: false,
   selector: 'app-footer',
   templateUrl: './footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./footer.component.scss'],
 })
 
@@ -112,9 +113,12 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
           // Check storedData.isDirty of the pill in question to see if its dirty/touched.
           if (this.openitemsService.getItemProp(index, 'isDirty') as boolean) {
             closeOK = false;
-            // ModuleComponent will act when it detects a "Cancel" action in the service, and then resets it.
-            // this.openitemsService.loadAction = 'C';
-            //on click of cross icon of pills when there were unsaved changes, the above line leads to the restrict the particular pill to redirect to that pill and does not show the popup of discard changes.Because in module component its restricting or cancelling the form. so commenting the above line and calling the closePill().
+            // Remount the pill being closed and let its own ngAfterViewInit show the Unsaved Changes
+            // dialog via cancelForm: pillCloseEvent is fire-and-forget and only reaches a pill that's
+            // currently mounted, which the one being closed here (inactive) never is. Scoped to this
+            // pill's own index (not the old global `loadAction` flag) so an unrelated component's
+            // remount in between can't mistakenly consume it (AB#689801).
+            this.openitemsService.pendingCancelPillIndex = index;
             this.openitemsService.closePill(index);
             this.pillClick(index);
           } else {
@@ -154,5 +158,10 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
    */
   public pillNeedsWrapLabel(componentKey: string): boolean {
     return PILL_WRAP_LABEL_FUNCTION_CODES.some((code) => componentKey === code);
+  }
+
+  /** Full second-line text of a pill, for its tooltip when the row is cut with an ellipsis. */
+  public pillDescriptionText(item: CMComponent): string {
+    return [item?.description, item?.descriptionMod, item?.descriptionType].filter(Boolean).join(' ');
   }
 }

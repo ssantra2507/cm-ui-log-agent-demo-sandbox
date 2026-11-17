@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
@@ -12,15 +12,20 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
+import { FocusRestrictionModalTestIds } from './focus-restriction-modal.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-focus-restriction-modal',
   templateUrl: './focus-restriction-modal.component.html',
   styleUrls: ['./focus-restriction-modal.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = FocusRestrictionModalTestIds;
+
+
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [
@@ -31,6 +36,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public tableData: DictLookupResults['Results'][] = [];
   public noRecord: string;
   public selectedRowValue;
+  /** OID of the restriction already on the definition; its row is shown disabled, as `cm-dictionary` does. */
+  public selectedOID: number;
   public selectedField;
   public selectedDropValue = DictDisplayFields.Description;
   public beginValue: string = '';
@@ -136,6 +143,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
           this.noRecord = 'no-records';
         }
       });
+  }
+  /** Mirrors `DictLookupComponent.rowDisabled`: the current value can't be re-selected. OID may arrive as a string. */
+  public isRowDisabled(row): boolean {
+    return !!Number(this.selectedOID) && Number(row?.OID) === Number(this.selectedOID);
   }
   public onSelectRow(event) {
     this.selectedRowValue = event?.data;

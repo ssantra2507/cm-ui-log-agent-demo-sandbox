@@ -10,6 +10,8 @@ import {
   ViewEncapsulation,
   OnChanges,
   OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -31,9 +33,10 @@ import { GridComponent } from '../grid/grid.component';
   imports: [CmCoreModule, CommonModule, GridComponent],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './shipping-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './shipping-tab.component.scss',
 })
-export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
+export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() isTabDevice: boolean;
@@ -149,6 +152,12 @@ export class ShippingTabComponent implements AfterViewInit, OnChanges, OnInit {
       SelectionRequired: false,
     };
   }
+  /** Releases subscriptions on destroy. `commonProperties.inlineError` is a root BehaviorSubject, so an
+   *  unreleased subscription keeps this tab, and the whole host form's view, alive for the session (AB#1804621). */
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.getSecureComments();
   }

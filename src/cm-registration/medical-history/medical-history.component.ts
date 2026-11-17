@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -17,7 +17,7 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
@@ -68,6 +68,7 @@ import { MedicalHistoryTestIds } from './medical-history.testids';
    * applied to them, so the header/footer sat at a different inset than the tab card. */
   encapsulation: ViewEncapsulation.None,
   templateUrl: './medical-history.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './medical-history.component.scss',
 })
 export class MedicalHistoryComponent
@@ -375,7 +376,6 @@ export class MedicalHistoryComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getMedicalHistoryTabReferences();
   }
 
@@ -682,7 +682,7 @@ export class MedicalHistoryComponent
     this.saveOnly = !saveAndClose ? 1 : null;
     this.saveBtnDisabledStatus = true;
     this.subSink.sink = this.registrationService
-      .saveMedicalHistory(this.theData, this.extScreenData, this.saveOnly)
+      .saveMedicalHistory(this.theData, withoutSecureCommentMarkers(this.extScreenData), this.saveOnly)
       .subscribe({
         next: (response: number) => {
           this.saveBtnDisabledStatus = false;
@@ -729,6 +729,8 @@ export class MedicalHistoryComponent
   private logSaveModify(): Observable<number> {
     this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     this.accessLog.DataSaved = true;
+    // AB#1778958: its own finished row (AccessLogService closes it as it is written) - never an exit against the record OID
+    this.accessLog.EntryLog = true;
     this.accessLog.OID = this.theData?.OID ?? null;
     if (this.formState === 'New' && this.getFormNewState() === 'New') {
       this.formState = 'New';

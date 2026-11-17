@@ -1,4 +1,4 @@
-import { Component, inject, Injector, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, inject, Injector, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -54,6 +54,7 @@ const ORG_ERROR_MESSAGES = new Map<string, string>([
   selector: 'cm-app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 

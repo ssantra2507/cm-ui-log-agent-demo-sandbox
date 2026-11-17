@@ -289,7 +289,7 @@
                        its cells up under the right headings. -->
                   @for (column of dynamicTermColumns; track column.field) {
                   <td
-                    [tooltip]="row.dynamic?.[column.dynamicKey]"
+                    [tooltip]="$safeNavigationMigration(row.dynamic?.[column.dynamicKey])"
                     container="body"
                     [adaptivePosition]="false"
                     triggers="mouseenter:mouseleave"
@@ -518,14 +518,19 @@
         ></sympl-message-bar>
         }
 
+        <!-- Tracked by the state object: each Edit/Add Term builds a new one, and the panel (with its
+             cm-multitext rows) must be recreated for it, not handed a new form while still mounted — a
+             reused cm-multitext never rebuilds its empty FormArray, leaving blank frames with no text box. -->
+        @for (fields of [sidebarFields]; track fields) {
         <cm-dict-maint-dynamic-panel
           layout="stacked"
-          [theForm]="sidebarFields.form"
-          [renderFields]="sidebarFields.renderFields"
-          [isInquiry]="sidebarFields.inquiry"
-          [secureFields]="sidebarFields.secureFields"
-          [commentOverride]="sidebarFields.commentOverride"
+          [theForm]="fields.form"
+          [renderFields]="fields.renderFields"
+          [isInquiry]="fields.inquiry"
+          [secureFields]="fields.secureFields"
+          [commentOverride]="fields.commentOverride"
         ></cm-dict-maint-dynamic-panel>
+        }
       </div>
       }
     </div>

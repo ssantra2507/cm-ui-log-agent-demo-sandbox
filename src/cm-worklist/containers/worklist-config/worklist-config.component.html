@@ -138,7 +138,7 @@
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               @for (col of this.columnSettings?.Columns; track identify($index, col)) {
-              <ng-option [value]="col?.ColumnType"> {{ col?.Title }}</ng-option>
+              <ng-option [value]="$safeNavigationMigration(col?.ColumnType)"> {{ col?.Title }}</ng-option>
               }
             </ng-select>
           </div>
@@ -168,7 +168,7 @@
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               @for (col of this.columnSettings?.Columns; track identify($index, col)) {
-              <ng-option [value]="col?.ColumnType"> {{ col?.Title }}</ng-option>
+              <ng-option [value]="$safeNavigationMigration(col?.ColumnType)"> {{ col?.Title }}</ng-option>
               }
             </ng-select>
           </div>
@@ -198,7 +198,7 @@
             >
               <ng-option [value]="SmarTrackWorklistColumnType.None">None</ng-option>
               @for (col of this.columnSettings?.Columns; track identify($index, col)) {
-              <ng-option [value]="col?.ColumnType">{{ col?.Title }}</ng-option>
+              <ng-option [value]="$safeNavigationMigration(col?.ColumnType)">{{ col?.Title }}</ng-option>
               }
             </ng-select>
           </div>

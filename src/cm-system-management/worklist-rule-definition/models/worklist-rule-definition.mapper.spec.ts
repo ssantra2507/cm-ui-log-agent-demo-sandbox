@@ -1,6 +1,4 @@
-import { SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
-import { SmarTrackRulesDetail } from 'src/cm-services/system-management/worklist-rule-definition-api.service';
-import { flattenConditions, nestConditions } from './condition-tree';
+import { SmarTrackRules, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
 import {
   buildRulePayload,
   copyAsNewBase,
@@ -29,7 +27,7 @@ describe('worklist-rule-definition.mapper', () => {
     ...patch,
   });
 
-  const payload = (patch: Partial<RuleFormValue> = {}, base: SmarTrackRulesDetail | null = null, type: 'Worklist' | 'Focus' | 'PatientTrackingList' = 'Worklist') =>
+  const payload = (patch: Partial<RuleFormValue> = {}, base: SmarTrackRules | null = null, type: 'Worklist' | 'Focus' | 'PatientTrackingList' = 'Worklist') =>
     buildRulePayload({ base, ruleType: type, form: form(patch), conditions: [], instructions: 'Do this' });
 
   describe('TargetTable / MonitorType (L4165-4203)', () => {
@@ -52,7 +50,7 @@ describe('worklist-rule-definition.mapper', () => {
     });
 
     it('Indicator writes IndicatorToMonitor and leaves the loaded TargetTable alone', () => {
-      const base: SmarTrackRulesDetail = { OID: 9, TargetTable: { OID: 555, Name: 'KEEP' }, TypeOfRule: 'Worklist' };
+      const base: SmarTrackRules = { OID: 9, TargetTable: { OID: 555, Name: 'KEEP' }, TypeOfRule: 'Worklist' };
       const rule = payload({ Monitor: 'Indicator', Module: { OID: 12, Name: 'IND', Code: '' } }, base);
       expect(rule.MonitorType).toBe('MonitorIndicator');
       expect(rule.IndicatorToMonitor).toEqual({ OID: 12, Name: 'IND' });
@@ -91,7 +89,7 @@ describe('worklist-rule-definition.mapper', () => {
     });
 
     it('keeps members the form does not own from the loaded rule (UpdateData mutates mSTRule)', () => {
-      const base: SmarTrackRulesDetail = { OID: 42, LockID: 900, IndicatorIdentifier: 'X', CorporateRule: true };
+      const base: SmarTrackRules = { OID: 42, LockID: 900, IndicatorIdentifier: 'X', CorporateRule: true };
       const rule = payload({}, base);
       expect(rule.OID).toBe(42);
       expect(rule.LockID).toBe(900);
@@ -183,7 +181,8 @@ describe('worklist-rule-definition.mapper', () => {
         base: null,
         ruleType: 'Worklist',
         form: form(),
-        conditions: flattenConditions(nestConditions(flat)),
+        // The builder's `toFlat` already emits this order (group header, then its members); the mapper copies it as-is.
+        conditions: flat,
         instructions: '',
       });
       expect(rule.QualifyingConditions.map((c) => c.Variable?.Name ?? c.GroupName)).toEqual(['A', 'Group Condition 1', 'B', 'C', 'D']);
@@ -194,7 +193,7 @@ describe('worklist-rule-definition.mapper', () => {
   });
 
   describe('LoadRule (form value from a loaded rule)', () => {
-    const loaded: SmarTrackRulesDetail = {
+    const loaded: SmarTrackRules = {
       OID: 5,
       Name: 'Loaded',
       Code: 'L1',
@@ -274,10 +273,22 @@ describe('worklist-rule-definition.mapper', () => {
     });
 
     it('a different monitor on a loaded rule keeps only OID and the new monitor type (L2565-2573)', () => {
-      const base: SmarTrackRulesDetail = { OID: 5, MonitorType: 'MonitorModule', LockID: 9, TargetTable: { OID: 77 } };
+      const base: SmarTrackRules = { OID: 5, MonitorType: 'MonitorModule', LockID: 9, TargetTable: { OID: 77 } };
       expect(resetRuleForMonitor(base, 'Encounter')).toEqual({ OID: 5, MonitorType: 'MonitorEncounters' });
       expect(resetRuleForMonitor(base, 'Module')).toBe(base);
       expect(resetRuleForMonitor(null, 'Module')).toBeNull();
+    });
+  });
+
+  describe('Note (D-15, modern-only SmarTrackRules.Note)', () => {
+    it('writes Notes to Note on every save, blank included (IRIS Set rewrites ^MIDIC(136,LFN,12))', () => {
+      expect(payload({ Notes: 'Reviewed quarterly' }).Note).toBe('Reviewed quarterly');
+      expect(payload({ Notes: '' }).Note).toBe('');
+    });
+
+    it('reads Note back into Notes, and a rule without one into blank', () => {
+      expect(ruleToFormValue({ OID: 1, Note: 'Keep', TypeOfRule: 'Focus' }, 'Focus').Notes).toBe('Keep');
+      expect(ruleToFormValue({ OID: 1, TypeOfRule: 'Focus' }, 'Focus').Notes).toBe('');
     });
   });
 });

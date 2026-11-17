@@ -1,23 +1,27 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { SubSink } from 'subsink';
+import { HtmlTabTestIds } from './html-tab.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-html-tab',
   templateUrl: './html-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./html-tab.component.scss'],
 })
 export class HtmlTabComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = HtmlTabTestIds;
+
+
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
   private subSink = new SubSink();
-  // eslint-disable-next-line no-undef
   constructor(public fieldTabService: FieldTabService, private commonProperties: CommonPropertiesService) {}
   ngOnInit(): void {}
 

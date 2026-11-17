@@ -1,5 +1,5 @@
 import { DatePipe, Location } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
@@ -41,11 +41,11 @@ import { RdeEmployeeComponentComponent } from '../rde-employee-component/rde-emp
 /** RDE Home Component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-rde-home',
   templateUrl: './rde-home.component.html',
   styleUrls: ['./rde-home.component.scss'],
   // This allows over-riding PrimeNG styling
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 
@@ -415,6 +415,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
             }
             this.riskForms.push(formItem);
           }
+          this.showFormsIfTypeSelected('risk', this.riskForms);
         }
       },
       (err) => console.log(err)
@@ -439,6 +440,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
             }
             this.prForms.push(formItem);
           }
+          this.showFormsIfTypeSelected('pt-relation', this.prForms);
         }
       },
       (err) => console.log(err)
@@ -463,6 +465,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
             }
             this.employeeHealthForms.push(formItem);
           }
+          this.showFormsIfTypeSelected('employee-health', this.employeeHealthForms);
         }
       },
       (err) => console.log(err)
@@ -471,8 +474,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     // Sets local variables for setting up UX
     //  Delays by 1000ms to ensure all subscriptions complete first (this will change)
     setTimeout(() => {
-      // facility lookup type (dictionary or drop-down)
-      this.facilityIsDictionary = this.rdeService.siteParameters.FacilityIsDictionary;
+      // Facility is always the dictionary lookup (PO 2026-10-15: the Facility lookup style option is retired).
+      // The stored FacilityIsDictionary is deliberately ignored, so a Drop Down Select saved from the legacy
+      // RDE Parameters screen has no effect. The drop-down branch in the template is kept but unused.
+      this.facilityIsDictionary = true;
       // update form type if only one module available
       if (this.rdeService.singleFormType) {
         this.rdeForm.controls.formType.setValue(this.rdeService.singleFormType);
@@ -508,8 +513,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
         : // eslint-disable-next-line quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
-      this.RDEEmployeeHealthDescription = this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
-        ? this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
+      this.RDEEmployeeHealthDescription = this.rdeService?.siteParameters?.RDEEmployeeDescription
+        ? this.rdeService?.siteParameters?.RDEEmployeeDescription
         : null;
 
       this.isRiskCardSelected =
@@ -1135,6 +1140,18 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     }
     return accessAllowed;
+  }
+
+  /**
+   * A form list that arrives after its section was already picked (the single-section auto-select in
+   * ngOnInit runs on a fixed 1s timer) would leave the list box on the empty array resetForm() assigned,
+   * until the card is clicked again. Show the list as soon as it arrives when its section is the active one.
+   * Skipped for an EMR launch with an InternalID, which builds `forms` itself.
+   */
+  private showFormsIfTypeSelected(type: string, formList: SelectItem[]): void {
+    if (this.rdeForm.controls.formType.value === type && !this.emrLinkingService.urlParameters.InternalID) {
+      this.forms = formList;
+    }
   }
 
   public setFormType(type: string) {

@@ -112,7 +112,7 @@
                 icon="si-copy"
                 text="Duplicate"
                 (click)="duplicateRow(i)"
-                [disabled]="row?.invalid"
+                [disabled]="$safeNavigationMigration(row?.invalid)"
                 [attr.data-testid]="testIds.duplicateBtn + '-' + i"
               ></sympl-tertiary-button>
               }
@@ -134,7 +134,7 @@
                 type="button"
                 text="Close"
                 (click)="closeRowExpansion(i)"
-                [disabled]="row?.invalid"
+                [disabled]="$safeNavigationMigration(row?.invalid)"
                 [attr.data-testid]="testIds.closeBtn + '-' + i"
               ></sympl-secondary-button>
             </div>

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, UntypedFormControl } from '@angular/forms';
 import { filter } from 'rxjs/operators';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -20,6 +20,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           <cm-multitext
             [parentArray]="formControl.value"
             [fgName]="fieldID"
+            (focusout)="onBlurField()"
             [cmclass]="
               ((rulesService.validationDisplayStatus$ | async) || formControl.value) && formControl.status === 'INVALID'
                 ? 'form-icon-field-invalid'
@@ -29,7 +30,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [templateItem]="templateItem"
             [disabled]="to.disabled"
             [inputDisabled]="to.disabled || fieldData.isInquiry"
-            [maxlength]="fieldData?.field?.MaxLength > 0 ? fieldData?.field?.MaxLength : 255"
+            [maxlength]="fieldData?.field?.MaxLength > 0 ? $safeNavigationMigration(fieldData?.field?.MaxLength) : 255"
             [hideInsertRow]="to.hideInsertRow"
             [hideCutRow]="to.hideCutRow"
             [hideCopyRow]="to.hideCopyRow"
@@ -63,6 +64,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .required {
@@ -284,6 +286,19 @@ export class FormlyMultitextComponent extends FormlyBaseComponent implements OnI
     if (this.fieldData?.onChange) {
       const gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
       this.fieldData.onChange(this.field.key, gridName);
+    }
+  }
+
+  /** Triggers an optional field-specific blur callback, distinct from onChange which also fires
+   *  on every keystroke (cm-multitext's (input) handler) — use this for behavior that must only
+   *  run once the field loses focus. Bound to (focusout) on the host <cm-multitext> tag above:
+   *  cm-multitext exposes no blur output of its own, but native `focusout` bubbles up from its
+   *  inner <input> on blur, so this needs no change to the shared control. Mirrors
+   *  formly-text.component.ts's onBlurField(). */
+  onBlurField(): void {
+    if (this.fieldData?.onBlur) {
+      const gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+      this.fieldData.onBlur(this.field.key, gridName);
     }
   }
 }

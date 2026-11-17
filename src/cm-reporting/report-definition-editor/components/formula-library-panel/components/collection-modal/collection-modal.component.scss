@@ -1,0 +1,110 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// Column Collection modal. Scoped to `#rdeCollectionScreen` — same containment the formula builder uses, so
+// nothing here can reach another dialog.
+#rdeCollectionScreen {
+  // The repo's modal shell: every dialog carries its own 1rem inset (import-report-document.component.scss:6,
+  // formula-builder-modal.component.scss:6). Without it the controls sit flush against the dialog edge.
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+
+  // The design rules a line under the title and over the buttons, edge to edge. Negative horizontal margins
+  // cancel the shell's inset so the rule reaches the dialog border, while the padding puts the content back.
+  .popup-header {
+    margin: -1rem -1rem 0;
+    padding: 1rem 1rem 0.75rem;
+    @include border(--alloy-alias-color-border-subtle, 'bottom');
+  }
+
+  .popup-footer {
+    margin: 0 -1rem -1rem;
+    padding: 0.75rem 1rem 1rem;
+    @include border(--alloy-alias-color-border-subtle, 'top');
+  }
+
+  .mainTitle {
+    // 16px/700/text-strong, matching the Formula Builder's title rather than the larger page heading tier.
+    @include typography-content('headingxs', --alloy-alias-color-text-strong);
+    margin: 0;
+  }
+
+  // Breathing room between the header rule and the first control, matching the design's gap.
+  .dialog-body {
+    margin: 1rem 0 1.25rem;
+  }
+
+  .field-label {
+    @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  // Global `.required::before` (cm-core/styles/controls.scss:12) hangs the "*" 0.625rem left of the label;
+  // reset so it sits at the column edge, as more-report-data-modal.component.scss does.
+  .required.field-label::before {
+    margin-left: 0;
+  }
+
+  .pane-empty {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+    margin: 0;
+    padding: 0.5rem 0 0;
+  }
+
+  // One line per link column that carries an indirect field — `cm-dictionarymultr` has no per-row slot for
+  // this, so it is called out underneath instead.
+  .field-detail-note {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    margin: 0.25rem 0 0;
+  }
+
+  // Secondary to the column name, so subtle and em-dashed.
+  .field-detail {
+    @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+
+    &::before {
+      content: ' — ';
+    }
+  }
+
+  .field-error {
+    @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+    margin: 0;
+  }
+
+  // Match the dropdown height to the text fields, as in the Formula Builder — Alloy ships 38px dropdowns
+  // against ~34px inputs, which reads as misaligned on a two-column row.
+  ::ng-deep sympl-dropdown {
+    .sympl-dropdown {
+      height: 2.125rem;
+    }
+
+    .sympl-dropdown-input {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+  }
+
+  // Invalid state styling for Alloy components — applies red border when validation errors are present.
+  // Pattern matches the app-wide `.select-field-invalid` from cm-core/styles/controls.scss.
+  ::ng-deep sympl-text-field.field-invalid input {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+    border-radius: 0.485rem;
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
+
+  ::ng-deep sympl-dropdown.field-invalid .sympl-dropdown {
+    border-color: var(--alloy-alias-color-status-critical-strong);
+
+    &:focus {
+      border-color: var(--alloy-alias-color-status-critical-strong);
+      box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
+    }
+  }
+}

@@ -86,7 +86,12 @@
         <label class="pb-1 label-padding-concurrent"><span class="text-danger req-color">* </span>Indicator</label>
         <div class="form-icon-wrapper">
           <cm-dictionary
-            dictionary="IndicatorProfiles"
+            dictionary="SmarTrackRules"
+            [maxToReturn]="10000"
+            [dictLookupID]="lookupID"
+            [filter]="'StdReportIndicator'"
+            [dictUserOID]="userOID"
+            [sortColumnDirection]="'Descending'"
             formControlName="indicator"
             [readonly]="isIndicatorReadonly()"
             [functionCode]="functionCode"
@@ -128,7 +133,7 @@
             [templateItem]="{ facility: [''], facilityName: '' }"
             displayField="facility"
             fieldLabelText="Facility"
-            [disabled]="reportForm?.get('allFacilitiesCheckBox')?.value"
+            [disabled]="$safeNavigationMigration(reportForm?.get('allFacilitiesCheckBox')?.value)"
             [applyInvalidClass]="
               !reportForm?.get('allFacilitiesCheckBox')?.value &&
               (reportForm?.get('facilities')?.hasError('duplicates') ||

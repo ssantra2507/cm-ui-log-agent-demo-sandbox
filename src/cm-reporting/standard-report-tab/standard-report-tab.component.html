@@ -82,7 +82,7 @@
           lang="en"
           [label]="'Select the output'"
           required
-          [value]="criteriaForm.get('output')?.value"
+          [value]="$safeNavigationMigration(criteriaForm.get('output')?.value)"
           [options]="outputOptions"
           (symplvalue)="onOutputChange($event.detail)"
           [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
@@ -95,34 +95,6 @@
     </div>
   }
 
-  <!-- Action buttons -->
-  @if (definitionLoaded()) {
-    <div class="col-lg-12 col-md-12 mt-3">
-      <hr class="form-separator" />
-    </div>
-    <div class="button-section float-end lower-btn-section">
-      <sympl-primary-button
-        type="button"
-        text="Compile"
-        class="text-nowrap button-pad float-end"
-        (click)="onCompile()"
-      ></sympl-primary-button>
-      @if (reportType() === 'Mumps') {
-        <sympl-secondary-button
-          type="button"
-          text="Schedule"
-          class="text-nowrap button-pad float-end"
-          (click)="onSchedule()"
-        ></sympl-secondary-button>
-      }
-      <sympl-tertiary-button
-        type="button"
-        text="Clear"
-        class="text-nowrap button-pad float-end"
-        (click)="onClear()"
-      ></sympl-tertiary-button>
-    </div>
-  }
 
 </form>
 

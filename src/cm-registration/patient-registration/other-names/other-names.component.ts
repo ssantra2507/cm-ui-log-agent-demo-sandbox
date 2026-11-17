@@ -1,4 +1,4 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -11,6 +11,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   standalone: false,
   selector: 'cm-rg-other-names',
   templateUrl: './other-names.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./other-names.component.scss'],
 })
 /** Export class for the Registration Other Names component */

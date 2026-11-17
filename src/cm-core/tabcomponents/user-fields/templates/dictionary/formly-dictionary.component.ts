@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, inject, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
@@ -11,6 +11,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
 @Component({
   standalone: false,
   selector: 'formly-field-custom-dictionary',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <cm-dictionary
       #dictControl

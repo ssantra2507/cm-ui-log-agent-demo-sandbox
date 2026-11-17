@@ -11,6 +11,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -153,6 +154,7 @@ const EXCLUDED_TREE_BRANCHES = ['seeker'];
     UserDefinitionWorklistTabComponent,
     UserDefinitionEmailGroupsTabComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class UserDefinitionComponent
@@ -1493,9 +1495,16 @@ export class UserDefinitionComponent
         this.midasAuthType = authType;
         this.isSSOEnabled.set(authType === MidasAuthType.SSO && this.context() === 'U');
         this.isEUMEnabled.set(authType === MidasAuthType.EUM && this.context() === 'U');
-        this.isNetworkAuthEnabled.set(
-          (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U'
-        );
+        const networkAuthEnabled = (authType === MidasAuthType.AD || authType === MidasAuthType.CWUC) && this.context() === 'U';
+        this.isNetworkAuthEnabled.set(networkAuthEnabled);
+
+        // Pre-populate LDAP cache so <cm-dictionary dictionary="LDAPList1"> can work.
+        // The standard dictionary lookup expects ^TPO("SESSION",SessionID,"LDAPList",...) to already
+        // be populated, which only happens via UserDefinitionController.GetLookup(NetworkUsers).
+        if (networkAuthEnabled) {
+          this.subSink.sink = this.userDefinitionService.primeNetworkUsersCache().subscribe();
+        }
+
         this.applyPasswordMandatory();
         this.applySSOLoginMandatory();
       },
@@ -2114,18 +2123,9 @@ export class UserDefinitionComponent
     // already closed the entry log)
     this.afterAccessLoggedSave(action);
 
-    // Only when there was no entry log to close. Legacy writes exactly ONE exit log per save
-    // (UserDefinition.vb:3486-3492: `DataSaved = True`, `EntryLog = False`, `OID = Me.AccessLogID`), and
-    // because this screen always posts an entry log on open — for a new record too
-    // (UserDefinition.vb:3680-3690, the Add path) — `AccessLogID` is normally already set and
-    // `setAccessLogAction` has just produced that exact row. Re-posting with the record OID on top of it
-    // would append a second row legacy never writes. The record OID is not lost either way: the DP case in
-    // `accessLogAdd` (modulecomponent.ts:1317) carries it as `UserDefinitionOID`, which is the field legacy
-    // itself populates. The guard keeps the base's intended safety net for the one case its doc describes —
-    // a Create whose entry log never landed.
-    if (action === AccessLogAction.Create && savedOID > 0 && !this.AccessLogID) {
-      this.postAccessLogUpdate(action, savedOID);
-    }
+    // AB#1778958: no follow-up postAccessLogUpdate. logAccessOnSave's accessLogAdd already wrote the save row -
+    // closing the entry row, or, when the entry id never landed, as its own closed row - so a follow-up Create
+    // would be a duplicate. The record OID travels as `UserDefinitionOID` (the DP case in accessLogAdd).
 
     this.userOID = savedOID || this.userOID;
     this.isNewRecord = false;
@@ -2444,9 +2444,6 @@ export class UserDefinitionComponent
           // ordinary save exit log, NOT `DataDeletedUsingFunction`, so this stays Modify rather than becoming
           // an AccessLogAction.Delete.
           this.afterAccessLoggedSave(action);
-          if (action === AccessLogAction.Create && result.UserOID > 0 && !this.AccessLogID) {
-            this.postAccessLogUpdate(action, result.UserOID);
-          }
 
           // Reflect the soft delete: both fields blank, LockedOut untouched, same OID.
           this.headerForm?.patchValue({ Password: '', UserID: '' }, { emitEvent: false });

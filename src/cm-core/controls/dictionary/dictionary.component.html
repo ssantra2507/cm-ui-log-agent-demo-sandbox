@@ -1,12 +1,14 @@
 <ng-template #itemTemplate let-item="item" let-index="index" let-query="query">
   <div [style.width.px]="tWidth">
     <div class="row item-row">
-      <div class="col-10 item-name-column">
+      <div class="item-name-column" [class.col-10]="!removeCode" [class.col-12]="removeCode">
         <div class="item-name-dict" [title]="item.Name" [innerHTML]="getStyledText(item.Name, query)"></div>
       </div>
-      <div class="col-2 item-code">
-        <div class="item-code" [title]="item.Code" [innerHTML]="getStyledText(item.Code, query)"></div>
-      </div>
+      @if (!removeCode) {
+        <div class="col-2 item-code">
+          <div class="item-code" [title]="item.Code" [innerHTML]="getStyledText(item.Code, query)"></div>
+        </div>
+      }
     </div>
   </div>
 </ng-template>
@@ -34,6 +36,7 @@
     [typeaheadSearchFields]="displayFields"
     [typeaheadOptionsLimit]="20"
     [typeaheadOptionsInScrollableView]="5"
+    [dropup]="dropup"
     [typeaheadScrollable]="true"
     typeaheadOptionField="Name"
     (typeaheadOnSelect)="this.onSelect($event)"
@@ -41,7 +44,7 @@
     (typeaheadNoResults)="this.typeaheadNoResults($event)"
     [typeaheadMinLength]="1"
     triggers="pointerenter:pointerout"
-    [adaptivePosition]="false"
+    [adaptivePosition]="true"
     placement="top"
     [ngClass]="cmclass"
     [tabindex]="tabIDX"

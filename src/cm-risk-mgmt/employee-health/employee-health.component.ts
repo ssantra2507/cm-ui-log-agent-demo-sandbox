@@ -12,6 +12,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -98,6 +99,7 @@ import { EmployeeHealthTestIds } from './employee-health.testids';
   // Required: Alloy <sympl-tabs> are web components and need ViewEncapsulation.None for ::ng-deep styling.
   encapsulation: ViewEncapsulation.None,
   templateUrl: './employee-health.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./employee-health.component.scss'],
 })
 export class EmployeeHealthComponent
@@ -290,7 +292,6 @@ export class EmployeeHealthComponent
   }
 
   /** Override to handle Alloy sympl-tabs event format and User Fields deferred rendering. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   override onTabSelect(event: any): void {
     super.onTabSelect(event);
     this.selectedTabIndex = (event?.detail?.index ?? 0) + 1;
@@ -796,10 +797,14 @@ export class EmployeeHealthComponent
               this.child?.theForm.markAsPristine();
             }
           } else {
+            this.afterAccessLogSaveFailed();
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        () => {
+          this.afterAccessLogSaveFailed();
+          this.toastService.ErrorToast();
+        }
       );
   }
 

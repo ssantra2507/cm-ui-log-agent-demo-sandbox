@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -126,6 +125,13 @@ export interface FieldData {
   rangeConfig?: FormlyFieldConfig | null;
   indicatorName?: string;
   isMoment?: boolean;
+  /** Reads the live Focus study OID from a sibling control — used by
+   *  ProcessFocusMultiselectComponent to scope its search to the selected Focus. */
+  getFocusOID?: () => number;
+  /** Reads the live Focus study Name from a sibling control — used by
+   *  ProcessFocusMultiselectComponent for its "Focus ID - <id> does not exist in <FocusName>
+   *  process." message. */
+  getFocusName?: () => string;
 }
 /** custom Type to check the grid field visibility */
 export type gridFieldVisibility = {
@@ -328,6 +334,48 @@ export class RulesService {
    */
   public setContext(context: ContextInterface): void {
     this.context = context;
+    if (context) {
+      // Most recent claim last, so `releaseContext` can hand the context back to whoever held it before.
+      this.liveContexts = this.liveContexts.filter((ref) => {
+        const live = ref.deref();
+        return live !== undefined && live !== context;
+      });
+      this.liveContexts.push(new WeakRef(context));
+    }
+  }
+
+  /**
+   * Every context that has claimed this service and not yet released it, oldest first.
+   *
+   * Held as `WeakRef`s so this list can never be what keeps an owner alive. `cm-tab-user-fields` releases
+   * itself in `ngOnDestroy`, but an owner that claimed and never released (none today: `setContext` has a
+   * single caller) would otherwise be pinned by this root service, which is the leak `releaseContext` exists
+   * to fix. Such an entry drops out once its owner is collected.
+   */
+  private liveContexts: WeakRef<ContextInterface>[] = [];
+
+  /**
+   * Releases a context whose owner is being destroyed.
+   *
+   * This service is `providedIn: 'root'`, so a `context` left pointing at a destroyed `cm-tab-user-fields`
+   * keeps that component — its whole form, model and raw data — reachable for the life of the app. For a
+   * 1000-field Form Definition preview that was tens of MB per close, held until another surface happened
+   * to claim the context.
+   *
+   * When the released owner holds the context, it goes back to the most recent owner still alive (another
+   * user-fields on screen behind a modal, say), so that surface keeps working without having to re-claim;
+   * with no live owner left it is `null`, which every claim site already treats as "re-claim on next use"
+   * (`formRawData?.Name !== context?.formRawData?.Name`).
+   * @param context - the context whose owner is going away
+   */
+  public releaseContext(context: ContextInterface): void {
+    this.liveContexts = this.liveContexts.filter((ref) => {
+      const live = ref.deref();
+      return live !== undefined && live !== context;
+    });
+    if (this.context === context) {
+      this.context = this.liveContexts[this.liveContexts.length - 1]?.deref() ?? null;
+    }
   }
   /**
    * Set Grid Curent Row
@@ -794,6 +842,29 @@ export class RulesService {
     return true;
   }
 
+  /** Parses a CheckBox value, handling the literal string "True"/"False"/"Yes"/"No"/"Y"/"N" — `Boolean('False')` is `true` in JS. */
+  private toCheckboxBoolean(value: unknown): unknown {
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'false' || normalized === 'no' || normalized === 'n') {
+        return false;
+      }
+      if (normalized === 'true' || normalized === 'yes' || normalized === 'y') {
+        return true;
+      }
+      // Empty string should be treated as falsy
+      if (normalized === '') {
+        return false;
+      }
+    }
+    // For boolean values, return as-is
+    if (typeof value === 'boolean') {
+      return value;
+    }
+    // For other truthy values, convert to boolean
+    return value ? Boolean(value) : value;
+  }
+
   /**
    * Equals condition
    * @param condition rule condition
@@ -833,8 +904,8 @@ export class RulesService {
       if (userFieldType) {
         switch (userFieldType) {
           case BaseFieldTypes.CheckBox: {
-            checkValue = checkValue ? Boolean(checkValue) : checkValue;
-            value = value ? Boolean(value) : value;
+            checkValue = this.toCheckboxBoolean(checkValue);
+            value = this.toCheckboxBoolean(value);
             break;
           }
           case BaseFieldTypes.DateField: {
@@ -902,6 +973,14 @@ export class RulesService {
           case BaseFieldTypes.YesNoUnknown:
           case BaseFieldTypes.YesNoNABlank:
           case BaseFieldTypes.YesNoUnknownBlank: {
+            // A plain screen checkbox (e.g. Priority) bound via AppVar emits a real boolean,
+            // but YesNo conditions compare against the legacy 'Y'/'N' UserEntered values.
+            if (typeof value === 'boolean') {
+              value = value ? 'Y' : 'N';
+            }
+            if (typeof checkValue === 'boolean') {
+              checkValue = checkValue ? 'Y' : 'N';
+            }
             //This is a grid-based value, have 'label' and 'value' fields
             if (value?.value !== null && value?.value !== undefined) {
               value = value?.value;
@@ -1019,7 +1098,6 @@ export class RulesService {
       let checkValues = this.processValues(condition.Values);
       if (Array.isArray(value) && value?.length > 0) {
         isInList = _find(checkValues, (val: UserFormRuleConditionValue) =>
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           value?.some((item) => {
             if (+item?.OID) {
               return +item?.OID === +val?.DictionaryTerm?.OID;
@@ -1126,17 +1204,22 @@ export class RulesService {
       case RuleOperator.HasAnyValue:
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => {
-            if (
-              (typeof val === 'object' && val?.OID && val?.OID !== 0) ||
-              (val[condition.FieldID] && val[condition.FieldID] !== '')
-            ) {
-              return true;
-            } else {
-              //condition for multi-text string if no oid as literal string for multi-text
-              // false if this condition fails and maintaining existing false for failed condition
-              let hasValueinMultiText = value.some(values => !!values) ? true : false;
-              return hasValueinMultiText;
+            if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
+              const nested = val[condition.FieldID];
+              if (nested !== undefined) {
+                return typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) > 0;
+              }
             }
+            return !!val; // for primitives in array
           });
           isMet = dictFieldCondition ? true : false;
         } else {
@@ -1147,8 +1230,21 @@ export class RulesService {
         if (Array.isArray(value)) {
           // true if all values are empty or OID=0
           let dictFieldCondition = value.every((val) => {
-            if (typeof val === 'object') {
-              return (val?.OID === 0 || val?.OID === '0') && (!val[condition.FieldID] || val[condition.FieldID] === '');
+            if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
+              const nested = val[condition.FieldID];
+              if (nested !== undefined) {
+                const rowHasValue = typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+                return !rowHasValue;
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) <= 0;
+              }
             }
             return !val; // for primitives in array
           });
@@ -1260,15 +1356,43 @@ export class RulesService {
       if (fieldValue === null && this.context?.formRawData?.Data) {
         const userFieldData = this.context?.formRawData?.Data.find((d) => d.FieldID === condition?.FieldID);
         if (userFieldData) {
-          fieldValue = userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+          fieldValue = this.getRawDataFieldValue(condition.FieldID, userFieldData);
         }
       }
     } else if (condition.ApplicationVariableOID) {
       fieldValue = this.getAppVarData(condition.ApplicationVariableOID);
     }
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.GenericValue(fieldValue);
   }
+  /**
+   * Value of a field read from the saved data, shaped like the value its control would give once built.
+   * On a deferred User Fields tab the on-load rules can run before formly has created the controls; a single-select
+   * control's value is its item value / OID (LogicalValue), not the label (DisplayValue), so comparing the label would
+   * make the condition fail on load even though it passes once the control exists.
+   * @param fieldID field ID
+   * @param userFieldData saved data row of the field
+   * @returns the field value
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private getRawDataFieldValue(fieldID: string, userFieldData: UserFormFieldData): any {
+    const hasLogicalValue = userFieldData.LogicalValue !== null && userFieldData.LogicalValue !== undefined && userFieldData.LogicalValue !== '';
+    switch (this.context?.userFields?.get(fieldID)?.Type) {
+      case BaseFieldTypes.SelectSingleFromList:
+        if (hasLogicalValue) {
+          return userFieldData.LogicalValue;
+        }
+        break;
+      case BaseFieldTypes.SelectSingleFromLookup:
+        if (hasLogicalValue) {
+          // Lookup LogicalValue is the row OID; keep the raw value if it isn't numeric rather than returning NaN
+          const oid = Number(userFieldData.LogicalValue);
+          return Number.isNaN(oid) ? userFieldData.LogicalValue : oid;
+        }
+        break;
+    }
+    return userFieldData.DisplayValue ?? userFieldData.LogicalValue ?? null;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private GenericValue(value: any): any {
     if (typeof value === 'string') {
@@ -1783,6 +1907,20 @@ export class RulesService {
    */
   visibilityTabCheck(fieldID: string, isVisible: boolean) {
     this.tabIsVisibleModel.next(this.context.theModel);
+    this.applyTabDomVisibility(fieldID, isVisible);
+  }
+
+  /**
+   * Applies (or re-applies) the show/hide DOM style for a tab header, without emitting
+   * tabIsVisibleModel. Split out of visibilityTabCheck so the tab component can re-apply
+   * visibility once the (lazily rendered) tabset DOM exists — the rule pass may run before
+   * the tab <li> elements are in the DOM, at which point the querySelectorAll below finds
+   * nothing and the hide is silently lost. Callers that only need to re-sync the DOM to the
+   * model use this method to avoid re-triggering the tabIsVisibleModel subscription (infinite loop).
+   * @param fieldID field ID
+   * @param isVisible is field visible
+   */
+  applyTabDomVisibility(fieldID: string, isVisible: boolean) {
     const tabIndex = this.context.theModel.tabList.indexOf(fieldID);
     if (tabIndex > -1) {
       // Array.from converts NodeList to array
@@ -2546,9 +2684,35 @@ export class RulesService {
     const fieldIDs = action?.FieldIDs || [];
 
     const tryRun = () => {
-      const allControlsReady = fieldIDs.every(
-        (fieldID) => !!this.context.theForm?.get(fieldID) || !!this.context.userFields?.get(fieldID)
-      );
+      // Check if ALL target fields' FormControls actually exist in the form
+      // (not just metadata in userFields — dynamically created fields may have metadata
+      // but their controls haven't been built yet, causing SetValue to fail silently)
+      const allControlsReady = fieldIDs.every((fieldID) => {
+        // Check main form
+        if (this.context.theForm?.get(fieldID)) {
+          return true;
+        }
+
+        // Check grid rows if this is a grid-based field
+        if (this.gridRows && (this.gridCurentRowIndex >= 0 || index >= 0)) {
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (this.gridRows[rowIndex]?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        // Check grid via MemberOf
+        const memberOf = this.context.userFields?.get(fieldID)?.MemberOf;
+        if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
+          const gridArray = this.context.theForm?.get(memberOf) as FormArray;
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (gridArray?.at(rowIndex)?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        return false;
+      });
 
       if (allControlsReady) {
         this.actionSetValue(action, conditionMet, index);
@@ -2558,7 +2722,7 @@ export class RulesService {
           tryRun();
         }, delay);
       } else {
-        console.warn('actionSetValue not called');
+        console.warn('actionSetValue not called - target field control(s) not ready after retries:', fieldIDs);
       }
     };
 
@@ -3033,7 +3197,7 @@ export class RulesService {
           const hasAnyData = gridData.some((rowData) => {
             const value = rowData.DisplayValue || rowData.LogicalValue;
             return value && value !== '' && value !== '0' &&
-              // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-explicit-any
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               !(typeof value === 'object' && value && (value as any).OID === 0);
           });
 
@@ -3051,7 +3215,7 @@ export class RulesService {
 
           const value = fieldData.DisplayValue || fieldData.LogicalValue;
           const isEmpty =
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unnecessary-type-assertion
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
 
           if (isEmpty) return true; // Mandatory field is empty

@@ -254,7 +254,8 @@ export class RuleIndicatorProcessingComponent
    * both Save Changes and Discard Changes itself via `submitAllTabsDirect()` — the base `cancelForm()`
    * couldn't be reused for this (its Discard branch is hard-coded to close with no API call, but this
    * form's Discard Changes must also submit — user feedback) — so nothing calls this directly today.
-   * Kept as a reasonable equivalent (submit every dirty tab, then close) to satisfy the abstract contract.
+   * Kept as a reasonable equivalent (submit every dirty tab; the pill stays open, per AB) to satisfy the
+   * abstract contract.
    */
   public saveForm(): void {
     this.submitAllTabsDirect(this.dirtyTabIds());
@@ -809,10 +810,6 @@ export class RuleIndicatorProcessingComponent
    * mid-sequence. A plain footer-button Save on one tab also fires that tab's `settled` output, but
    * finds this queue empty and is a no-op (see `onTabSettled()`). */
   private sequentialSaveQueue: RuleIndicatorProcessingTabId[] = [];
-  /** True while the current sequence should close the pill once the queue drains — set only when
-   * `submitAllTabsDirect()` actually had something to submit, so `onTabSettled()`'s own trailing call
-   * (after the last tab's submit settles) knows to call `leavePage()` instead of silently stopping. */
-  private closingAfterSequentialSave = false;
 
   /**
    * The one gate every close goes through (footer Cancel, pill X — CF-005 — both route here). Does NOT
@@ -829,8 +826,9 @@ export class RuleIndicatorProcessingComponent
    *   instruction that Discard should also submit).
    * - **Save Changes** reveals errors on all dirty tabs, finds the first invalid tab, and switches to it.
    *   If any tab is invalid, submission is blocked and the pill stays open so the user can see and fix
-   *   errors. Only once every dirty tab is valid does it call `submitAllTabsDirt()` (submits every
-   *   changed tab's API, no per-tab confirm, then closes).
+   *   errors. Only once every dirty tab is valid does it call `submitAllTabsDirect()` (submits every
+   *   changed tab's API, no per-tab confirm). User feedback (AB): a successful submit no longer closes
+   *   the pill either — it stays open, same as Save Changes' own invalid-tab path above.
    *
    * This is why the base `ModuleComponent.cancelForm()` modal isn't reused here even though its button
    * shape matches — this page's own Save/Discard button bodies both diverge from its hard-coded behaviour.
@@ -884,13 +882,14 @@ export class RuleIndicatorProcessingComponent
 
   /**
    * Walks every tab in `dirty` one at a time — each one's own `submitDirect()` (validate + `POST`, no
-   * confirm dialog, the shell's own Unsaved-Changes modal already asked once) — and closes the pill once
-   * the whole queue has drained. Driven by both the Unsaved-Changes modal's **Save Changes**
-   * (`closeShell()`) and the abstract `saveForm()` contract.
+   * confirm dialog, the shell's own Unsaved-Changes modal already asked once). User feedback (AB):
+   * **Save Changes no longer closes the pill** — once every change is processed it stays open on the
+   * page (each tab's own success toast is the feedback), the same way a plain footer-button Process
+   * leaves the pill open. Driven by both the Unsaved-Changes modal's **Save Changes** (`closeShell()`)
+   * and the abstract `saveForm()` contract.
    */
   private submitAllTabsDirect(dirty: RuleIndicatorProcessingTabId[]): void {
     this.sequentialSaveQueue = [...dirty];
-    this.closingAfterSequentialSave = this.sequentialSaveQueue.length > 0;
     this.advanceSequentialSave();
   }
 
@@ -905,13 +904,11 @@ export class RuleIndicatorProcessingComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
+  /** Once the queue drains, there is nothing further to do — the pill stays open (user feedback, AB).
+   * Each tab's own `submitDirect()` already shows its own success toast and clears its dirty state. */
   private advanceSequentialSave(): void {
     const next = this.sequentialSaveQueue.shift();
     if (!next) {
-      if (this.closingAfterSequentialSave) {
-        this.closingAfterSequentialSave = false;
-        this.leavePage(this.theData, this.accessLog);
-      }
       return;
     }
     this.focusTab(next);
@@ -919,11 +916,10 @@ export class RuleIndicatorProcessingComponent
   }
 
   /** Every `SequentialSaver`'s `settled` output routes here (see each tab's template binding). Only
-   * advances the queue mid-sequence (including the trailing call that closes the pill once the queue has
-   * drained) — a standalone footer-button Save on one tab also fires this, but finds both the queue
-   * empty and `closingAfterSequentialSave` false, so it's a no-op. */
+   * advances the queue mid-sequence — a standalone footer-button Save on one tab also fires this, but
+   * finds the queue empty and is a no-op. */
   onTabSettled(): void {
-    if (this.sequentialSaveQueue.length === 0 && !this.closingAfterSequentialSave) {
+    if (this.sequentialSaveQueue.length === 0) {
       return;
     }
     this.advanceSequentialSave();
@@ -950,7 +946,7 @@ export class RuleIndicatorProcessingComponent
    * same row as the real action, with `DataSaved` following from it. Correlating to the page's own
    * `AccessLogID` (the one entry log `logEntryAccess()` posts on open) was the bug — every action ended up
    * updating *that* row instead of creating its own, so later actions overwrote earlier ones. A plain
-   * `Access` (tab click) is the entry call alone — nothing to close. Each row still names which section
+   * `Access` (tab click) is closed straight away too (AB#1778958: a `Cancel` exit, sent as Access). Each row still names which section
    * (Worklist Rules → STPW, Indicators → STP) the action actually touched.
    */
   private logAction(action: AccessLogAction, functionCode: MidasFunctions): void {
@@ -959,10 +955,13 @@ export class RuleIndicatorProcessingComponent
     }
     this.accesslogService.addAuditLog(this.buildAccessLog(AccessLogAction.Access, 0, functionCode)).subscribe({
       next: (pairLogID: number) => {
-        if (action === AccessLogAction.Access) {
+        if (!(pairLogID > 0)) {
           return;
         }
-        this.accesslogService.addAuditLog(this.buildAccessLog(action, pairLogID, functionCode)).subscribe({
+        // AB#1778958: a plain Access (tab/rail click) is closed straight away too (Cancel -> Access exit), or
+        // the row kept a blank Date/Time Out
+        const exitAction = action === AccessLogAction.Access ? AccessLogAction.Cancel : action;
+        this.accesslogService.addAuditLog(this.buildAccessLog(exitAction, pairLogID, functionCode)).subscribe({
           error: (err) => console.error('Error adding audit log', err),
         });
       },

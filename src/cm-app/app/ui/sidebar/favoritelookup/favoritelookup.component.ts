@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
@@ -14,6 +14,7 @@ import { AuthenticationService, DictionaryService, FavoritesService } from 'src/
   standalone: false,
   selector: 'app-favoritelookup',
   templateUrl: './favoritelookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./favoritelookup.component.scss'],
 })
 
@@ -285,6 +286,13 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     let returnValue = false;
     // Only required to check selected favorites that have no secondary favorite
     if (!this.favoriteHasValue(this.secondaryFavorite)) {
+      // AB#1773998: every RDE Definition favorite opens the same combined listing, so allow only one.
+      if (
+        this.dictionaryService.isRdeDefinitionFunction(this.primaryFavorite.Code) &&
+        this.selectedFavorites.some((favorite) => this.dictionaryService.isRdeDefinitionFunction(favorite.FunctionCode))
+      ) {
+        return true;
+      }
       // Get translated Generic Focus name
       const newFavoriteName = this.favoriteService.getFocusText(this.primaryFavorite.Name);
       // Loop selected favorite list

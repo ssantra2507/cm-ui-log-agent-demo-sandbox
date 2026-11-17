@@ -28,6 +28,11 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
 
   protected subSink = new SubSink();
 
+  /** Subscriptions made in this constructor. Kept apart from `subSink` because `ModuleComponent` redeclares
+   *  `subSink`, which replaces this class's instance after `super()` returns - anything sunk into it here
+   *  would be orphaned and never unsubscribed (AB#1799473). Released by `unsubscribeBaseSubscriptions()`. */
+  private readonly baseSubSink = new SubSink();
+
   /**
    * When Navigation.renavigate()'s siblingItem branch had to re-navigate here (this shell wasn't
    * mounted) instead of emitting on `pillTabSwitch`, it carries the actually-requested sibling
@@ -57,14 +62,21 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     this.requestedSiblingFunctionCode = router.currentNavigation?.()?.extras?.state?.navParams
       ?.pillTabSwitchFunctionCode as MidasFunctions | undefined;
     if (this.fieldRulesService) {
-      this.fieldRulesService.showRules$.subscribe((value) => {
+      this.baseSubSink.sink = this.fieldRulesService.showRules$.subscribe((value) => {
         this.isShowRules = value;
       });
     }
   }
 
   ngOnDestroy() {
+    this.unsubscribeBaseSubscriptions();
     this.subSink.unsubscribe();
+  }
+
+  /** Releases the subscriptions this base class made in its constructor. Subclasses that override
+   *  `ngOnDestroy` without calling `super.ngOnDestroy()` (e.g. `ModuleComponent`) must call this. */
+  protected unsubscribeBaseSubscriptions(): void {
+    this.baseSubSink.unsubscribe();
   }
 
   /** getOrInitializePill - Gets the index of the page in question or returns a new instantiated pill index. Note: this.footerItemIndex is set in this method.
@@ -248,7 +260,6 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
   }
 
   /** storeData is used to return the data to be saved by the open items service when the user leaves the page */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   protected abstract getDataToStore(): S | string;
 
   /** Base function to get data. Overriden in ModuleComponent to assign common fields */
@@ -341,6 +352,23 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
   public closeAllModals(): void {
     for (let i = 1; i <= this.modalService.getModalsCount(); i++) {
       this.modalService.hide(i);
+    }
+  }
+
+  /**
+   * Closes every modal still open on this component's `BsModalService` once the user has been logged out.
+   *
+   * A lazy-loaded module that imports `CmCoreModule` gets its own `BsModalService` (`ModalModule.forRoot()`),
+   * and `AuthenticationService.logout()` only hides the root instance's modals — so these stayed drawn over
+   * the login page (AB#1780054). Call it from `ngOnDestroy`. It runs on logout only: `hide()` without an id
+   * is deferred, so on an ordinary navigation it would also take down a modal the next screen opens.
+   * @param loggedIn - the current `AuthenticationService.isUserLoggedIn()` state
+   */
+  protected closeModalsOnLogout(loggedIn: boolean): void {
+    if (!loggedIn && this.modalService?.getModalsCount() > 0) {
+      // Not `closeAllModals()`: its `hide(1..count)` guesses ids, but ngx-bootstrap ids come from a
+      // session-wide counter, so after a few modals `hide(1)` misses the open one and strips only its backdrop.
+      this.modalService.hide();
     }
   }
 }

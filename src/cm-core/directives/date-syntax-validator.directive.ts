@@ -5,7 +5,6 @@ import { CMValidators } from '../classes/validators';
 /** Creates a directive to use the Date Syntax Validator in template driven forms */
 @Directive({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/directive-selector
   selector: '[appDateSyntaxValidator]',
   providers: [{ provide: NG_VALIDATORS, useExisting: DateSyntaxValidatorDirective, multi: true }],
 })

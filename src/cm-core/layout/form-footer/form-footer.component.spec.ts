@@ -326,6 +326,37 @@ describe('FormFooterComponent', () => {
     });
   });
 
+  describe('testIds', () => {
+    it('should render no data-testid attributes by default', () => {
+      expect(fixture.nativeElement.querySelector('[data-testid]')).toBeNull();
+    });
+
+    it('should apply testIds to saveClose, save and cancel in edit mode', () => {
+      fixture.componentRef.setInput('testIds', { saveClose: 'tid-save-close', save: 'tid-save', cancel: 'tid-cancel' });
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('sympl-primary-button')).attributes['data-testid']).toBe('tid-save-close');
+      expect(fixture.debugElement.query(By.css('sympl-secondary-button')).attributes['data-testid']).toBe('tid-save');
+      expect(fixture.debugElement.query(By.css('sympl-tertiary-button')).attributes['data-testid']).toBe('tid-cancel');
+    });
+
+    it('should apply testIds.close in inquiry mode', () => {
+      fixture.componentRef.setInput('mode', 'inquiry');
+      fixture.componentRef.setInput('testIds', { close: 'tid-close' });
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('sympl-secondary-button')).attributes['data-testid']).toBe('tid-close');
+    });
+
+    it('should apply testIds.saveClose to the split button', () => {
+      fixture.componentRef.setInput('saveMenuOptions', [{ key: 'saveClose', text: 'Save & close' }]);
+      fixture.componentRef.setInput('testIds', { saveClose: 'tid-split' });
+      fixture.detectChanges();
+
+      expect(fixture.debugElement.query(By.css('sympl-split-button')).attributes['data-testid']).toBe('tid-split');
+    });
+  });
+
   describe('content projection', () => {
     @Component({
       standalone: true,

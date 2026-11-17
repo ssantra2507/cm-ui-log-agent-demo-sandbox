@@ -286,6 +286,7 @@ export class FocusEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(true);
@@ -619,7 +620,6 @@ export class FocusEntryComponent
 
             /** Generate document button click execution block */
             if (this.documentGenerateSelectied !== null) {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
 
               if (this.documentGenerateSelectied === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
@@ -638,7 +638,6 @@ export class FocusEntryComponent
             }
             /** End */
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
             this.AccessLogSaved = true;
             this.onClosePillRemoveDocDetails(this.storageKey);
             this.toastService.successToast();
@@ -694,8 +693,13 @@ export class FocusEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   protected getDataToStore() {
@@ -985,7 +989,6 @@ export class FocusEntryComponent
       const normalizedOriginal = this.originalFocusID?.toUpperCase() || '';
 
       if (normalizedValue === normalizedOriginal) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return of(null);
       } else {
         // Send uppercased value for case-insensitive duplicate check

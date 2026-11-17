@@ -18,7 +18,7 @@
       formArrayName="OldComment"
       class="old-comment"
       [ngClass]="{
-        'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
+        'mb-3': getDisplayText($safeNavigationMigration(getOldComment()?.controls[0]))?.charCodeAt(0) !== 4,
         'old-comments-sidebar': inSidebar && showTemplateSelection,
         'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection,
         'full-height-comments': disabled || viewonly
@@ -189,12 +189,13 @@
           <span class="text-invalid pt-1 pt-sm-0 error--spl-char">{{
             ' Cannot contain ' + commentForm?.get('NewComment')?.errors['invalidCacheCharacters']
           }}</span>
-          } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen <
+          } @if (maxlen ? maxlen < commentForm?.get('NewComment')?.value?.length :
+          textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
           commentForm?.get('NewComment')?.value?.length) {
           <span class="text-invalid pt-1 error--char-limit">
             Total
             {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-            length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : this.maxlen }}.</span
+            length cannot exceed {{ maxlen || (this.fieldDataType === 'WordProcessing' ? 240 : 32500) }}.</span
           >
           } @if (showCounter  && !documentList) {
           <div class="row ps-0 pt-1 pt-sm-0 counter-qualifying">

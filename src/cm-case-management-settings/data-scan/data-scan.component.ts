@@ -6,6 +6,7 @@ import {
   OnInit,
   ViewChild,
   HostListener,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -47,6 +48,7 @@ const TAB_FUNCTION_CODES: Record<string, MidasFunctions> = {
   styleUrls: ['./data-scan.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     CmCoreModule,

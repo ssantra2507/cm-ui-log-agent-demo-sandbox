@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, forwardRef } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, forwardRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ControlValueAccessor,
@@ -18,6 +18,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   selector: 'cm-comment',
   template: '',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => StubCommentComponent), multi: true }],
 })
 class StubCommentComponent implements ControlValueAccessor {

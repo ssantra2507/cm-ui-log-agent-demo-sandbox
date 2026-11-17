@@ -91,7 +91,7 @@ describe('FocusStudyLandingComponent', () => {
     const spinnerSpy = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
 
     await TestBed.configureTestingModule({
-      imports: [FocusStudyLandingComponent, ModalModule.forRoot()],
+      imports: [FocusStudyLandingComponent, ModalModule],
       providers: [
         { provide: AuthenticationService, useValue: authServiceSpy },
         {

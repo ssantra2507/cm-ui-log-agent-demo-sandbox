@@ -34,7 +34,6 @@ export class DatavisionNavigatorService {
    */
   getSections(): Observable<DatavisionSection[]> {
     // Call real API with 'N' as parent key for top-level nodes
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return (this.indicatorProfileService.dVNavNodeGet('N') as Observable<Record<string, unknown>>).pipe(
       map((response) => {
         return this.mapApiResponseToSections(response);
@@ -50,7 +49,6 @@ export class DatavisionNavigatorService {
    */
   getChildNodes(parentKey: string): Observable<DatavisionNode[]> {
     // Call real API with parentKey
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return (this.indicatorProfileService.dVNavNodeGet(parentKey) as Observable<Record<string, unknown>>).pipe(
       map((response) => {
         return this.mapApiResponseToNodes(response);
@@ -64,7 +62,6 @@ export class DatavisionNavigatorService {
    * Payload: <DVNavNodeFind><CurrentKey>parentKey</CurrentKey><SearchString>searchTerm</SearchString></DVNavNodeFind>
    */
   findNodeByIndicatorCode(parentKey: string, searchTerm: string): Observable<string> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.indicatorProfileService.dVNavNodeFind(parentKey, searchTerm) as Observable<string>;
   }
 

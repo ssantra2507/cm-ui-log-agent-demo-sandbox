@@ -101,7 +101,6 @@ interface statusOptions {
 /** component declarator for the worklist component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-worklist',
   templateUrl: './worklist.component.html',
   styleUrls: ['./worklist.component.scss'],
@@ -277,7 +276,7 @@ export class WorklistComponent
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
     this.closeEvent = 'CloseBrowser';
-    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    // AB#1778958: no exit on pagehide - a refresh restores the pill with this row, which closes it later
   }
 
   /** Constructor for current instance
@@ -1085,6 +1084,8 @@ export class WorklistComponent
       ? 'MIDUR'
       : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
     const dbFilePrefix = ruleTriggerTargetFile?.split('(')[0];
+    // Rule's "Appear more than once" setting. Undefined when the rule has no loaded definition (e.g. HCM).
+    const worklistDupsOK: boolean = this.activeRulesObject[this.worklists[index]?.RuleOID]?.WorklistDupsOK;
     const accessFocusType = this.authenticationService?.isAFocusRule(pRule as MidasFunctions);
     if (!accessFocusType) {
       // Access Function is not Focus
@@ -1099,7 +1100,8 @@ export class WorklistComponent
         dbFilePrefix,
         nonPatientID,
         nonPatientName,
-        nonPatientName ? { NonPatientName: nonPatientName } : {}
+        nonPatientName ? { NonPatientName: nonPatientName } : {},
+        worklistDupsOK
       );
     } else {
       // Access Function is Focus
@@ -1133,7 +1135,8 @@ export class WorklistComponent
               dbFilePrefix,
               nonPatientID,
               nonPatientName,
-              addlParams
+              addlParams,
+              worklistDupsOK
             );
           } else {
             // Access and Trigger Focus levels are different. Open Focus Lookup to get focus form.
@@ -1159,6 +1162,7 @@ export class WorklistComponent
    * @param dbFilePrefix - string - access global string for database for trigger function
    * @param nonPatientID - any - ID Value for non-patients
    * @param nonPatientName - any - Name Value for non-patients
+   * @param worklistDupsOK - boolean - Rule's "Appear more than once" setting; checked loads the form, unchecked opens the episode modal
    */
   launchLookupOrEpisode(
     pRule: MidasFunctions,
@@ -1171,22 +1175,33 @@ export class WorklistComponent
     dbFilePrefix: string,
     nonPatientID: string,
     nonPatientName: string,
-    addlParams: EpisodeLUParameters
+    addlParams: EpisodeLUParameters,
+    worklistDupsOK?: boolean
   ) {
     const dbAccessReferenceArray = dbAccessReference;
     // .Net hardcodes nonPatientOID as the third->end characters of the nonPatient ID
     const nonPatientOID = nonPatientID ? Number.parseInt(nonPatientID.substring(2) || nonPatientID, 10) : null;
     const featureLevel = this.cmFunctions.getFunctionFromFunctionCode(pRule)?.FeatureLevel;
-    const dbAccessReferenceArrayCondition = dbAccessReferenceArray?.find((data) => data === dbFilePrefix) && episodeOID;
+    // "Appear more than once" drives the choice for patients and non-patients alike. When the rule does not
+    // carry the setting, fall back to checking that the trigger matches the access function and the row has
+    // its EpisodeOID (evaluated before the non-patient branch below swaps in the non-patient OID).
+    const dbAccessReferenceArrayCondition =
+      worklistDupsOK ?? !!(dbAccessReferenceArray?.find((data) => data === dbFilePrefix) && episodeOID);
     switch (featureLevel) {
       case FeatureLevel.Patient:
         if (patientOID > 0) {
-          if (dbAccessReferenceArrayCondition) {
-            // The same trigger is launching the access function, and we have all information. Load the form directly.
-            this.loadFeature(patientOID, 0, episodeOID, focusDefn, pRule, null);
-          } else {
-            this.getEpisodes(pRule, 0, patientOID, userOID, episodeOID, null, null, focusDefn, addlParams);
-          }
+          this.loadFeatureOrGetEpisodes(
+            dbAccessReferenceArrayCondition,
+            pRule,
+            patientOID,
+            0,
+            episodeOID,
+            focusDefn,
+            userOID,
+            null,
+            null,
+            addlParams
+          );
         } else {
           // Something has gone horribly wrong. Can this even happen?
         }
@@ -1324,7 +1339,18 @@ export class WorklistComponent
               pRule !== MidasFunctions.MRI
             ) {
               // The same trigger is launching the access function, and we have all information. Load the form directly.
-              this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, nonPatientName);
+              this.loadFeatureOrGetEpisodes(
+                dbAccessReferenceArrayCondition,
+                pRule,
+                patientOID,
+                encounterOID,
+                episodeOID,
+                focusDefn,
+                userOID,
+                nonPatientID,
+                nonPatientName,
+                addlParams
+              );
             } else {
               this.getEpisodes(
                 pRule,
@@ -1366,12 +1392,19 @@ export class WorklistComponent
           if (pRule !== 'FPRE' && pRule !== 'FPRI') {
             episodeOID = nonPatientOID;
           }
-          if (dbAccessReferenceArrayCondition) {
-            // The same trigger is launching the access function, and we have all information. Load the form directly.
-            this.loadFeature(0, 0, episodeOID, focusDefn, pRule, nonPatientName);
-          } else {
-            this.getEpisodes(pRule, 0, 0, userOID, episodeOID, nonPatientID, nonPatientName, focusDefn, addlParams);
-          }
+          // Same decision as patients: a single-episode row loads the form, otherwise pick from the episode modal.
+          this.loadFeatureOrGetEpisodes(
+            dbAccessReferenceArrayCondition,
+            pRule,
+            0,
+            0,
+            episodeOID,
+            focusDefn,
+            userOID,
+            nonPatientID,
+            nonPatientName,
+            addlParams
+          );
         }
         break;
       case FeatureLevel.Employee:
@@ -1408,6 +1441,48 @@ export class WorklistComponent
           MessageIcon.warning,
           [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
         );
+    }
+  }
+
+  /** loadFeatureOrGetEpisodes is the shared worklist decision for patient and non-patient rows alike.
+   * @param canLoadDirectly - boolean - True when the row identifies a single episode ("Appear more than once" checked)
+   * @param pRule - string - Access Function for entry
+   * @param patientOID - number - Internal OID for patient (0 for non-patients)
+   * @param encounterOID - number - Internal OID for encounter (or 0)
+   * @param episodeOID - number - Internal OID for episode/instance
+   * @param focusDefn - {} - JSON object containing focus definition or null
+   * @param userOID - number - Internal OID for user
+   * @param nonPatientID - string - ID Value for non-patients
+   * @param nonPatientName - string - Name Value for non-patients
+   * @param addlParams - {} - Additional parameters for the episode lookup
+   */
+  private loadFeatureOrGetEpisodes(
+    canLoadDirectly: boolean,
+    pRule: MidasFunctions,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    focusDefn: { Name: string; OID: number },
+    userOID: number,
+    nonPatientID: string,
+    nonPatientName: string,
+    addlParams: EpisodeLUParameters
+  ) {
+    if (canLoadDirectly) {
+      // The same trigger is launching the access function, and we have all information. Load the form directly.
+      this.loadFeature(patientOID, encounterOID, episodeOID, focusDefn, pRule, nonPatientName);
+    } else {
+      this.getEpisodes(
+        pRule,
+        encounterOID,
+        patientOID,
+        userOID,
+        episodeOID,
+        nonPatientID,
+        nonPatientName,
+        focusDefn,
+        addlParams
+      );
     }
   }
 
@@ -2369,11 +2444,10 @@ export class WorklistComponent
    * @param event : the change event
    */
   reviewDateCheck(item: string, i: number, event: string) {
-    const isInvalid = this.searchForm.control.get(item + 'date' + i).hasError('dateSyntax');
-    if (isInvalid) {
-      this.reviewDateErrorText[i] = 'Invalid date';
-    } else if (Utilities.validationError(this.searchForm.control.get(item + 'date' + i))) {
-      this.reviewDateErrorText[i] = Utilities.validationError(this.searchForm.control.get(item + 'date' + i)) as string;
+    const control = this.searchForm.control.get(item + 'date' + i);
+    const errorMsg = Utilities.validationError(control);
+    if (errorMsg) {
+      this.reviewDateErrorText[i] = errorMsg as string;
     } else {
       this.reviewDateErrorText[i] = '';
       if (event) {
@@ -2506,7 +2580,6 @@ export class WorklistComponent
    * @returns JSON object with batch payload
    */
   getBatchPayload(): BatchPayload {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let worklistsclonecopy: SmarTrackWorklist[] = structuredClone(this.worklists);
     worklistsclonecopy.forEach((worklist) => {
       worklist.Notes = !worklist.Notes && worklist.WorklistChanged ? '#Null#' : worklist.Notes;
@@ -2554,10 +2627,20 @@ export class WorklistComponent
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = 'STW';
+    if (action === AccessLogAction.Modify) {
+      // AB#1778958: a save is its own finished row (AccessLogService closes it as it is written); it was an exit
+      // that consumed the page's Access row, whose id the response then replaced
+      accessLog.EntryLog = true;
+      accessLog.DataSaved = true;
+      accessLog.OID = null;
+    }
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe(
+    // AB#1778958: not on subSink - the close is posted as the page is torn down
+    this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
-        this.accessLogID = response;
+        if (action === AccessLogAction.Access && !this.accessLogID) {
+          this.accessLogID = response;
+        }
       },
       (err) => console.log(err)
     );
@@ -2588,7 +2671,6 @@ export class WorklistComponent
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getDefaultFunctionCode(oid: number): any {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.worklistService.isHCM(this.activeRulesObject[oid])
       ? MidasFunctions.URE
       : this.activeRulesObject[oid]?.DefaultFunction?.Code;

@@ -21,7 +21,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionDepartments"
             [templateItem]="departmentTemplateMR"
-            [parentArray]="theModel?.AttributionDepartments"
+            [parentArray]="$safeNavigationMigration(theModel?.AttributionDepartments)"
             (changed)="onUIControlValueChange('AttributionDepartments', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -40,7 +40,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionAgencies"
             [templateItem]="agencyTemplateMR"
-            [parentArray]="theModel?.AttributionAgencies"
+            [parentArray]="$safeNavigationMigration(theModel?.AttributionAgencies)"
             (changed)="onUIControlValueChange('AttributionAgencies', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -59,7 +59,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionProviders"
             [templateItem]="providerTemplateMR"
-            [parentArray]="theModel?.AttributionProviders"
+            [parentArray]="$safeNavigationMigration(theModel?.AttributionProviders)"
             (changed)="onUIControlValueChange('AttributionProviders', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -80,7 +80,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Departments"
             [templateItem]="formMode === 'PatientRelations' ? departmentTemplatePR : departmentTemplate"
-            [parentArray]="this.theModel?.Departments"
+            [parentArray]="$safeNavigationMigration(this.theModel?.Departments)"
             (changed)="onUIControlValueChange('Departments', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -102,7 +102,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Employees"
             [templateItem]="formMode === 'PatientRelations' ? employeeTemplatePR : employeeTemplate"
-            [parentArray]="this.theModel?.Employees"
+            [parentArray]="$safeNavigationMigration(this.theModel?.Employees)"
             (changed)="onUIControlValueChange('Employees', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -127,7 +127,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="AttributionPhysicians"
             [templateItem]="physicianTemplate"
-            [parentArray]="theModel?.AttributionPhysicians"
+            [parentArray]="$safeNavigationMigration(theModel?.AttributionPhysicians)"
             (changed)="onUIControlValueChange('AttributionPhysicians', $event)"
           ></cm-dictionarymultr>
         </div>
@@ -138,7 +138,7 @@
             [disabled]="isInquiry || disableAttributionForm"
             fgName="Physicians"
             [templateItem]="physicianTemplatePR"
-            [parentArray]="theModel?.Physicians"
+            [parentArray]="$safeNavigationMigration(theModel?.Physicians)"
             (changed)="onUIControlValueChange('Physicians', $event)"
           ></cm-dictionarymultr>
         </div>

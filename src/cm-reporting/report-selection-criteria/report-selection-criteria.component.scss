@@ -1,9 +1,17 @@
 .selection-criteria-container {
   display: block;
+
+  // Report & Document Definition only (`isReportDocumentDefinition` in the .ts) — every other caller of this
+  // shared component keeps whatever color sympl-card-header applies by default.
+  .selection-criteria-heading-strong {
+    color: var(--alloy-alias-color-text-strong) !important;
+  }
 }
 
+// Leads the label, as the app's global `.required::before` does (cm-core/styles/controls.scss).
 .required-marker {
   color: var(--alloy-alias-color-status-critical-strong);
+  padding-right: 0.313rem;
 }
 
 .scrollable-entry-list {
@@ -43,7 +51,7 @@ fieldset.mb-3 {
   }
 }
 
-.invalid-feedback {
+.text-invalid {
   margin-bottom: 0.5rem;
 }
 
@@ -65,8 +73,8 @@ fieldset.mb-3 {
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
-    .date-required formly-wrapper-form-field .form-label::after {
-      content: ' *';
+    .date-required formly-wrapper-form-field .form-label::before {
+      content: '* ';
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
@@ -78,6 +86,15 @@ fieldset.mb-3 {
 
   .date-error input.date-input {
     border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+
+  // Error text sits right under the control (pt-1), not below the field's bottom margin.
+  .date-error,
+  .dict-error {
+    formly-field,
+    formly-wrapper-form-field > div {
+      margin-bottom: 0 !important;
+    }
   }
 
   .is-invalid .sympl-input-field,
@@ -105,6 +122,11 @@ fieldset.mb-3 {
   }
 
   app-user-fields-date .col-3 {
+    display: none !important;
+  }
+
+  // app-user-fields-date already renders its own error; drop the formly wrapper's duplicate.
+  formly-wrapper-form-field:has(app-user-fields-date) .invalid-feedback {
     display: none !important;
   }
 

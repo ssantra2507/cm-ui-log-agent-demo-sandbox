@@ -61,7 +61,7 @@
                     (profileTypeChange)="onProfileTypeChange($event)"
                     [disableProfileLookup]="disableProfileLookup"
                     [multiSelect]="multiSelectData"
-                    [placeholder$]="placeholderSubjectMap?.ProfileTab"
+                    [placeholder$]="$safeNavigationMigration(placeholderSubjectMap?.ProfileTab)"
                     [disableAllFacilityCheck]="disableAllFacilityCheck"
                     [restrictionData]="restrictionData"
                     [submittedIPForm]="submittedIPForm"
@@ -202,14 +202,14 @@
                   type="button"
                   text="Compile"
                   class="text-nowrap button-pad float-end"
-                  [disabled]="reportDataTransferComponent?.isCompiling()"
+                  [disabled]="$safeNavigationMigration(reportDataTransferComponent?.isCompiling())"
                   (click)="reportDataTransferComponent?.onCompile()"
                 ></sympl-primary-button>
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
                   class="text-nowrap button-pad float-end"
-                  [disabled]="reportDataTransferComponent?.isCompiling()"
+                  [disabled]="$safeNavigationMigration(reportDataTransferComponent?.isCompiling())"
                   (click)="reportDataTransferComponent?.onClear()"
                 ></sympl-tertiary-button>
 

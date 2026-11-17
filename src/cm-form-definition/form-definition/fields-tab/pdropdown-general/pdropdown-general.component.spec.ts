@@ -50,8 +50,8 @@ describe('PdropdownGeneralComponent', () => {
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
 
-        FormDefinitionService,
-        FieldTabService,
+        { provide: FormDefinitionService, useValue: { getDropdownlist: () => of({ Results: { Dict: [] } }) } },
+        { provide: FieldTabService, useValue: { setDropdownList: () => [] } },
         RDEService,
         CoreService,
         FocusService,
@@ -89,6 +89,7 @@ describe('PdropdownGeneralComponent', () => {
     const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(lbldictonaryValue));
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
+    expect(component.lblSelect as unknown[]).toEqual([{ OID: '', DisplayValue: '', Code: '', Description: '' }, ...lbldictonaryValue.Results.Dict]);
   });
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -115,5 +116,24 @@ describe('PdropdownGeneralComponent', () => {
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
     expect(component.dropdownOnChange).toBeTruthy();
+  });
+
+  it('should patch the matched dropdown entry onto the control', () => {
+    const grid = new FormGroup({
+      Font: new FormGroup({ Name: new FormControl('Font'), OID: new FormControl(''), Code: new FormControl('') }),
+    });
+    const labelFont = [{ OID: '1', DisplayValue: 'Font', Code: 'C', Description: 'Font' }];
+    const setSpy = spyOn(fieldTabService, 'setDropdownList').and.returnValue(labelFont as unknown as ReturnType<FieldTabService['setDropdownList']>);
+
+    component.dropdownOnChange(grid, 'Font', labelFont);
+
+    expect(setSpy).toHaveBeenCalledWith('Font', labelFont);
+    expect(grid.get('Font').value).toEqual({ Name: 'Font', OID: '1', Code: 'C' });
+  });
+
+  it('should unsubscribe on destroy', () => {
+    const unsubSpy = spyOn(component['subSink'], 'unsubscribe');
+    component.ngOnDestroy();
+    expect(unsubSpy).toHaveBeenCalled();
   });
 });

@@ -422,4 +422,23 @@ describe('FooterComponent', () => {
       expect(result).toBeUndefined();
     });
   });
+
+  // ============================================================
+  // pillDescriptionText
+  // ============================================================
+  describe('pillDescriptionText', () => {
+    it('should join description, descriptionMod and descriptionType with spaces', () => {
+      const item = buildItem({ description: 'A7XP9MQ2ZKL8NR5VT1YW4CH6U', descriptionMod: 'Mod', descriptionType: 'Type' });
+      expect(component.pillDescriptionText(item)).toBe('A7XP9MQ2ZKL8NR5VT1YW4CH6U Mod Type');
+    });
+
+    it('should skip empty parts', () => {
+      const item = buildItem({ description: 'DEA_RISK_ANGULAR_DOCUMENT', descriptionMod: '', descriptionType: '' });
+      expect(component.pillDescriptionText(item)).toBe('DEA_RISK_ANGULAR_DOCUMENT');
+    });
+
+    it('should return an empty string when item is null', () => {
+      expect(component.pillDescriptionText(null)).toBe('');
+    });
+  });
 });

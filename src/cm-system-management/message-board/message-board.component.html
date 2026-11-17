@@ -142,7 +142,7 @@
           <tr class="align-top" [class.expired-row]="isExpired(message)" (dblclick)="openEditPanel(message)">
             <td class="p-2"><span class="cell-text">{{ message.EndDate ? (message.EndDate | date: 'MM/dd/yyyy') : '' }}</span></td>
             <td class="p-2"><span class="cell-text">{{ formatTime(message.EndTime) }}</span></td>
-            <td class="p-2"><span class="cell-text">{{ formatName(message.From?.Name) }}</span></td>
+            <td class="p-2"><span class="cell-text">{{ formatName($safeNavigationMigration(message.From?.Name)) }}</span></td>
             <td class="p-2 subject-col">
               <div class="subject-cell">
                 <span class="cell-text">{{ message.Subject }}</span>
@@ -199,13 +199,13 @@
     <!-- bottom bar (page actions) -->
     <div class="message-board-footer bottom-buttons global-actions">
       <div class="button-section d-flex justify-content-end">
-        <sympl-tertiary-button
+        <sympl-primary-button
           type="button"
           text="Cancel"
           class="text-nowrap"
           aria-label="Close Message Board"
           (click)="onCancel()"
-        ></sympl-tertiary-button>
+        ></sympl-primary-button>
       </div>
     </div>
   </div>

@@ -617,6 +617,11 @@ export enum DictionaryEnum {
   SNOMEDHierarchy = 'SNOMEDHierarchy_2199',
   SpcChartTypes = 'SpcChartTypes_2076',
   Specialties = 'Specialties_4',
+  // Column Collection editor (17.10) "Collection fields" picker (`cm-dictionarymultr`, `SQLReporting/ColumnCollections.vb`
+  // `SQLCCColumn1Load`). Promoted to a real member, same as `CareManagementDocuments`/`DocumentFunctions` above —
+  // left inside the "keep in sync with mmEnum.mac" comment block below, `dictionaryList[dictionary]` resolves it to
+  // `undefined`, `DictNum` is dropped by `JSON.stringify`, and the lookup silently returns nothing with no error.
+  SQLCCColumn1 = 'SQLCCColumn1',
   SQLStructures = 'SQLStructures_2071',
   StandardUtcOffsetHours = 'StandardUtcOffsetHours_2200',
   StateAbbreviations = 'StateAbbreviations_163',
@@ -693,6 +698,10 @@ export enum DictionaryEnum {
   FocusDefnDateFields = 'FocusDefnDateFields',
   FocusDefnTimeFields = 'FocusDefnTimeFields',
   FocusDefnComboDateTimeFields = 'FocusDefnComboDateTimeFields',
+  // Rule-condition field-name lookup (legacy `FocusDefnConditions`). The server resolves the
+  // definition's type-appropriate field list from the work copy carried on `LookupID`
+  // (`SessionID.WorkID`); the client passes the DictNum, not a per-type switch.
+  FocusDefnConditions = 'FocusDefnConditions',
   // SDOH Dictionaries
   SDOHGender431 = 'SDOHGender_431',
   SDOHGeography432 = 'SDOHGeography_432',
@@ -739,25 +748,60 @@ export enum DictionaryEnum {
   // dictionary's results after `POST /api/MessageBoard/recipientdlusetup` (`MessageBoardService
   // .setupMessageBoardRecipientDLU()`) has run for the current session — callers must invoke that first.
   MsgBoardRecipients = 'MsgBoardRecipients',
+  // Runtime term sets used by the ReporTrack Report Group definition screen (RTGD).
+  // Legacy: ReporTrackGroupDefn.vb:70 (dicFunction), :236/:434 (documents when no function is chosen).
+  // These are listed in the "keep in sync with mmEnum.mac" comment block below, but `cm-dictionary`
+  // resolves `dictionaryList[dictionary]`, so a commented name resolves to `undefined` and the
+  // lookup silently returns nothing. Promoted to real members, same as CareManagementDocuments above.
+  DocumentGroupFunctions = 'DocumentGroupFunctions',
+  // Document Definition editor (17.18) function links — legacy ReportName.vb:670 (`ServerClasses.Dictionary.DocumentFunctions`).
+  DocumentFunctions = 'DocumentFunctions',
+  UserReportDefnReporTrackQueries = 'UserReportDefnReporTrackQueries',
+  AllReporTrackGroups = 'AllReporTrackGroups',
+  // Runtime term sets used by the User Report definition screen (RPD).
+  // Legacy: UserReportDefn.vb — dicPromptType, dicSQLView, dicSQLColumn (question grid),
+  // dicCrystalReport (Crystal report names), dicGroup (documents-only ReporTrack lookup).
+  // Same reason as the RTGD block above: a name left inside the "keep in sync with mmEnum.mac"
+  // comment resolves to `undefined` in `dictionaryList[dictionary]`, so the lookup silently
+  // returns nothing with no error. Values match projects/cm-midas-api/model/dictionary.ts.
+  UserReportDefnPromptType = 'UserReportDefnPromptType',
+  UserReportDefnSQLViewNames = 'UserReportDefnSQLViewNames',
+  UserReportDefnSQLColumnNames = 'UserReportDefnSQLColumnNames',
+  UserReportDefnCrystalReports = 'UserReportDefnCrystalReports',
+  ReporTrackDocumentsOnly = 'ReporTrackDocumentsOnly',
+  // Report Definition editor "Add data source" lookup (RPTRK); legacy ReporTrack.vb:2053 dicDataSources.
+  ReporTrackDataSources = 'ReporTrackDataSources',
   TraversibleFunctions='TraversibleFunctions',
   /** Encounter (ICD-9/ICD-10) procedures lookup used by the Infection Control encounter-procedure grid.
    *  Server-side qualification happens in `SurgBuildProcedureDictLU`, so the lookup name is a literal. */
   EncounterProcedures = 'EncounterProcedures',
+  /** Worklist / Rule Definition (14.4) session lookups, prepared per session by `WorklistRuleDefinition/sessionprep`
+   *  (`IndicatorToMonitor` / `ElapsedTimeModToMonitor`). Promoted from the list below so `cm-dictionary` can bind them;
+   *  `MonitorElapsedTimeVars` is qualified by `LookupID = SessionID..moduleOID` (legacy `WorklistRuleDefn.vb` L2391). */
+  IndicatorToMonitor = 'IndicatorToMonitor',
+  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
+  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
   /** Indicator Profile Definition (DINP) "Crosstab Variable" lookup — a session-scoped pseudo-dictionary
    *  (`^TPO("SESSION")`) the server rebuilds through `IndicatorProfileDefnCTVModify` every time the profile's
    *  indicator list changes (legacy IndicatorProfileDefn.vb:1004, :1364, :1421). Promoted out of the commented
    *  block below for the same reason as the entries above: `DictionaryEnum[name]` must resolve. The lookup's
    *  `LookupID` defaults to the session server-side (`CoreController.DictionaryLookup`), as legacy keys it. */
   IndicatorProfileDefnCrosstabs = 'IndicatorProfileDefnCrosstabs',
-  // Worklist / Rule Definition (14.4, STDW) session dictionaries behind Monitor = Indicator / Elapsed Time
-  // (WorklistRuleDefn.vb L2543, L2560, L622). Already in the generated `Dictionary` union; promoted for the
-  // same reason as the entries above (`DictionaryEnum[name]` must resolve). Session-scoped: populated by
-  // `POST api/WorklistRuleDefinition/sessionprep`, which the editor calls on open.
-  IndicatorToMonitor = 'IndicatorToMonitor',
-  MonitorElapsedTimeMods = 'MonitorElapsedTimeMods',
-  MonitorElapsedTimeVars = 'MonitorElapsedTimeVars',
+  // Rule & Indicator Processing (14.4/14.5) term-grid dictionaries (IndicatorProc.vb L3978-4090,
+  // L4178-4212) — session-scoped (need `lookupSet()`/`AllWLProcLUSet` first), already in the generated
+  // `Dictionary` union, promoted for the same reason as the entries above (`DictionaryEnum[name]` must
+  // resolve).
+  MonitorIndicatorRules = 'MonitorIndicatorRules',
+  WorklistRules = 'WorklistRules',
+  FocusRules = 'FocusRules',
+  PatientTrackingRules = 'PatientTrackingRules',
   HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
   CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
+
+  // LDAP network user lookup (Dictionary enum -921, $$$DictionaryLDAPList from mmInclude.inc).
+  // Requires pre-population via UserDefinitionController.GetLookup(NetworkUsers) which populates
+  // ^TPO("SESSION",SessionID,"LDAPList",...) — the mmDictLU.MAC:462 handler reads that cache.
+  LDAPList1 = 'LDAPList1',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -788,11 +832,6 @@ export enum DictionaryEnum {
   SQLCCCollection
   SQLCCColumn1
   SQLCCColumn2
-  UserReportDefnPromptType
-  UserReportDefnSQLViewNames
-  UserReportDefnSQLColumnNames
-  UserReportDefnReporTrackQueries
-  UserReportDefnCrystalReports
   LetterTemplates
   ExcludedPrivileges
   DGDocuments
@@ -815,16 +854,13 @@ export enum DictionaryEnum {
   AllCareManagementDocuments
   FocusDefnConditions
   AllSeekerReporTrackDocuments
-  AllReporTrackGroups
   ReporTrackGroups
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
-  ReporTrackDocumentsOnly
   CareManagementDocFunctions
   SeekerDocFunctions
   DocumentFunctions
   QualifiedPrivileges
-  DocumentGroupFunctions
   SpecialtyMajorPrivileges
   CDIAssignWorkByRulesRuleDef
   MonitorElapsedTimeMods

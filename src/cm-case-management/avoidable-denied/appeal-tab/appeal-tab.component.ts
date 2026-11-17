@@ -5,8 +5,10 @@ import {
   Input,
   OnChanges,
   OnInit,
+  OnDestroy,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
@@ -29,9 +31,10 @@ import { GridComponent } from '../grid/grid.component';
   templateUrl: './appeal-tab.component.html',
   styleUrl: './appeal-tab.component.scss',
   imports: [CmCoreModule, GridComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
+export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() theAppealForm: FormGroup;
   @Input() isInquiry: boolean;
@@ -123,6 +126,12 @@ export class AppealTabComponent implements AfterViewInit, OnChanges, OnInit {
       deleteTitle: 'appeal?',
     };
   }
+  /** Releases subscriptions on destroy. `commonProperties.inlineError` is a root BehaviorSubject, so an
+   *  unreleased subscription keeps this tab, and the whole host form's view, alive for the session (AB#1804621). */
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.getSecureComments();
   }

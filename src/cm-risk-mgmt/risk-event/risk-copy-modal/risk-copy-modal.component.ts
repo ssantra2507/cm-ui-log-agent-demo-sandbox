@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { RiskEventService } from 'src/cm-services/public-api';
@@ -9,6 +9,7 @@ import { RiskEventService } from 'src/cm-services/public-api';
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './risk-copy-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './risk-copy-modal.component.scss',
 })
 export class RiskCopyModalComponent {

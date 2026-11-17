@@ -1,4 +1,4 @@
-import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AfterContentInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
@@ -59,6 +59,7 @@ export enum ReportType {
   standalone: true,
   imports: [CommonModule, TooltipModule, FormsModule, CmCoreModule],
   templateUrl: './generate-document-dictlookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './generate-document-dictlookup.component.scss',
 })
 export class GenerateDocumentDictlookupComponent extends CleanUpComponent implements OnInit, AfterContentInit {

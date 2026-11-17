@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
@@ -11,8 +12,9 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { RuleIndicatorProcessingApiService } from 'src/cm-services/system-management/rule-indicator-processing-api.service';
 import { RuleIndicatorProcessingService } from 'src/cm-services/system-management/rule-indicator-processing.service';
-import { DeleteState, emptyDeleteState } from '../../models/rule-indicator-processing-tab';
+import { DeleteState, emptyDeleteState, WORKLIST_OPTIONS, WorklistOption } from '../../models/rule-indicator-processing-tab';
 import { CONFIRM_DELETE_MESSAGE, DELETE_CALLOUTS } from '../../models/rule-indicator-processing.constants';
+import { buildTermRow } from '../../shared/term-grid/term-row-form';
 import { DeleteEntriesTabComponent } from './delete-entries-tab.component';
 
 describe('DeleteEntriesTabComponent (T10)', () => {
@@ -89,6 +91,55 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     expect(emitted.length).toBe(1);
   });
 
+  it('shows the Required error immediately on restore for a row whose term was already blanked (Home and back, no prior Delete attempt needed)', () => {
+    create(withRows('Worklists', [0]));
+    const row = component.gridArray('Worklists').at(0);
+    expect(row.controls.term.touched).toBeTrue();
+    expect(row.controls.term.dirty).toBeTrue();
+  });
+
+  it('leaves a validly-termed restored row pristine (no spurious touch)', () => {
+    create(withRows('Worklists', [5]));
+    const row = component.gridArray('Worklists').at(0);
+    expect(row.controls.term.touched).toBeFalse();
+    expect(row.controls.term.dirty).toBeFalse();
+  });
+
+  it('restores a prior Delete attempt\'s revealed inline error across a pill round-trip (Home and back)', () => {
+    const state = withRows('Worklists', [0]);
+    state.errorsRevealed = true;
+    create(state);
+    const row = component.gridArray('Worklists').at(0);
+    expect(row.controls.term.touched).toBeTrue();
+    expect(row.controls.term.dirty).toBeTrue();
+  });
+
+  describe('rail switch gate (T12, parity with Process/Modify Job Queue)', () => {
+    it('blocks a rail switch when the option being left has an empty-term row, and surfaces its inline error', () => {
+      create(withRows('Worklists', [5]));
+      component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
+      const switched = component.selectOption('Focus');
+      expect(switched).toBeFalse();
+      expect(component.selectedOption()).toBe('Worklists');
+      expect(component.gridArray('Worklists').at(0).controls.term.touched).toBeTrue();
+      // A rail switch gate surfacing the error must not raise the tab warning icon by itself (AB).
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('switches straight through when the option being left is clean', () => {
+      create(withRows('Worklists', [5]));
+      expect(component.selectOption('Focus')).toBeTrue();
+      expect(component.selectedOption()).toBe('Focus');
+    });
+
+    it('switches straight through in read-only mode even with an invalid row (no Add/Remove/Delete anyway)', () => {
+      create(withRows('Worklists', [5]), true);
+      component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
+      expect(component.selectOption('Focus')).toBeTrue();
+      expect(component.selectedOption()).toBe('Focus');
+    });
+  });
+
   it('shows the BR-4/BR-5 callout per option, never "cannot be undone"', () => {
     create();
     expect(component.callout()).toBe(DELETE_CALLOUTS.Worklists);
@@ -132,7 +183,7 @@ describe('DeleteEntriesTabComponent (T10)', () => {
 
   it('blocks Delete when a row was added then cleared back to an empty term, with no confirm dialog (AB — matches Process/Modify)', () => {
     create(withRows('Worklists', [5]));
-    // The term cell is its own editable cm-dictionarylocal — clearing it in place (not removing the row)
+    // The term cell is its own editable cm-dictionary — clearing it in place (not removing the row)
     // is the repro: the row stays in the grid, but its only mandatory column is now empty.
     component.gridArray('Worklists').at(0).get('term').setValue({ OID: 0, Code: '', Name: '' });
     component.onDelete();
@@ -157,13 +208,32 @@ describe('DeleteEntriesTabComponent (T10)', () => {
     let succeeded = 0;
     component.deleteSucceeded.subscribe(() => succeeded++);
     component.onDelete();
-    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries', '12 entries were deleted.', 'success');
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
     expect(component.rowCount()).toBe(0);
     expect(succeeded).toBe(1);
 
     create(withRows('Focus', [1, 2]));
     api.deleteItems.and.returnValue(of(''));
     component.onDelete();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
+  });
+
+  // AB: submitDirect() (the shell's Unsaved-Changes "Save Changes" path) used to always show the generic
+  // cleared-count toast, never the server's own message — so Save Changes and the tab's own Delete button
+  // showed two different toasts for the same delete. It must now match onDelete() exactly.
+  it('submitDirect shows the same server-message-or-count toast as onDelete (AB)', () => {
+    create(withRows('Worklists', [1]));
+    api.deleteItems.and.returnValue(of('12 entries were deleted.'));
+    let succeeded = 0;
+    component.deleteSucceeded.subscribe(() => succeeded++);
+    component.submitDirect();
+    expect(toast.genericToast).toHaveBeenCalledWith('Delete Entries Success', '12 entries were deleted.', 'success');
+    expect(component.rowCount()).toBe(0);
+    expect(succeeded).toBe(1);
+
+    create(withRows('Focus', [1, 2]));
+    api.deleteItems.and.returnValue(of(''));
+    component.submitDirect();
     expect(toast.genericToast).toHaveBeenCalledWith('Delete Success!', '2 entries cleared.', 'success');
   });
 
@@ -211,6 +281,78 @@ describe('DeleteEntriesTabComponent (T10)', () => {
       component.selectOption('IndicatorBased');
       component.dictDataFor().subscribe();
       expect(dictionaryService.getDictionary).toHaveBeenCalledWith('MonitorIndicatorRules', jasmine.anything(), false);
+    });
+  });
+
+  describe('dictionaryFor', () => {
+    it('resolves the current option’s LOOKUP_SPECS entry to a DictionaryEnum-keyed binding, with STPW', () => {
+      create();
+      expect(component.dictionaryFor()).toEqual({
+        dictionaryKey: 'SmarTrackRules',
+        filter: 'SmarTrackProcessingWorklist',
+        functionCode: MidasFunctions.STPW,
+      });
+    });
+
+    it('re-keys the binding by the selected option (Indicator-based → MonitorIndicatorRules)', () => {
+      create();
+      component.selectOption('IndicatorBased');
+      expect(component.dictionaryFor()).toEqual({ dictionaryKey: 'MonitorIndicatorRules', functionCode: MidasFunctions.STPW });
+    });
+  });
+
+  describe('tab warning icon gating (errorsRevealed, user feedback: parity with Process/Modify Job Queue)', () => {
+    const pushBlankTerm = (option: WorklistOption) => {
+      const cv = TestBed.inject(CMValidators);
+      component.gridArray(option).push(buildTermRow(cv, 'none', { term: { OID: 0, Code: '', Name: '' }, start: '', end: '', monthsBack: '' }));
+    };
+
+    it('stays false while a row is merely added/cleared, with no Delete attempt', () => {
+      create();
+      pushBlankTerm('Worklists');
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('becomes true once Delete is actually clicked against an invalid row', () => {
+      create();
+      pushBlankTerm('Worklists');
+      component.onDelete();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once submitDirect (Unsaved-Changes Save Changes) hits the same invalid row', () => {
+      create();
+      pushBlankTerm('Worklists');
+      component.submitDirect();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('becomes true once the shell reveals errors on Cancel, even with no prior Delete attempt', () => {
+      create();
+      pushBlankTerm('Worklists');
+      expect(component.hasValidationError()).toBeFalse();
+      component.revealErrors();
+      expect(component.hasValidationError()).toBeTrue();
+    });
+
+    it('drops back to false once the offending row is fixed, even though errorsRevealed stays set', () => {
+      create();
+      pushBlankTerm('Worklists');
+      component.onDelete();
+      expect(component.hasValidationError()).toBeTrue();
+      component.gridArray('Worklists').at(0).get('term').setValue({ OID: 7, Code: 'C7', Name: 'Rule 7' });
+      expect(component.hasValidationError()).toBeFalse();
+    });
+
+    it('applies the same gating to every delete option (Worklists, Focus Entries, Patient Tracking, Indicator-based Rules)', () => {
+      for (const option of WORKLIST_OPTIONS) {
+        create();
+        pushBlankTerm(option);
+        component.selectOption(option);
+        expect(component.hasValidationError()).toBeFalse();
+        component.onDelete();
+        expect(component.hasValidationError()).toBeTrue();
+      }
     });
   });
 });

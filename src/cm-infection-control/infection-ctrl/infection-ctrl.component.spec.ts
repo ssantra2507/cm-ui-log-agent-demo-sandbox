@@ -36,7 +36,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { MessageIcon, MessageButtonType, MessageAction } from 'src/cm-core/modal/message/message.component';
 import { ChangeDetectorRef } from '@angular/core';
-import { InfectionControlTabHeaders } from 'src/cm-model/infection-control';
+import { InfectionControlTabHeaders, InfectionControlTabs } from 'src/cm-model/infection-control';
 import {
   InfectionControl,
   Surgery,
@@ -190,7 +190,7 @@ describe('InfectionCtrlComponent', () => {
       {
         pillCloseEvent: new Subject<closePillEventData>(),
         accessArray: [],
-        loadAction: '',
+        pendingCancelPillIndex: null,
         // rewriteURL() indexes into this by footerItemIndex — a generously-sized default of empty
         // pill entries covers every footerItemIndex a test sets without each one having to stub it.
         cmItemList: { OpenItems: Array.from({ length: 50 }, () => ({ route: '', componentKey: '' })) },
@@ -384,6 +384,11 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('ngOnInit', () => {
+    // Fresh navigation: getItemIndexByProp mock returns 0, so without this a stale 'OpenItems|0' session entry restores over the route params.
+    beforeEach(() => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+    });
+
     it('should extract route parameters correctly', () => {
       component.ngOnInit();
 
@@ -1388,6 +1393,22 @@ describe('InfectionCtrlComponent', () => {
       expect(mockInfectionService.saveInfectionControl).toHaveBeenCalled();
     });
 
+    it('should strip the secure comment marker from the payload copy only, keeping it on theData', () => {
+      const draft = String.fromCharCode(4) + '--- hdr\nSecure text';
+      component.theData = { ...mockInfectionData, Comments: draft };
+      component.secureComments = true;
+      // Keep the save pending: a successful response reloads theData from the server, which would hide
+      // whether finishSave() itself left the in-memory record alone.
+      mockInfectionService.saveInfectionControl.and.returnValue(new Subject<number>());
+
+      component.finishSave(false);
+
+      const payload = mockInfectionService.saveInfectionControl.calls.mostRecent().args[0];
+      expect(payload.Comments).toBe('--- hdr\nSecure text');
+      // Boolean compare: a raw $C(4) in a Jasmine failure message crashes the Karma reporter.
+      expect(component.theData.Comments === draft).toBeTrue();
+    });
+
     it('should show success toast on successful save', fakeAsync(() => {
       mockInfectionService.saveInfectionControl.and.returnValue(of(999));
 
@@ -1780,6 +1801,37 @@ describe('InfectionCtrlComponent', () => {
       expect(mockSpinner.hide).toHaveBeenCalled();
     });
 
+    it('should register the comments side panel on a fresh load', () => {
+      const registerSpy = spyOn(component, 'registerForSidebarComments');
+
+      component['onAssignedField'](false);
+
+      expect(registerSpy).toHaveBeenCalled();
+    });
+
+    it('should leave a restored pill\'s comments panel registration to ngAfterViewInit', () => {
+      // Registering here (10ms in) replayed the outgoing module's `false` and overwrote the restored
+      // open state before ngAfterViewInit (100ms) could reopen the panel.
+      const registerSpy = spyOn(component, 'registerForSidebarComments');
+
+      component['onAssignedField'](true);
+
+      expect(registerSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep a restored open comments panel open once ngAfterViewInit registers it', fakeAsync(() => {
+      const service = component['sidebarCommentService'];
+      service.setCommentSidebarStatus(false); // the module the user just left closed it
+      component.sidebarEnabled = true; // restored from PillEntity.commentSidebarState
+
+      component['onAssignedField'](true);
+      component.ngAfterViewInit();
+      tick(100);
+
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(service.showCommentSidebar.getValue()).toBeTrue();
+    }));
+
     it('should not show the cross-date warning when Onset/Surgery validation replays synchronously off the load patch, even for a loaded record whose Surgery Date is after its Onset Date', () => {
       // Regression: `cm-date`'s (changed) output fires synchronously off patchValue()'s internal
       // writeValue call for a control whose value actually transitions (e.g. '' -> a loaded date) —
@@ -2100,6 +2152,16 @@ describe('InfectionCtrlComponent', () => {
       component.surgeryOID = 999;
       component.surgeryLockID = 200;
       component.patientStatusOID = 5;
+    });
+
+    it('should keep the unsaved secure comment marker in the snapshot so the draft restores as a new comment', () => {
+      const draft = String.fromCharCode(4) + '--- 11/11/2026 06:35 PM by user\nnjkdsncjs';
+      component.secureComments = true;
+      component.theForm.get('Comments')?.setValue(draft);
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.theData.Comments === draft).toBeTrue();
     });
 
     it('should snapshot all required data for pill restoration', () => {
@@ -3319,14 +3381,16 @@ describe('InfectionCtrlComponent', () => {
       expect(component.theData.SurgeryLockID).toBe(200);
     });
 
-    it('should strip secure comment marker when secureComments is true', () => {
+    it('should NOT strip the secure comment new-entry marker (only the real save path does)', () => {
+      // buildData() also feeds the pill snapshot; stripping $C(4) here made the restored draft render
+      // as a saved, timestamped comment in the side panel.
+      const draft = String.fromCharCode(4) + '--- 11/11/2026 06:35 PM by user\n~';
       component.secureComments = true;
-      component.theForm.get('Comments')?.setValue('$C(4)Secure text');
-      spyOn(component, 'prepCommentForSave').and.returnValue('Secure text');
+      component.theForm.get('Comments')?.setValue(draft);
 
       component.buildData();
 
-      expect(component.prepCommentForSave).toHaveBeenCalledWith('$C(4)Secure text');
+      expect(component.theData.Comments === draft).toBeTrue();
     });
 
     it('should call cleanUpForm at the end', () => {
@@ -4416,6 +4480,49 @@ describe('InfectionCtrlComponent', () => {
 
       expect(() => component.selectedTabWithInfo(undefined)).not.toThrow();
       expect(tabSpy).not.toHaveBeenCalled();
+    });
+
+    it('should close the open side panels when the user moves to another tab', () => {
+      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      const docSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = true;
+
+      component.selectedTabWithInfo({
+        detail: { name: InfectionControlTabHeaders.Physician, index: InfectionControlTabs.Physician },
+      } as CustomEvent<{ name: string; index: number }>);
+
+      expect(commentSpy).toHaveBeenCalledWith(false);
+      expect(docSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should keep the comments panel open when sympl-tabs re-emits the tab that is already selected', () => {
+      // Restored pill with a validation error: assignFields() re-clicks the errored tab once user fields
+      // load, which used to shut the comments panel the pill was left open on.
+      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
+      const general = {
+        detail: { name: InfectionControlTabHeaders.General, index: InfectionControlTabs.General },
+      } as CustomEvent<{ name: string; index: number }>;
+
+      component.selectedTabWithInfo(general);
+      component.selectedTabWithInfo(general);
+
+      expect(commentSpy).not.toHaveBeenCalledWith(false);
+    });
+
+    it('should still close the panel for a programmatic move whose index was set ahead of the emit', () => {
+      // navigateToUserFieldsTab() moves initialActiveTabIndex before sympl-tabs emits.
+      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      spyOn(component, 'loadUFOnSelect'); // the UF render path is not under test here
+      component.sidebarEnabled = true;
+      component.initialActiveTabIndex.set(InfectionControlTabs.UserFields);
+
+      component.selectedTabWithInfo({
+        detail: { name: InfectionControlTabHeaders.UserFields, index: InfectionControlTabs.UserFields },
+      } as CustomEvent<{ name: string; index: number }>);
+
+      expect(commentSpy).toHaveBeenCalledWith(false);
     });
   });
 

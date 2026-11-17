@@ -1176,6 +1176,48 @@ export class WorklistColumns {
       [SmarTrackWorklistColumnType.QmInfSrc]: 'QmInfSrc',
     },
     {
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritStatus,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQCritStatus]: 'QmIQCritStatus',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmIQCritSubset,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQCritSubset]: 'QmIQCritSubset',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmIQRevStatus,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmIQRevStatus]: 'QmIQRevStatus',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmPhysician,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmPhysician]: 'QmPhysician',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmPhysType,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmPhysType]: 'QmPhysType',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmService,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmService]: 'QmService',
+    },
+    {
+      ColumnType: SmarTrackWorklistColumnType.QmDisposition,
+      IsPatientRow: false,
+      AssociatedFunctions: ['QAE', 'QAI'],
+      [SmarTrackWorklistColumnType.QmDisposition]: 'QmDisposition',
+    },
+    {
       ColumnType: SmarTrackWorklistColumnType.QmNo,
       IsPatientRow: false,
       AssociatedFunctions: ['QAE', 'QAI'],
@@ -1437,6 +1479,23 @@ export class WorklistColumns {
     },
   ];
 
+  /** ColumnLookup indexed by ColumnType, built on first use. GetItemWithRow is called 2-3 times per
+   *  worklist cell on every change-detection pass, so a linear find over ColumnLookup added up. */
+  private columnLookupIndex: Map<SmarTrackWorklistColumnType, WorklistColumnLookup>;
+
+  private lookupColumn(columnType: SmarTrackWorklistColumnType): WorklistColumnLookup | undefined {
+    if (!this.columnLookupIndex) {
+      this.columnLookupIndex = new Map();
+      for (const entry of this.ColumnLookup) {
+        // Keep the first entry per type, matching Array.find.
+        if (!this.columnLookupIndex.has(entry.ColumnType)) {
+          this.columnLookupIndex.set(entry.ColumnType, entry);
+        }
+      }
+    }
+    return this.columnLookupIndex.get(columnType);
+  }
+
   /** GetItemWithRow returns back the data object from the worklist row given the column type and returns an empty string if it is not on the right row.
    * When something is not found, a console message is logged stating which column did not exist.
    * @param data is a JSON array of data/value pairs
@@ -1457,7 +1516,7 @@ export class WorklistColumns {
       // Next Review Date shows the date control
       return '';
     }
-    const items = this.ColumnLookup.find((obj) => obj.ColumnType === columnType);
+    const items = this.lookupColumn(columnType);
     if (!items) {
       return '';
     }
@@ -1496,7 +1555,7 @@ export class WorklistColumns {
       }
 
       if (!isAlwaysHidden) {
-        const item = this.ColumnLookup.find((obj) => obj.ColumnType === columns[i].ColumnType);
+        const item = this.lookupColumn(columns[i].ColumnType);
         if (item) {
           if (item.AssociatedFunctions) {
             if (item.AssociatedFunctions.length > 0) {

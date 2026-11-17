@@ -11,6 +11,7 @@ import {
   Output,
   signal,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { switchMap, tap } from 'rxjs/operators';
@@ -54,6 +55,7 @@ import { ReportTableComponent } from './report-table/report-table.component';
   providers: [CMValidators],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './scheduled-report-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './scheduled-report-tab.component.scss',
 })
 export class ScheduledReportTabComponent implements OnInit, OnDestroy {

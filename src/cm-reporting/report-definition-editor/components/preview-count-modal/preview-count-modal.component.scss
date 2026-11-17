@@ -1,0 +1,16 @@
+// Base .modal-content forces resize: both (cm-core/styles/modal.scss:69); this dialog should not be resizable.
+::ng-deep .rde-preview-count-dialog .modal-content {
+  resize: none;
+}
+
+// Alloy states a required field with an asterisk after its label; the module leads with it, so the marker is
+// moved in front of the label text (as shared-assignment-configuration.component.scss). `required` stays on the
+// field, keeping the native required state on its inner input.
+:host ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+:host ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}

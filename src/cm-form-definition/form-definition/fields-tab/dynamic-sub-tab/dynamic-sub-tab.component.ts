@@ -1,17 +1,22 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { tDynamicColumn } from 'src/cm-model/form-definition';
+import { DynamicSubTabTestIds } from './dynamic-sub-tab.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-dynamic-sub-tab',
   templateUrl: './dynamic-sub-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dynamic-sub-tab.component.scss'],
 })
 export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaDefnCriteria> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = DynamicSubTabTestIds;
+
+
   @Input() theModel;
   @Input() subTab;
   /** Focus Entry Form */

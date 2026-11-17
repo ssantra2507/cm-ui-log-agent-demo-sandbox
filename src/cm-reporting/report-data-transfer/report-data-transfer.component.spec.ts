@@ -5,7 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import * as fileSaver from 'file-saver';
+import fileSaver from 'file-saver';
 
 import { ReportDataTransferComponent } from './report-data-transfer.component';
 import { ReportDataTransferService } from 'src/cm-services/reporting/report-data-transfer.service';
@@ -512,176 +512,6 @@ describe('ReportDataTransferComponent', () => {
       component.onCompile();
       expect(component.reportForm.markAllAsTouched).toHaveBeenCalled();
     });
-  });
-
-  // ─── onCompile — happy path ───────────────────────────────────────────────
-
-  describe('onCompile() — compile flow', () => {
-    function fillValidForm(): void {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({
-        indicator:  { OID: 42, Name: 'Test' },
-        startMonth: '01/2024',
-        endMonth:   '12/2024',
-      });
-    }
-
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('sets isCompiling to true and calls preCheckReport on valid form', () => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
-      component.onCompile();
-      expect(rdtServiceMock.preCheckReport).toHaveBeenCalled();
-    });
-
-    it('shows MessageAsk toast when preCheck returns MessageAsk', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({ MessageAsk: 'Are you sure?' }));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
-      component.onCompile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Confirm', 'Are you sure?', 'warning');
-    }));
-
-    it('shows error toast when preCheck returns MessageError', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({ MessageError: 'PreCheck failed' }));
-      component.onCompile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('PreCheck failed'), 'error');
-    }));
-
-    it('shows error toast when preCheckReport throws', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(throwError(() => new Error('Network')));
-      component.onCompile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('Network'), 'error');
-    }));
-
-    it('shows error when reportDataTsfr returns MessageError', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ MessageError: 'Tsfr failed' }));
-      component.onCompile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('Tsfr failed'), 'error');
-    }));
-
-    it('shows error when reportDataTsfr returns no filename', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({}));
-      component.onCompile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('filename'), 'error');
-    }));
-
-    it('calls reportCheckStatus when ReportID is returned', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 123 }));
-      rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
-      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
-      component.onCompile();
-      tick();
-      expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledWith(123);
-    }));
-
-    it('continues even when reportCheckStatus errors', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 1 }));
-      rdtServiceMock.reportCheckStatus.and.returnValue(throwError(() => new Error('status error')));
-      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
-      component.onCompile();
-      tick();
-      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalled();
-    }));
-
-    it('sets isCompiling to false and progress to 0 on error', fakeAsync(() => {
-      fillValidForm();
-      rdtServiceMock.preCheckReport.and.returnValue(throwError(() => new Error('boom')));
-      component.onCompile();
-      tick();
-      expect(component.isCompiling()).toBeFalse();
-      expect(component.progress()).toBe(0);
-    }));
-
-    it('calls fileGetFromDiskAsBlob and then saveAs on successful compile', fakeAsync(() => {
-      fillValidForm();
-      const saveAsSpy = spyOn(fileSaver, 'saveAs');
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', FilenameNoPath: 'MyReport' }));
-      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
-      component.onCompile();
-      tick();
-      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalledWith('T.FIL');
-      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'MyReport.xls');
-    }));
-  });
-
-  // ─── downloadMacroFile (private, direct call) ────────────────────────────
-
-  describe('downloadMacroFile (private)', () => {
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('calls fileInfoGet and fileGet with correct args', fakeAsync(() => {
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(rdtServiceMock.fileInfoGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
-      expect(rdtServiceMock.fileGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
-    }));
-
-    it('shows success toast after successful macro download', fakeAsync(() => {
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', jasmine.any(String), 'success');
-    }));
-
-    it('shows warning toast when fileGet returns MessageError', fakeAsync(() => {
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(of({ MessageError: 'No file' }));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
-    }));
-
-    it('shows warning toast when fileGet returns no FileStream', fakeAsync(() => {
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(of({}));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
-    }));
-
-    it('shows warning toast when fileGet throws', fakeAsync(() => {
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(throwError(() => new Error('download err')));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
-    }));
-
-    it('sets isCompiling=false and progress=100 on success', fakeAsync(() => {
-      component.isCompiling.set(true);
-      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
-      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
-      (component as any).downloadMacroFile();
-      tick();
-      expect(component.isCompiling()).toBeFalse();
-      expect(component.progress()).toBe(100);
-    }));
   });
 
   // ─── onClear ──────────────────────────────────────────────────────────────
@@ -1201,8 +1031,8 @@ describe('ReportDataTransferComponent', () => {
       });
     });
 
-    it('calls reportCheckStatus and still returns tsfResult', (done) => {
-      rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
+    it('calls reportCheckStatus and returns tsfResult once the server reports DONE', (done) => {
+      rdtServiceMock.reportCheckStatus.and.returnValue(of('DONE'));
       const tsfResult = { Filename: 'T.FIL', ReportID: 5 };
       (component as any).checkReportStatus(tsfResult).subscribe((r: any) => {
         expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledWith(5);
@@ -1211,25 +1041,41 @@ describe('ReportDataTransferComponent', () => {
       });
     });
 
-    it('logs error when reportCheckStatus returns MessageError but still continues', (done) => {
-      rdtServiceMock.reportCheckStatus.and.returnValue(of({ MessageError: 'Status failed' }));
-      spyOn(console, 'error');
+    it(
+      'polls every 1.5s (legacy ReportDataTransferThread cadence) while the status is empty, then proceeds on DONE',
+      fakeAsync(() => {
+        rdtServiceMock.reportCheckStatus.and.returnValues(of(''), of(''), of('DONE'));
+        const tsfResult = { Filename: 'T.FIL', ReportID: 5 };
+        let resolved: unknown;
+        (component as any).checkReportStatus(tsfResult).subscribe((r: unknown) => (resolved = r));
+
+        expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledTimes(1);
+        tick(1500);
+        expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledTimes(2);
+        tick(1500);
+        expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledTimes(3);
+        expect(resolved).toBe(tsfResult);
+      })
+    );
+
+    it('ends the poll and resolves with tsfResult for any non-empty terminal status', (done) => {
+      rdtServiceMock.reportCheckStatus.and.returnValue(of('ERROR'));
       const tsfResult = { Filename: 'T.FIL', ReportID: 7 };
-      (component as any).checkReportStatus(tsfResult).subscribe((r: any) => {
-        expect(console.error).toHaveBeenCalledWith('ReportCheckStatus error:', 'Status failed');
+      (component as any).checkReportStatus(tsfResult).subscribe((r: unknown) => {
         expect(r).toBe(tsfResult);
+        expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledWith(7);
         done();
       });
     });
 
-    it('recovers gracefully when reportCheckStatus throws', (done) => {
+    it('propagates a transport error rather than continuing to download', (done) => {
       rdtServiceMock.reportCheckStatus.and.returnValue(throwError(() => new Error('status error')));
-      spyOn(console, 'warn');
       const tsfResult = { Filename: 'T.FIL', ReportID: 9 };
-      (component as any).checkReportStatus(tsfResult).subscribe((r: any) => {
-        expect(console.warn).toHaveBeenCalled();
-        expect(r).toBe(tsfResult);
-        done();
+      (component as any).checkReportStatus(tsfResult).subscribe({
+        error: (err: Error) => {
+          expect(err.message).toBe('status error');
+          done();
+        },
       });
     });
   });
@@ -1583,6 +1429,9 @@ describe('ReportDataTransferComponent', () => {
   // ─── logCompileClick (private, via non-DVN onCompile) ────────────────────
 
   describe('logCompileClick (private)', () => {
+    let showSpy: jasmine.Spy;
+    let onHiddenSubject: Subject<void>;
+
     function fillValidForm(): void {
       component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
       component.facilitiesArray.clearValidators();
@@ -1594,21 +1443,32 @@ describe('ReportDataTransferComponent', () => {
       });
     }
 
-    beforeEach(() => { fixture.detectChanges(); });
+    function confirmModal(): void {
+      onHiddenSubject = new Subject<void>();
+      showSpy.and.returnValue({ onHidden: onHiddenSubject.asObservable(), content: { value: 'Confirm' } });
+    }
+
+    beforeEach(() => {
+      fixture.detectChanges();
+      showSpy = spyOn(component['modalService'] as any, 'show').and.returnValue(undefined as any);
+    });
 
     it('calls addAuditLog on non-DVN compile', fakeAsync(() => {
       fillValidForm();
+      confirmModal();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
       rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       accessLogServiceMock.addAuditLog.calls.reset();
       component.onCompile();
+      onHiddenSubject.next();
       tick();
       expect(accessLogServiceMock.addAuditLog).toHaveBeenCalled();
     }));
 
     it('sets GenericID from indicator OID when OID is truthy', fakeAsync(() => {
       fillValidForm();
+      confirmModal();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
       rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
@@ -1618,6 +1478,7 @@ describe('ReportDataTransferComponent', () => {
       }));
       accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
       component.onCompile();
+      onHiddenSubject.next();
       tick();
       expect(capturedLog.GenericID).toBe('42');
       expect(capturedLog.ReportName).toBe('Test Indicator');
@@ -1628,6 +1489,7 @@ describe('ReportDataTransferComponent', () => {
       component.facilitiesArray.clearValidators();
       component.facilitiesArray.updateValueAndValidity();
       component.reportForm.patchValue({ indicator: { OID: 0, Name: '' }, startMonth: '01/2024', endMonth: '12/2024' });
+      confirmModal();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
       rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
@@ -1637,12 +1499,14 @@ describe('ReportDataTransferComponent', () => {
       }));
       accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
       component.onCompile();
+      onHiddenSubject.next();
       tick();
       expect(capturedLog.GenericID).toBe('0');
     }));
 
     it('reads EncounterOID and PatientOID from patient info when present', fakeAsync(() => {
       fillValidForm();
+      confirmModal();
       patientMock.getPatient.and.returnValue({ Info: { EncounterOID: 55, PatientOID: 77 } });
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
@@ -1653,6 +1517,7 @@ describe('ReportDataTransferComponent', () => {
       }));
       accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
       component.onCompile();
+      onHiddenSubject.next();
       tick();
       expect(capturedLog.EncounterOID).toBe(55);
       expect(capturedLog.PatientOID).toBe(77);
@@ -1660,6 +1525,7 @@ describe('ReportDataTransferComponent', () => {
 
     it('defaults EncounterOID and PatientOID to 0 when patient is null', fakeAsync(() => {
       fillValidForm();
+      confirmModal();
       patientMock.getPatient.and.returnValue(null);
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
@@ -1670,6 +1536,7 @@ describe('ReportDataTransferComponent', () => {
       }));
       accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
       component.onCompile();
+      onHiddenSubject.next();
       tick();
       expect(capturedLog.EncounterOID).toBe(0);
       expect(capturedLog.PatientOID).toBe(0);

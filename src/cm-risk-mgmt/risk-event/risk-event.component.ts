@@ -9,6 +9,7 @@ import {
   ViewChild,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -79,12 +80,14 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { RiskCopyModalComponent } from './risk-copy-modal/risk-copy-modal.component';
 /** Component declarator for the risk event component. */
 @Component({
   standalone: false,
   selector: 'app-risk-event',
   templateUrl: './risk-event.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./risk-event.component.scss'],
 })
 
@@ -368,7 +371,9 @@ export class RiskEventComponent
     }
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
 
-    this.riskEventService.notifyFromQM
+    // Tracked: notifyFromQM lives on a root service, so an untracked subscription pins every closed
+    // Risk Event form (and its DOM) for the session (AB#1804621). Released by super.ngOnDestroy().
+    this.subSink.sink = this.riskEventService.notifyFromQM
       .pipe(
         delay(1000),
         filter((val) => val)
@@ -542,9 +547,6 @@ export class RiskEventComponent
     }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
-    if (this.riskEventService.notifyFromQM.closed) {
-      this.riskEventService.notifyFromQM.unsubscribe();
-    }
     this.byPassEventDuplicate = false;
     this.ConfirmPopModal.unsubscribe();
   }
@@ -1033,7 +1035,6 @@ export class RiskEventComponent
         }),
         tap((res: boolean) => {
           this.duplicateEventNo = !res;
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
             this.finishSave(saveAndClose);
@@ -1098,11 +1099,18 @@ export class RiskEventComponent
       .subscribe(
         (response) => {
           if (response) {
+            // AB#1778958: the first save of a new event is a Create (legacy RiskMgmt.vb bNewEntry), later ones Modify
+            const wasNew = !(this.riskEvent?.OID > 0);
             this.respRequiredAfterSent = response;
             this.riskEventForm.get('OID')?.setValue(response, { emitEvent: false });
             this.riskEvent.OID = response;
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
+            this.accessLogAdd(
+              wasNew ? AccessLogAction.Create : AccessLogAction.Modify,
+              this.accessLog,
+              this.functionCode,
+              this.riskEvent
+            );
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
             if (this.saveOnly === 0) {
@@ -1110,7 +1118,6 @@ export class RiskEventComponent
               this.router.navigate([this.getReturnRoute()]);
               this.toastService.successToast();
             } else {
-              // eslint-disable-next-line @typescript-eslint/no-unused-expressions
               if (this.CopytoComplianceClicked) {
                 this.sendData();
               } else {
@@ -1612,7 +1619,7 @@ export class RiskEventComponent
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
-    this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.riskEventForm, this.riskEvent, this.accessLog, event.closeDirtyForm);
       }
@@ -1787,9 +1794,7 @@ export class RiskEventComponent
       },
     ];
 
-    /* eslint-disable object-shorthand */
     const payloader: BEERequestData = {
-      // eslint-disable-next-line quote-props
       Payload: payloadee,
       EpisodeOID: this.respRequiredAfterSent ?? this.episodeOID,
       UserOID: midasUser.OID, //need for backend audit logs purpose
@@ -2473,7 +2478,7 @@ export class RiskEventComponent
 
   removeNonPatientTab() {
     if (this.formTabs && this.hideNonPatientTab) {
-      const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.NonPatient);
+      const npINdex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === RiskTabHeaders.NonPatient);
       if (npINdex > 0) {
         this.formTabs.tabs.splice(npINdex, 1);
       }
@@ -2516,7 +2521,7 @@ export class RiskEventComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === RiskTabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(RiskEventTabs.UserFields.toString(), new Set(['UserFields']));
@@ -2533,7 +2538,7 @@ export class RiskEventComponent
   private updateMandatoryFlags(): void {
     if (this.extScreenData && this.child) {
       // Get current user field data from child component
-      const currentUserFieldData = this.child.userFieldsData();
+      const currentUserFieldData = this.child?.userFieldsData();
       this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
         currentUserFieldData,
         this.riskEventForm

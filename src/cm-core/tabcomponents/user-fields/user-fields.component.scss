@@ -12,6 +12,24 @@
       padding-top: 15px;
     }
 
+    // Wraps just the consecutive grid fields within a column (see wrapConsecutiveGridFields()) — not the
+    // whole column or row, which can stack unrelated fields alongside the grids (row 0 is a catch-all for
+    // fields with no row/column designation). Scoping the scroll here sizes it to the grids' own content,
+    // and keeps adjacent grids scrolling together, in sync, under one scrollbar.
+    .grid-scroll-group {
+      display: block;
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+      // plain overflow-x: auto renders an invisible/overlay scrollbar on some OS/browser settings, making the
+      // scroll undiscoverable even though the content is clipped; force it always-visible, same convention as
+      // #patientLookupScreen ::-webkit-scrollbar:horizontal in patientlookup.component.scss
+      &::-webkit-scrollbar:horizontal {
+        height: 10px;
+        background-color: var(--alloy-alias-color-background-light);
+      }
+    }
+
     .group-container {
       width: 100%;
       display: -ms-grid;

@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { from } from 'linq-to-typescript';
@@ -28,7 +28,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { BehaviorSubject, combineLatest, filter, firstValueFrom, Subscription, timer } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, firstValueFrom, interval, Subscription, takeWhile, tap, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
@@ -119,6 +119,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   @Input() public deferRenderUntilSelected: boolean = false;
   /** Considering this incase there are multiple user fields in a module. */
   @Input() public userFieldsID;
+  /**
+   * Opt-in: hold back 'nothing entered yet' errors (an empty mandatory date's inline 'Required', a
+   * mandatory grid's 'Enter at least one value') until the user edits or attempts Save. Off by default,
+   * so only hosts that set it see a change.
+   */
+  @Input() public deferInitialValidation = false;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -154,6 +160,8 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   private columnThresholdToFitWindow: number = 4;
   /** Rde page image value */
   private webPathRDE: string;
+  /** Memoized load of the image web-path site parameter (see `loadImageWebPaths`) */
+  private imageWebPathsLoad: Promise<void>;
 
   public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
 
@@ -162,8 +170,20 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   /** Subscription to visibility changes - tracked separately to prevent accumulation */
   private visibilityChangeSubscription: Subscription;
 
+  /**
+   * Set in `ngOnDestroy`. Fields still have deferred work in flight when this component goes away — the
+   * 1s `onChange()` timers in the date / select / select-from-list fields, the deferred on-load rule pass in
+   * `initForm` — and each of those would re-claim the root `RulesService` context for this dead component
+   * (a released context reads as "differs", so they would call `establishContext()`), leaking it again
+   * straight after `ngOnDestroy` released it.
+   */
+  private destroyed = false;
+
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
+    if (this.destroyed) {
+      return;
+    }
     if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
       this.establishContext();
     }
@@ -220,20 +240,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.rulesService.setGridControls('', true);
 
     try {
-      if (this.router?.url?.includes('rde')) {
-        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('RDE WEB PATH'));
-        this.webPathRDE = parameter;
-      } else {
-        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
-        if (parameter?.length > 0) {
-          const seperator = parameter
-            .split('/') // Split to an array
-            .slice(-2) // Take the two last elements
-            .join('/'); // Join back to a string;
-          // Remove last two labels from the Focus Study Web Path Site Parameter.
-          this.focusStudyWebPath = parameter?.substring(0, parameter.indexOf(seperator) - 1);
-        }
-      }
+      await this.loadImageWebPaths();
       await new Promise((resolve) => setTimeout(resolve, 10));
       this.finishInit(fromCheckAndTrigger);
     } finally {
@@ -251,9 +258,39 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.canSave = true;
     this.columnThresholdToFitWindow = 4;
     this.isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+    this.UFloadedReady = false;
+  }
+
+  /**
+   * Loads the web path `buildImage()` rewrites relative (`../clientimages/...`) image sources onto.
+   * Memoized per instance (a failed lookup is not kept, so a later call retries). Started from `ngOnInit`
+   * for every init path: the `GenericUF` (module) path builds the form via `finishInit()` without ever calling `getFields()`, so before this the
+   * path stayed unset and images resolved against the SPA base instead of the Focus Study web path (AB#1797671).
+   */
+  private loadImageWebPaths(): Promise<void> {
+    this.imageWebPathsLoad ??= (async () => {
+      if (this.router?.url?.includes('rde')) {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('RDE WEB PATH'));
+        this.webPathRDE = parameter;
+      } else {
+        const parameter = await firstValueFrom(this.coreService?.getSiteParameter('FOCUS STUDY WEB PATH'));
+        if (parameter?.length > 0) {
+          this.focusStudyWebPath = Utilities.getFocusStudyBasePath(parameter);
+        }
+      }
+    })().catch((error) => {
+      // Forget a failed lookup so the next getFields() (e.g. a retrigger) retries it, as before.
+      this.imageWebPathsLoad = undefined;
+      throw error;
+    });
+    return this.imageWebPathsLoad;
   }
 
   ngOnInit() {
+    // Start the image web-path lookup before any init path can build the form (AB#1797671).
+    // Errors still surface through getFields()'s own await; here only avoid an unhandled rejection.
+    this.loadImageWebPaths().catch(() => undefined);
+
     // Use combineLatest to ensure both observables have initial values
     this.subSink.sink = combineLatest([
       this.uiControlService.GenericUF,
@@ -313,6 +350,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   private checkAndTriggerFinishInit(status: boolean = true): void {
+    if (this.finishInitTriggered) return;
     status = this.UFLoadedForModule ? false : true;
     if (
       this.tabUFLoadedForModule !== false &&
@@ -324,8 +362,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       this.timerSubscription = timer(500).subscribe(() => {
         if (!this.UFloadedReady) {
           this.finishInit(true);
-          // Call these methods after finishInit completes when genericUF is true
-          if (this.UFLoadedForModule) {
+          // Only redo the canonical build (site parameters, dictionaries) if finishInit didn't
+          // already produce a real form - otherwise this wipes the just-built (possibly invalid) form.
+          if (this.UFLoadedForModule && !this.isFormBuilt()) {
             this.assignVariablesOnChange();
             this.getFields(false);
           }
@@ -375,6 +414,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    // Hand the root rules context back (to the previous live owner, or to nobody) so it does not keep
+    // this component and its whole form reachable after it is gone.
+    this.rulesService.releaseContext(this);
     this.rulesService.clearGridFieldState();
     this.subSink.unsubscribe();
     this.visibilityChangeSubscription?.unsubscribe();
@@ -389,6 +432,10 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   /** establishContext sets the context for this instance of the component. */
   public establishContext(): void {
+    // A destroyed component must never (re-)claim the root context - see `destroyed`.
+    if (this.destroyed) {
+      return;
+    }
     this.rulesService.setContext(this);
 
     // Unsubscribe previous visibility change subscription to prevent accumulation
@@ -400,11 +447,51 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     });
   }
 
-  /** Send data to parent in order to save it back to cache when form is submitted */
+  public isFormBuilt(): boolean {
+    return Object.keys(this.theForm?.controls ?? {}).length > 0;
+  }
+
   public userFieldsData(): UserFormForm {
-    this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData);
+    // Preserve data when form is unbuilt (pill return, before rebuild completes)
+    if (!this.isFormBuilt() && this.formRawData?.Data?.length) {
+      return this.formRawData;
+    }
+
+    this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData, this.getHiddenTabControls());
 
     return this.formRawData;
+  }
+
+  /**
+   * Collects the controls of fields inside a tab hidden by a rule. Formly unregisters them from theForm when the tab's
+   * hideExpression turns true, so without this their values (resetOnHide is off) are silently left out of the save -
+   * and a rule-driving field inside the tab is then blank on reload, so the onload rule no longer hides the tab.
+   * Fields that are themselves invisible are skipped - buildExtScreenData already saves those from the model.
+   * @returns detached controls keyed by FieldID
+   */
+  private getHiddenTabControls(): Map<string, AbstractControl> {
+    const detached = new Map<string, AbstractControl>();
+    const collect = (field: FormlyFieldConfig): void => {
+      const key = field?.key;
+      if (
+        typeof key === 'string' &&
+        field.formControl &&
+        !this.theForm.get(key) &&
+        this.theModel?.isVisible?.get(key) !== false
+      ) {
+        detached.set(key, field.formControl);
+      }
+      // Grid rows are keyed by row index - the grid's own FormArray carries them
+      if (!field?.fieldArray) {
+        field?.fieldGroup?.forEach(collect);
+      }
+    };
+    try {
+      this.fields?.flat().forEach(collect);
+    } catch (error) {
+      console.error('[userFieldsData] Could not collect hidden-tab fields', error);
+    }
+    return detached;
   }
 
   /**
@@ -412,6 +499,13 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @returns boolean determining whether we can save or not.
    */
   async processOnSaveRules() {
+    // Build now if the deferred form was never rendered, so Save validates real data instead of a vacuously-valid empty form.
+    // Mark ready immediately after (like ngOnInit's own finishInit path) so a pending checkAndTriggerFinishInit() timer doesn't wipe this rebuild back to empty afterward.
+    if (!this.isFormBuilt() && this.formRawData?.RootField?.Fields?.length) {
+      this.finishInit(true);
+      this.UFloadedReady = true;
+    }
+
     if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
       this.establishContext();
     }
@@ -422,16 +516,32 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       if (this.theModel.invalidGrids?.length) canSaveGrid = false;
     }
 
+    await this.waitWhileLoading();
+    if (this.isLoading) return false;
+    this.rulesService.setclikedsaveformStatus(true);
+
     if (this.theModel?.invalidMultiDictControls?.length) return false;
 
-    // Only process on save rules if not during initialization
-    if (!this.isLoading) {
-      await this.rulesService.processOnSaveRules();
-    }
+    await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
     this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
     return this.canSave && canSaveGrid;
+  }
+
+  private waitWhileLoading(maxAttempts: number = 40, intervalMs: number = 50): Promise<void> {
+    return new Promise((resolve) => {
+      let attempts = 0;
+      this.subSink.sink = interval(intervalMs)
+        .pipe(
+          takeWhile(() => this.isLoading && attempts < maxAttempts),
+          tap(() => attempts++)
+        )
+        .subscribe({
+          complete: () => resolve(),
+          error: () => resolve()
+        });
+    });
   }
 
   /**
@@ -478,6 +588,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       })
       .catch((error) => {
         console.log(error);
+      })
+      .finally(() => {
+        // finishLoading() may have deferred userFieldLoaded$ to false while this on-load rules pass ran;
+        // release it now so callers awaiting the signal (e.g. the module spinner) are not blocked indefinitely.
+        this.fieldRulesService.setUserFieldLoaded(true);
       });
   }
 
@@ -502,6 +617,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       tabList: [],
       invalidGrids: [],
       invalidMultiDictControls: [],
+      deferInitialValidation: this.deferInitialValidation,
     };
   }
 
@@ -545,6 +661,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
       let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
       // Need to clear field array so each instance of component has its own fields.
       this.fields = [];
+      // Clear this.tabs too - a stale array here makes tabs.length skip past 1, so the tabset never gets re-attached to this.fields below.
+      this.tabs = [];
+      this.hasSetTabs = false;
       let tabset: FieldsGroupModel;
       //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
       const [firstRowValue] = userFieldsGroupByRow.values();
@@ -653,6 +772,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
             this.addFieldToCol(field, ColFields, false, false);
           }
+          // Group fields can land in the same column with unrelated fields (row 0 is a catch-all for
+          // fields with no row/column designation), so scoping the scroll to the column would stretch it
+          // across everything stacked there. Wrap just the consecutive grid fields so the scroll area is
+          // sized to their own content and multiple adjacent grids still share one scroll, in sync.
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           addFieldTo(RowFields.fieldGroup, ColFields);
         }
         addFieldTo(this.fields, RowFields);
@@ -661,6 +785,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
+        // Closed before this deferred pass ran: running it now would drive the rules engine against
+        // whichever surface holds the context instead of this (dead) form.
+        if (this.destroyed) {
+          return;
+        }
         if (this.formRawData?.Name !== this.rulesService?.context?.formRawData?.Name) {
           this.establishContext();
         }
@@ -833,6 +962,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     }
     if (this.enteredTab && this.isfromOninitCheck && this.patchCompleted) {
       this.processOnLoad();
+    } else if (!status) {
+      // Release deferred signal so callers awaiting userFieldLoaded$ are not blocked indefinitely.
+      this.fieldRulesService.setUserFieldLoaded(true);
     }
   }
 
@@ -846,6 +978,37 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     if (target && field) {
       target.push(field);
     }
+  }
+
+  /**
+   * Wraps consecutive grid fields within a column's fieldGroup in their own `grid-scroll-group` so a
+   * horizontal scroll can be scoped to just their own height. A column's fieldGroup can mix grids with
+   * unrelated fields (row 0 is a catch-all for fields with no row/column designation), so scrolling the
+   * column itself would stretch the scroll area across everything stacked there. Wrapping only the
+   * consecutive grid run keeps adjacent grids sharing one scrollbar, in sync, without that side effect.
+   * @param fieldGroup a column's fieldGroup array
+   * @returns the same array with any consecutive run of grid fields replaced by one wrapper entry
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private wrapConsecutiveGridFields(fieldGroup: any[]): any[] {
+    const result = [];
+    let gridRun = [];
+    const flushGridRun = () => {
+      if (gridRun.length) {
+        result.push({ fieldGroupClassName: 'grid-scroll-group', fieldGroup: gridRun });
+        gridRun = [];
+      }
+    };
+    for (const item of fieldGroup || []) {
+      if (item?.type === 'cm-formly-datatable') {
+        gridRun.push(item);
+      } else {
+        flushGridRun();
+        result.push(item);
+      }
+    }
+    flushGridRun();
+    return result;
   }
 
   /**
@@ -2209,6 +2372,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               }
             }
           });
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
         this.addFieldTo(targetTab.fieldGroup, RowFields);
@@ -2226,7 +2390,34 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
       this.addFieldTo(targetTab.fieldGroup, currField);
     }
+    this.preserveValuesOnHide(targetTab as unknown as FormlyFieldConfig);
     return targetTab;
+  }
+
+  /**
+   * Opts a field and all its descendants out of formly's resetFieldOnHide (default true in v6).
+   * Without this, hiding a tab via an Invisible rule wipes the model values of its child fields,
+   * so they are blank when the tab is shown again. Clearing on hide is handled explicitly by
+   * RulesService for InvisibleAndDelete, so formly must not reset values on its own.
+   * @param field formly field config
+   */
+  private preserveValuesOnHide(field: FormlyFieldConfig): void {
+    if (!field) {
+      return;
+    }
+    field.resetOnHide = false;
+    field.fieldGroup?.forEach((child) => this.preserveValuesOnHide(child));
+    // Grid rows are built from the fieldArray template (or factory)
+    const fieldArray = field.fieldArray;
+    if (typeof fieldArray === 'function') {
+      field.fieldArray = (rowField: FormlyFieldConfig) => {
+        const rowConfig = fieldArray(rowField);
+        this.preserveValuesOnHide(rowConfig);
+        return rowConfig;
+      };
+    } else if (fieldArray) {
+      this.preserveValuesOnHide(fieldArray);
+    }
   }
   /** Recursively find all the group/grid fields maixmum column value
    * @param userfields -Array of Userfields
@@ -2362,6 +2553,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
               }
             }
           });
+          ColFields.fieldGroup = this.wrapConsecutiveGridFields(ColFields.fieldGroup);
           this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
         this.addFieldTo(targetGroup.fieldGroup, RowFields);
@@ -2560,7 +2752,6 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * @param gridKey gridKey to find the model
    */
   public objectHasAnyValue(gridKey: string): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-shadow
     let hasValue = false;
     if (
       gridKey &&

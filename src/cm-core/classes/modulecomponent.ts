@@ -13,6 +13,7 @@ import {
   Optional,
   ViewChild,
   ViewChildren,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { AbstractControl, FormArray, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
@@ -48,7 +49,7 @@ import {
 } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
-import _ from 'lodash';
+import _isEqual from 'lodash/isEqual';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { forkJoin, iif, of } from 'rxjs';
@@ -63,10 +64,12 @@ import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.co
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
+import { getTabHeading } from './tab-heading';
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   standalone: false,
   selector: 'module-component',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
@@ -188,6 +191,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** AccessLogSaved indicates if accesslogs were already created so that destroy event does not call them again or if a route initiated the close event */
   AccessLogSaved = false;
+
+  /** AB#1778958: the page's entry row (AccessLogID) has been closed - by a close, or by the Create/Delete that
+   * consumed it - so no later close may overwrite it. */
+  protected accessLogEntryClosed = false;
+
+  /** AB#1778958: set by logAccessOnSave - the save row is posted before the save request, so the fresh Access
+   * row waits for afterAccessLoggedSave (the save's success) instead of opening straight away. */
+  private accessLogReopenOnSuccess = false;
+
+  /** AB#1778958: the record the last save logged - the fresh Access row opened after it is shaped from it. */
+  private accessLogReopenData: unknown = null;
 
   /** App var linking data of module component */
   appVarLinkingData = {};
@@ -338,7 +352,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.theForm = this.getReactiveForm();
     this.navStartEventSubscribe();
     if (this.loaderService) {
-      this.loaderService.isLoading.subscribe((v) => {
+      // Held in subSink: isLoading emits 2-3 times per HTTP request app-wide, and every module form
+      // opened in the session used to keep this handler alive after it was destroyed.
+      this.subSink.sink = this.loaderService.isLoading.subscribe((v) => {
         this.isLoading = v;
       });
     }
@@ -347,8 +363,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       ?.subscribe((data: interQualDataType) =>
         this.appVarOnChange(data?.data?.INTERQUALCRITERIACriteriaStatus, 'InterqualCriteriaStatus')
       );
-    window.addEventListener('storage', this.storageListener);
+    // Keep the exact function registered here: subclasses that redeclare `storageListener` as their own arrow
+    // field replace `this.storageListener` after this constructor runs, so ngOnDestroy's
+    // removeEventListener(this.storageListener) would otherwise never remove this one, and window would
+    // retain the destroyed form (AB#1804621).
+    this.registeredBaseStorageListener = this.storageListener;
+    window.addEventListener('storage', this.registeredBaseStorageListener);
   }
+
+  /** The base `storage` listener registered in the constructor (see AB#1804621). Removed in ngOnDestroy. */
+  private registeredBaseStorageListener: (event: StorageEvent) => void;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValueData(data: any) {
@@ -365,7 +389,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Check for dirty form */
   ngDoCheck(): void {
     if (this.theForm?.dirty) {
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      // ngDoCheck runs on every change-detection pass, and setItemIsDirty re-serialises every open
+      // pill into sessionStorage, so only write when the flag actually flips (same guard as below).
+      if (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') !== true) {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      }
       this.isFormDirty();
     }
     if (this.multipleUserfields?.length) {
@@ -401,6 +429,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Remove lock
     if (lockOID > 0) {
       this.lockingService.removeLock(lockOID);
+    }
+
+    // AB#1778958: the page is closing - exit its entry row (Access / Data Saved No). A save no longer closes it
+    // (each save is its own row), so a Save & Close would otherwise leave it without a Date/Time Out.
+    if (this.AccessLogID > 0 && !this.accessLogEntryClosed && !this.pageCleanup) {
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
     }
 
     // Set page cleanup boolean so CanDeactivate doesn't recreate session variables
@@ -510,7 +544,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (savedData) {
       const documentData = JSON.parse(savedData);
       if (typeof documentData === 'object' && documentData !== null) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         Object.entries(documentData)
           .filter(([docOID]) => docOID !== 'expandedDocumentOID')
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -653,7 +686,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       forceInquiry = true;
     }
 
-    if (this.functionCode === inquirycode || forceInquiry) {
+    // `isInquiryMode` already being set is a third way in, for forms whose read-only mode is **not** a
+    // function code: a page that restored `readOnly` from its own storage (or took it off the
+    // navigation state) has decided before the data arrived, and this call must honour that rather
+    // than reset it. Defaults `false`, so a form driven by an inquiry code is unaffected.
+    if (this.functionCode === inquirycode || forceInquiry || this.isInquiryMode) {
       this.isInquiryMode = true;
       theForm.disable();
 
@@ -694,6 +731,31 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  /** Function codes for which this popup must not fire from `showRecordLockedOnLoadMessage`:
+   *  - `PMHI` (Medical History inquiry) is forced read-only for a reason other than lock
+   *    contention, so its `LockMessage` isn't about a lock to report here.
+   *  - `URC`/`URE`/`URAD` (Certification, Concurrent Review, Avoidable/Denied Days entry —
+   *    AB#1799819) already show the lock-contention popup from the pre-navigation `lockCheck`
+   *    in `Navigation.routeToPage()`. For every other module that check's load leaves
+   *    `LockMessage` empty on the second open, so this method is a no-op there; these three
+   *    modules' API response still populates `LockMessage` on that same load, so without this
+   *    exclusion the user sees the "Record is Locked" popup a second time after choosing
+   *    "Open as Read-Only" on the first one. */
+  private static readonly SUPPRESS_LOCK_MESSAGE_ON_LOAD: readonly MidasFunctions[] = [
+    MidasFunctions.PMHI,
+    MidasFunctions.URCI,
+    MidasFunctions.URI,
+    MidasFunctions.URADI,
+    MidasFunctions.URDPI,
+    MidasFunctions.URSI,
+  ];
+
+  /** True when this module's functionCode is in `SUPPRESS_LOCK_MESSAGE_ON_LOAD` — see that
+   *  array's doc comment for why each entry is there. */
+  private isLockMessageSuppressedForFunction(): boolean {
+    return ModuleComponent.SUPPRESS_LOCK_MESSAGE_ON_LOAD.includes(this.functionCode);
+  }
+
   /** showRecordLockedOnLoadMessage - prompts the user after a load that came back locked, offering
    * Cancel (leave the form) or Open as Read-Only (stay on the form in read-only state).
    *
@@ -708,8 +770,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   protected showRecordLockedOnLoadMessage(formdata: T, onReadOnly?: () => void): void {
     const lockMessage = formdata?.LockMessage;
-    if (!lockMessage || this.functionCode === MidasFunctions.PMHI) {
+    if (!lockMessage || this.isLockMessageSuppressedForFunction()) {
       // Read-only for a reason other than lock contention - nothing to report.
+      return;
+    }
+
+    // The module's User Fields Definition is open: the module can't be entered at all, read-only included.
+    if (LockingService.isUserFieldsDefinitionLock(lockMessage)) {
+      const ufdSubscription = this.openMessage(
+        'Midas',
+        lockMessage + ' Data cannot be entered at this time.',
+        MessageIcon.warning,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      )?.subscribe(() => {
+        ufdSubscription?.unsubscribe();
+        this.leavePage(this.theData, this.accessLog);
+      });
       return;
     }
 
@@ -779,7 +855,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   onTabSelect(event) {
     // ngx bootstrap tabs do not track the active tab INDEX, though it can be grabbed through a loop - Instead, we get the heading.
-    this.activeTabHeading = event.heading;
+    this.activeTabHeading = getTabHeading(event);
     // TODO RR - checking for new text areas when all tabs are enabled. We could exclude General/Witness knwon tabs from the function
     this.setupSpellChecking();
   }
@@ -805,11 +881,43 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   selectTab(tabId: number) {
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
-      this.activeTabHeading = this.formTabs.tabs[tabId].heading;
+      this.activeTabHeading = getTabHeading(this.formTabs.tabs[tabId]);
     } else if (this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.length) {
       const tab: HTMLElement = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button')?.[tabId];
       tab?.click();
     }
+  }
+
+  protected selectTabByName(tabName: string): boolean {
+    const headingText = this.tabHeader?.[tabName] ?? tabName;
+    const normalizeText = (text: string) => (text ?? '').replace(/\s+/g, '').toLowerCase();
+    const normalized = normalizeText(headingText);
+    const getWords = (text: string): string[] => (text.match(/\b\w+\b/gi) || []).map((w: string) => w.toLowerCase());
+    const searchWords = getWords(headingText);
+
+    // Try ngx-bootstrap tabs by heading match (normalized to tolerate whitespace differences)
+    if (this.formTabs?.tabs?.length) {
+      const index = this.formTabs.tabs.findIndex((tab) => normalizeText(getTabHeading(tab)) === normalized);
+      if (index > -1) {
+        this.selectTab(index);
+        return true;
+      }
+    }
+
+    // Try Alloy tabs: match if all words from search term appear as complete words in button text (prevents substring collisions like "User Fields" vs "User History")
+    const alloyButtons = this.cmAlloyTabs?.nativeElement.querySelectorAll('li button');
+    if (alloyButtons?.length) {
+      const matchingButton = Array.from(alloyButtons).find((btn: HTMLElement) => {
+        const btnWords = getWords(btn.innerText);
+        return searchWords.every((sw) => btnWords.some((bw) => bw === sw));
+      });
+      if (matchingButton) {
+        (matchingButton as HTMLElement).click();
+        return true;
+      }
+    }
+
+    return false;
   }
 
   /** Open message box with info/warning/error message
@@ -862,10 +970,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (theData) {
       this.theData = theData;
     }
-    // theForm/theDate overload is pending a refactor.
-    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+    this.checkPendingCancel();
+  }
+
+  /** Consumes a pending close-while-dirty signal left by the footer for this exact pill (see
+   * `OpenitemsService.pendingCancelPillIndex`). Pulled out of `ngAfterViewInit` so subclasses that
+   * override that lifecycle hook without calling `super` can still opt into this check on its own. */
+  protected checkPendingCancel(): void {
+    const isTargeted = this.openItemsService.pendingCancelPillIndex === this.footerItemIndex;
+    if (isTargeted || this.authenticationService.loggingOut) {
       if (this.authenticationService.loggingOut) {
         this.functionCode = null;
+      }
+      if (isTargeted) {
+        this.openItemsService.pendingCancelPillIndex = null;
       }
       this.cancelForm(this.theForm, this.theData, this.accessLog);
     }
@@ -882,6 +1000,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ngOnDestroy() {
     this.spinner?.hide();
     window.removeEventListener('storage', this.storageListener);
+    window.removeEventListener('storage', this.registeredBaseStorageListener);
 
     this.attachModalRef?.hide();
 
@@ -914,6 +1033,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
     this.resetSubSink.unsubscribe();
+    // This override does not call super.ngOnDestroy(), so release OpenComponent's constructor-time
+    // subscriptions (`showRules$`) explicitly (AB#1799473).
+    this.unsubscribeBaseSubscriptions();
   }
 
   /** setActiveTab - Used to set the previously visited tab  to active */
@@ -1113,7 +1235,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param tabHeader - String name of the tab to be removed
    */
   removeTab(tabHeader: string) {
-    const deleteIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === tabHeader);
+    const deleteIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === tabHeader);
     this.formTabs.tabs.splice(deleteIndex, 1);
   }
 
@@ -1177,7 +1299,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     newRegName?: string,
     postAsNewEntry = false
   ): void {
+    // AB#1778958: a close exits the entry row once; never after a close or the Create/Delete that consumed it
+    if (action === AccessLogAction.Cancel && this.accessLogEntryClosed) {
+      return;
+    }
+    const requestedAction = action;
     if (
+      requestedAction !== AccessLogAction.Cancel &&
       (!theData?.OID || theData?.OID === 0) &&
       this.functionCode === MidasFunctions.REG &&
       this.closeEvent !== 'Save'
@@ -1189,12 +1317,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     }
     // when openning a registration record for a patient OID is always 0
-    if (functionCode === MidasFunctions.REG) {
+    if (functionCode === MidasFunctions.REG && requestedAction !== AccessLogAction.Cancel) {
       if (!this.AccessLogSaved && theData?.PatientOID > 0 && action !== AccessLogAction.Modify) {
         action = AccessLogAction.Access;
       }
     }
     if (
+      requestedAction !== AccessLogAction.Cancel &&
       (this.functionCode === 'URC' || this.functionCode === 'URE' || this.functionCode === 'URAD') &&
       this.formState === 'New'
     ) {
@@ -1215,11 +1344,31 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     // Shape mirrors Member Relations, the one form verified against the 11-row audit matrix
     // (member-relations.component.ts:976 EntryLog, :1026-1031 Action/DataSaved/OID): the record's own OID,
     // never the AccessLogID, so the row is written rather than used to close a previous one.
-    if (postAsNewEntry) {
+    // AB#1778958: a Modify is its own row (closed as it is written, by AccessLogService), and the page's Access
+    // row is ended at the save time, so repeat saves no longer overwrite each other. A page that stays open then
+    // opens a fresh Access row. Open, Save, Save & Close -> Access, Modify, Access, Modify. A Create/Delete still
+    // closes the entry row when the page has one (a new record reads Create, as legacy); without one it is its
+    // own row too.
+    const consumesEntryRow =
+      (action === AccessLogAction.Create || action === AccessLogAction.Delete) &&
+      requestedAction !== AccessLogAction.Access &&
+      this.AccessLogID > 0 &&
+      !this.accessLogEntryClosed &&
+      !postAsNewEntry;
+    const isOwnRow =
+      postAsNewEntry ||
+      (!consumesEntryRow &&
+        requestedAction !== AccessLogAction.Access &&
+        (action === AccessLogAction.Create || action === AccessLogAction.Modify || action === AccessLogAction.Delete));
+    if (isOwnRow) {
       accessLog.EntryLog = true;
       accessLog.DataSaved = true;
       accessLog.OID = theData?.OID ?? null;
     }
+    const isSave =
+      requestedAction !== AccessLogAction.Access &&
+      requestedAction !== AccessLogAction.Cancel &&
+      (action === AccessLogAction.Create || action === AccessLogAction.Modify);
 
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
@@ -1298,8 +1447,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         break;
       case MidasFunctions.RIND:
       case MidasFunctions.MIND:
-        accessLog.Action = action;
+        // AB#1778958: a close is an Access exit, never the client-only 'Cancel'
+        accessLog.Action = action === AccessLogAction.Cancel ? AccessLogAction.Access : action;
         accessLog.FunctionCode = functionCode;
+        break;
+      case MidasFunctions.RPTRK:
+        // Report Definition editor: a system-level definition, not a patient record. Legacy logs it with
+        // `.FunctionCode = RPTRK` and `.ReportName = Report.Name` only (`SQLReporting/ReporTrack.vb:6089-6098`,
+        // `:6149-6156`). The generic defaults above would put the report's OID into EncounterOID and its Name
+        // into FocusName, so both are cleared and the name goes where legacy puts it.
+        accessLog.ReportName = theData?.Name ?? '';
+        accessLog.EncounterOID = 0;
+        accessLog.PatientOID = 0;
+        accessLog.IncorrectPatientOID = 0;
+        accessLog.NonPatientName = null;
+        accessLog.FocusName = null;
+        accessLog.GenericID = null;
         break;
       case MidasFunctions.SD:
       case MidasFunctions.SCM:
@@ -1379,12 +1542,37 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
       //To check adding logs without Action and details
       if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
-        this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
+        // AB#1778958: a save ends the page's current Access row at the save time (Access / Data Saved No); the
+        // save itself is its own row below, and the page then opens a fresh Access row if it stays open.
+        if (isSave && isOwnRow && this.AccessLogID > 0 && !this.accessLogEntryClosed) {
+          this.accessLogEntryClosed = true;
+          this.accesslogService
+            .addAuditLog({
+              ...accessLog,
+              Action: AccessLogAction.Access,
+              DataSaved: false,
+              EntryLog: false,
+              OID: this.AccessLogID,
+            })
+            .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+        }
+        if (consumesEntryRow || (requestedAction === AccessLogAction.Cancel && this.AccessLogID > 0)) {
+          this.accessLogEntryClosed = true;
+        }
+        if (isSave) {
+          this.accessLogReopenData = theData;
+          if (!this.accessLogReopenOnSuccess) {
+            this.scheduleAccessRowReopen();
+          }
+        }
+        // AB#1778958: not on subSink - a page closing right after (Save & Close, Cancel) unsubscribed it and
+        // cancelled the post in flight (CF-034), leaving the row without a Date/Time Out.
+        this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            // A postAsNewEntry save row is not this page's entry log, so it must not become the
+            // Only the page's open is its entry log - a save's own row is not, so it must not become the
             // AccessLogID that later exit posts close against.
-            if (!this.AccessLogID && !postAsNewEntry) {
+            if (!this.AccessLogID && requestedAction !== AccessLogAction.Cancel && !isOwnRow && !consumesEntryRow) {
               this.AccessLogID = response;
             }
           },
@@ -1413,7 +1601,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected logAccessOnSave(theData: T): AccessLogAction {
     const isNewRecord = (theData?.OID ?? 0) === 0 && this.formState === undefined;
     const action = isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
-    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    this.accessLogReopenOnSuccess = true;
+    try {
+      this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    } finally {
+      this.accessLogReopenOnSuccess = false;
+    }
     return action;
   }
 
@@ -1435,6 +1628,31 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (action === AccessLogAction.Create) {
       this.formState = AccessLogAction.Modify;
     }
+    // AB#1778958: the save succeeded - if the page stays open it gets a fresh Access row
+    this.scheduleAccessRowReopen();
+  }
+
+  /** afterAccessLogSaveFailed - the failure-side counterpart to afterAccessLoggedSave (AB#1778958). logAccessOnSave
+   * ends the page's Access row BEFORE the save request goes out (CF-034), so a save that then fails would leave the
+   * user working on the page with no open row. Call it from the save's error / unsuccessful-response branch: the
+   * page stays open, so it gets its fresh Access row exactly as after a successful plain Save. Does not touch
+   * AccessLogSaved / formState (nothing was saved). */
+  protected afterAccessLogSaveFailed(): void {
+    this.scheduleAccessRowReopen();
+  }
+
+  /** scheduleAccessRowReopen - after a save, opens the page's fresh Access row (AB#1778958).
+   * One tick later, so a Save & Close - which calls cleanupPage straight after the save - opens none.
+   * No-op while the current row is still open (a second save path in the same tick). */
+  private scheduleAccessRowReopen(): void {
+    setTimeout(() => {
+      if (this.pageCleanup || !this.accessLogEntryClosed || !this.accessLogReopenData) {
+        return;
+      }
+      this.AccessLogID = 0;
+      this.accessLogEntryClosed = false;
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.accessLogReopenData);
+    });
   }
 
   /** postAccessLogUpdate - a lightweight follow-up post used only after logAccessOnSave already posted a
@@ -1445,15 +1663,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param oid the OID returned by the save, or null to leave the existing OID untouched
    */
   protected postAccessLogUpdate(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    if (oid !== null) {
-      this.accessLog.OID = oid;
+    if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
     }
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
-      if (!this.AccessLogID) {
-        this.AccessLogID = response;
-      }
-    });
+    // AB#1778958: its own finished row (closed by AccessLogService as it is written). It was posted as an exit
+    // with the RECORD's OID - closing an unrelated ^MPLOG row - and its id became the page's AccessLogID.
+    this.accesslogService
+      .addAuditLog({
+        ...this.accessLog,
+        Action: action,
+        OID: oid ?? this.accessLog.OID,
+        EntryLog: true,
+        DataSaved: true,
+      })
+      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   /** closeAccessLog - called from unsubscribeHandler -
@@ -1461,10 +1684,16 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param fromCloseEvent used when browser is being closed
    */
   closeAccessLog(fromCloseEvent?: boolean) {
+    // AB#1778958: the page is going away - a fresh Access row still scheduled after a save must not open
+    this.accessLogReopenData = null;
     if (!this.AccessLogSaved || fromCloseEvent) {
       this.closeEvent = 'Destroy';
       this.AccessLogSaved = true;
-      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      // AB#1778958: not on pagehide (fromCloseEvent) - a refresh restores the pill with this row and closes it
+      // later, and a second exit on the same row would leave a stray row in the report
+      if (!fromCloseEvent) {
+        this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+      }
     }
     return;
   }
@@ -1475,8 +1704,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * set the event and the accesslogsaved
    */
   navStartEventSubscribe() {
-    // this.navSubscription = this.router.events.subscribe((event: Event) => {
-    this.router.events.subscribe((event: Event) => {
+    // Stored so unsubscribeHandler() (called from ngOnDestroy) can release it. router.events lives for
+    // the app's lifetime, so an untracked subscription leaks every ModuleComponent instance.
+    // Several subclasses call this again after super(); drop the earlier subscription so it isn't doubled.
+    this.navSubscription?.unsubscribe();
+    this.navSubscription = this.router.events.subscribe((event: Event) => {
       if (event instanceof NavigationStart) {
         if (event.url !== '/login') {
           this.AccessLogSaved = true;
@@ -1719,6 +1951,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
           }
+          // Restore the previously-invalid tab now that real data has loaded, not before.
+          if (fromStorage) {
+            const firstInvalidTabName = Array.from(this.invalidTabAndFields?.keys() ?? [])[0];
+            if (firstInvalidTabName) {
+              this.selectTabByName(firstInvalidTabName);
+            }
+          }
           this.spinner?.hide();
         })
       )
@@ -1808,7 +2047,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     tabsEnum: { [key: number]: string },
     displayMessage: boolean = true,
     customForm = null,
-    checkForFormArrays = false
+    checkForFormArrays = false,
+    errorHeader = 'Cannot Save Form'
   ): void {
     // Updating tab reference in case it is changed.
     this.tabReference = this.getTabReferences();
@@ -1860,7 +2100,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
        */
       if (this.functionCode === 'RE' || this.functionCode === 'PRE') {
         firstInvalidTab = this.formTabs.tabs.findIndex((elem) => {
-          return elem?.heading === this.tabHeader[tabsEnum[firstInvalidTab]];
+          return getTabHeading(elem) === this.tabHeader[tabsEnum[firstInvalidTab]];
         });
       }
       this.selectTab(firstInvalidTab);
@@ -1902,7 +2142,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (displayMessage && this.invalidTabAndFields.size) {
       this.timeProcess = new Date();
-      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.toastService.genericToast(errorHeader, 'One or more problems found', 'error');
     }
     //enable the save button
     this.saveClicked = false;
@@ -1916,7 +2156,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
   public subTabValidation(subTabConfig, skipFocus = false) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     this.subtabInvalidTabID = null;
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
@@ -1926,9 +2165,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
         if (this.getinvalidField(config)) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
           tab.classList?.add('midastab-invalid');
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
           inValidField = tab?.children[1]?.querySelector(
             '[formControlName="' + this.InvalidFormControlName + '"] input'
           );
@@ -1987,7 +2224,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (this.theForm?.controls[fields]?.status === 'INVALID') {
         this.addInvalidTab(tabDetails.tabName, fields);
         this.InvalidFormControlName = fields;
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
         return true;
       }
     });
@@ -2036,12 +2272,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     noAccessLog: boolean = false,
     blockRedirection: boolean = false,
     deleteSupportEntry: boolean = false,
-    documentGenerateSelected?: string
+    documentGenerateSelected?: string,
+    successMessage?: { header: string; secondary: string }
   ): void {
     //For delete SupportEntry no need to show save toastr
     if (!deleteSupportEntry) {
       if (documentGenerateSelected === null) {
-        this.toastService.successToast();
+        if (successMessage) {
+          this.toastService.successToast(successMessage.header, successMessage.secondary);
+        } else {
+          this.toastService.successToast();
+        }
       }
     }
     if (!blockRedirection) this.cleanupPage(this.theData.LockID);
@@ -2183,12 +2424,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected assignArrayTemplate(propertyName: keyof T & string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       if (!this.theData[propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
@@ -2220,7 +2459,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
       for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
         let formArray = formArrayParent?.at(i);
-        // eslint-disable-next-line @typescript-eslint/prefer-for-of
         for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName]?.length; ii++) {
           (formArray.get(propertyName) as UntypedFormArray).push(this.fb.group(propertyTemplate));
         }
@@ -2261,8 +2499,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public emptyColumn(value) {
     const res =
       (Array.isArray(value) && value?.length === 0) ||
-      _.isEqual(value, this.emptyDictEntry) ||
-      _.isEqual(value, this.emptyDictEntryAlt) ||
+      _isEqual(value, this.emptyDictEntry) ||
+      _isEqual(value, this.emptyDictEntryAlt) ||
       (typeof value !== 'object' && !value);
     return !!res;
   }

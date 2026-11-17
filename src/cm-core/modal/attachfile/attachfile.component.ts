@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -33,6 +33,7 @@ import {
   standalone: false,
   selector: 'core-attachfile-modal',
   templateUrl: './attachfile.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./attachfile.component.scss'],
 })
 

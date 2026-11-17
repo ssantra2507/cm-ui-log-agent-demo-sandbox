@@ -7,7 +7,7 @@
         [cmclass]="theForm?.get('DateAppealDue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-date>
       @if (theForm?.get('DateAppealDue')?.invalid) {
-      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateAppealDue')) }}</span>
+      <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('DateAppealDue'))) }}</span>
       }
     </div>
     <div class="flex-fill col-3 pr-3 form-icon-wrapper">
@@ -32,7 +32,7 @@
         [maxlength]="6"
       ></cm-text>
       @if (theForm?.get('DaysRecovered')?.invalid) {
-      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DaysRecovered')) }}</span>
+      <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('DaysRecovered'))) }}</span>
       }
     </div>
     <div class="flex-fill pr-3 form-icon-wrapper col-3">
@@ -47,7 +47,7 @@
         [maxlength]="15"
       ></cm-text>
       @if (theForm?.get('DollarsRecovered')?.invalid) {
-      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DollarsRecovered')) }}</span>
+      <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('DollarsRecovered'))) }}</span>
       }
     </div>
     <div class="appeal-date form-icon-wrapper">
@@ -57,7 +57,7 @@
         [cmclass]="theForm?.get('DateAppealClosed')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
       ></cm-date>
       @if (theForm?.get('DateAppealClosed')?.invalid) {
-      <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateAppealClosed')) }}</span>
+      <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('DateAppealClosed'))) }}</span>
       }
     </div>
   </div>
@@ -87,11 +87,11 @@
           <label>Date</label>
           <cm-date
             formControlName="DateOfAppeal"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             [cmclass]="grid?.get('DateOfAppeal')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
           @if (grid?.get('DateOfAppeal')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('DateOfAppeal')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateOfAppeal'))) }}</span>
           }
         </div>
         <div class="form-group pr-3 pl-0 col form-icon-wrapper">
@@ -100,7 +100,7 @@
             formControlName="AppealStatus"
             dictionary="HCMAppealStatus"
             container="body"
-            [id]="'cm_' + tableData[1]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[1]?.formControl) + index"
             fieldLabelText="Status"
           ></cm-dictionary>
         </div>
@@ -111,7 +111,7 @@
             dictionary="Employees"
             container="body"
             fieldLabelText="Entered by"
-            [id]="'cm_' + tableData[2]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[2]?.formControl) + index"
           ></cm-dictionary>
         </div>
       </div>

@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,7 +27,7 @@ import { EMPTY } from 'rxjs';
 import { filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
-import { updateFormValidity } from 'src/cm-core/classes/utilities';
+import { updateFormValidity, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -102,6 +103,7 @@ export interface MemberRelReferralTab {
   standalone: false,
   selector: 'cm-registration-member-relations',
   templateUrl: './member-relations.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./member-relations.component.scss'],
 })
 
@@ -975,7 +977,7 @@ export class MemberRelationsComponent
     this.subSink.sink = this.memberRelationsService
       .setMemberRelations(
         this.memberRelationsEvent,
-        this.extScreenData?.RootField ? this.extScreenData : null,
+        this.extScreenData?.RootField ? withoutSecureCommentMarkers(this.extScreenData) : null,
         saveOnly
       )
       .subscribe(
@@ -1039,7 +1041,8 @@ export class MemberRelationsComponent
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
     this.accessLog.OID = this.theData?.OID ?? null;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+    // AB#1778958: not on subSink - Save & Close's teardown cancelled it before AccessLogService could close the row
+    this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
   /** Secure comments arrive prefixed with charCode 4; that marker must not be persisted. */

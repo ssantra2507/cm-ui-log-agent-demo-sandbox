@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -32,6 +32,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
     },
   ],
   templateUrl: './dictionarymultr.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dictionarymultr.component.scss'],
 })
 
@@ -399,7 +400,6 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
    * @param item is the item in the array being cleared
    */
   public clearItem(item): void {
-    // eslint-disable-next-line guard-for-in
     let change = false;
     for (const o in item.value) {
       if (item) {
@@ -420,7 +420,6 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   public clearItemFields(item, fields): void {
     // eslint-disable-next-line guard-for-in
     for (const o in item.value) {
-      // eslint-disable-next-line guard-for-in
       for (const f in fields) {
         if (fields[f] === o) {
           item.get(o).setValue('');
@@ -662,10 +661,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         if (item) {
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[0]);
           item.get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[0]);
-          item.value[this.dictDisplayValue] = this.displayBoth
-            ? composedValue
-            : selectedData[0]?.Name;
-          item.controls[this.dictDisplayValue].value = item.value[this.dictDisplayValue];
+          item.get(this.dictDisplayValue).setValue(this.displayBoth ? composedValue : selectedData[0]?.Name);
         }
         this.fillLastItem();
         this.fa.markAsDirty();
@@ -675,9 +671,9 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[i]);
           this.fa.insert(index + i, this.fb.group({ ...this.templateItem }));
           this.fa.controls[index + i].get(this.dictKeyValue).setValue(selectedData[i]);
-          this.fa.controls[index + i].value[this.dictDisplayValue] = this.displayBoth
-            ? composedValue
-            : selectedData[i]?.Name;
+          this.fa.controls[index + i]
+            .get(this.dictDisplayValue)
+            .setValue(this.displayBoth ? composedValue : selectedData[i]?.Name);
         }
         this.fa.markAsDirty();
         // Trigger change detection for OnPush components (e.g., Emergency Room)

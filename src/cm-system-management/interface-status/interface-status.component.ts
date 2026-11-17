@@ -8,6 +8,7 @@ import {
   computed,
   inject,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   FormsModule,
@@ -143,6 +144,7 @@ const NO_TRANSACTIONS_MESSAGE = 'No transactions meeting these criteria have bee
     FormHeaderComponent,
     TransactionDetailPanelComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InterfaceStatusComponent

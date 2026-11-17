@@ -626,6 +626,7 @@ describe('IndicatorDrilldownComponent', () => {
     beforeEach(() => {
       coreServiceMock.userHasSecurityForEncounter.calls.reset();
       toastNotificationServiceMock.genericToast.calls.reset();
+      (component as any).navigation = { navigate: jasmine.createSpy('navigate') };
     });
 
     it('should check security before navigation', () => {
@@ -671,7 +672,7 @@ describe('IndicatorDrilldownComponent', () => {
     it('should NOT fallback to inquiry for Focus entry module when facility security check fails', () => {
       coreServiceMock.userHasSecurityForEncounter.and.returnValue(of({ Message: 'Facility access denied' }));
       authenticationServiceMock.cmFunctions.getViewFromEdit.and.returnValue(MidasFunctions.FCI);
-      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+      authenticationServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
       authenticationServiceMock.isAFocusRule.and.returnValue('FocusPatient');
       spyOn<any>(component, 'showSecurityWarning');
 
@@ -1043,7 +1044,7 @@ describe('IndicatorDrilldownComponent', () => {
     it('should fetch indicator definition and set allowed modules', () => {
       component.ngOnInit();
       expect(drilldownServiceMock.getIndicatorDefinition).toHaveBeenCalledWith(100);
-      expect(component.allowedModules()).toBe('CI,CM');
+      expect(component.allowedModules()).toBe('URSE');
     });
 
     it('should set empty allowed modules when indicator definition fetch fails', () => {

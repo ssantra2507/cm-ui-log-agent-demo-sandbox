@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
@@ -30,6 +30,7 @@ import { LicenseInfoModalTestIds } from './license-info-modal.testids';
   // attribute matches nothing and is silently ignored — no build error, the dialog just isn't draggable.
   // Its sibling send-message-modal already imports it; this one did not.
   imports: [CommonModule, AlloyFormsModule, CmCoreModule, TableModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class LicenseInfoModalComponent extends CleanUpComponent implements OnInit {

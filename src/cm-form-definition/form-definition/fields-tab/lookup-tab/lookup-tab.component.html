@@ -10,6 +10,7 @@
             ng-true-value="true"
             ng-false-value="false"
             formControlName="ProcessFocusLookUpField"
+            [attr.data-testid]="testIds.processFocusLookUpField"
           />
           <label class="checkboxlabel p-0" for="chkLookupEnabled">Lookup field</label>
         </div>
@@ -32,13 +33,14 @@
             [cmclass]="definitionGridData?.get('ProcessFocusLkupColHeader')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
             (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
+            [attr.data-testid]="testIds.processFocusLkupColHeader"
           ></cm-text>
         </div>
       </div>
 
       @if (definitionGridData?.get('ProcessFocusLkupColHeader')?.invalid) {
       <span class="d-block hasTexError text-invalid">
-        {{ validationError(definitionGridData?.get('ProcessFocusLkupColHeader'), '') }}
+        {{ validationError($safeNavigationMigration(definitionGridData?.get('ProcessFocusLkupColHeader')), '') }}
       </span>
       }
     </div>

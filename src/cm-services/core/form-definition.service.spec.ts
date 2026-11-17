@@ -6,6 +6,7 @@ import {
   RDEService,
   MidasFunctions,
   DictLookupParameters,
+  FocusDefnCriteriaOrigin,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
 import {
@@ -17,7 +18,7 @@ import {
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { AuthenticationService } from './authentication.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FormDefinitionService } from './form-definition.service';
+import { FinalDataCheckError, FormDefinitionService } from './form-definition.service';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -57,10 +58,10 @@ describe('FormDefinitionService', () => {
     modalHideSubject = new Subject<void>();
     mockModalRef = { content: { value: 'OK' }, hide: jasmine.createSpy('hide') };
 
-    rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters']);
-    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata']);
-    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup']);
-    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser']);
+    rdeServiceSpy  = jasmine.createSpyObj('RDEService',  ['userFormDefnCheckName', 'getFormOptions', 'saveParameters', 'getUserFormDefnLayoutDefaults']);
+    focusServiceSpy = jasmine.createSpyObj('FocusService', ['getUserFormDefinition', 'setUserFormDefinition', 'getSaveddata', 'buildUserFormDefnCondDict', 'getUserFormDefnCondDBFields', 'getUserFormDefnActionAppVars', 'getUserFormDefnConditionNew']);
+    coreServiceSpy  = jasmine.createSpyObj('CoreService',  ['dictionaryLookup', 'saveErrorEntry']);
+    authServiceSpy  = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     modalServiceSpy = {
       show:   jasmine.createSpy('show').and.returnValue(mockModalRef),
       onHide: modalHideSubject.asObservable(),
@@ -123,10 +124,81 @@ describe('FormDefinitionService', () => {
     });
   });
 
+  // ─── duplicateNameMessage (AB#1794480) ─────────────────────────────────────
+  // The noun names the definition that already owns the name (`FocusOrigin`), as legacy
+  // `UserFormDefinition.vb:8105-8121` does — never the screen the user is on.
+
+  describe('duplicateNameMessage (AB#1794480)', () => {
+    const message = (FocusOrigin?: FocusDefnCriteriaOrigin, IsSystem = false): string =>
+      FormDefinitionService.duplicateNameMessage('ALPHA', { IsDuplicate: true, FocusOrigin, IsSystem });
+
+    it('names a Focus owner "Focus"', () => {
+      expect(message(FocusDefnCriteriaOrigin.Focus)).toBe('ALPHA is an existing Focus name. Use another name.');
+    });
+
+    it('names every RDE origin "Remote Data Entry"', () => {
+      const expected = 'ALPHA is an existing Remote Data Entry name. Use another name.';
+      expect(message(FocusDefnCriteriaOrigin.RiskManagement)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.PatientRelations)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.RiskRdeEmphealth)).toBe(expected);
+      expect(message(FocusDefnCriteriaOrigin.RemoteDataEntry)).toBe(expected);
+    });
+
+    it('names a User Fields screen "User Fields"', () => {
+      expect(message(FocusDefnCriteriaOrigin.ExtendedScreen)).toBe(
+        'ALPHA is an existing User Fields name. Use another name.'
+      );
+    });
+
+    it('names a Medical Records owner "Medical Records QM", as legacy does', () => {
+      expect(message(FocusDefnCriteriaOrigin.MedicalRecordsQM)).toBe(
+        'ALPHA is an existing Medical Records QM name. Use another name.'
+      );
+    });
+
+    // CCM is out of migration scope, so its legacy "CCM Assessment" case was deliberately dropped.
+    it('falls back to "Focus" for a CCM Assessment owner', () => {
+      expect(message(FocusDefnCriteriaOrigin.CCMAssessment)).toBe('ALPHA is an existing Focus name. Use another name.');
+    });
+
+    it('falls back to "Focus" for an Online Application owner, as legacy does', () => {
+      expect(message(FocusDefnCriteriaOrigin.OnlineApplication)).toBe(
+        'ALPHA is an existing Focus name. Use another name.'
+      );
+    });
+
+    it('falls back to "Focus" when the response carries no origin', () => {
+      expect(message(undefined)).toBe('ALPHA is an existing Focus name. Use another name.');
+      expect(FormDefinitionService.duplicateNameMessage('ALPHA', undefined)).toBe(
+        'ALPHA is an existing Focus name. Use another name.'
+      );
+    });
+
+    it('adds "system " for a system definition', () => {
+      expect(message(FocusDefnCriteriaOrigin.Focus, true)).toBe(
+        'ALPHA is an existing system Focus name. Use another name.'
+      );
+      expect(message(FocusDefnCriteriaOrigin.RiskManagement, true)).toBe(
+        'ALPHA is an existing system Remote Data Entry name. Use another name.'
+      );
+    });
+
+    it('uses the name exactly as given', () => {
+      expect(FormDefinitionService.duplicateNameMessage('AMOGHA_FQA_TESTING', {
+        IsDuplicate: true,
+        FocusOrigin: FocusDefnCriteriaOrigin.RiskManagement,
+      })).toBe('AMOGHA_FQA_TESTING is an existing Remote Data Entry name. Use another name.');
+    });
+  });
+
   describe('getRdeUserFormData', () => {
-    it('should delegate to focusService.getUserFormDefinition', () => {
+    it('should delegate to focusService.getUserFormDefinition, locking by default', () => {
       service.getRdeUserFormData(200);
-      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, false);
+    });
+    it('should pass inquiryMode through so a read-only caller takes no lock', () => {
+      service.getRdeUserFormData(200, true);
+      expect(focusServiceSpy.getUserFormDefinition).toHaveBeenCalledWith(200, true);
     });
     it('should return the Observable', () => {
       const obs = of({}) as any;
@@ -293,6 +365,12 @@ describe('FormDefinitionService', () => {
         jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnFocusTypes' })
       );
     });
+    it('should use FocusDefnMedRecQATypes filter for MRS (engg-task 11.12)', () => {
+      service.getResponseType(MidasFunctions.MRS);
+      expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
+        jasmine.objectContaining<DictLookupParameters>({ Filter: 'FocusDefnMedRecQATypes' })
+      );
+    });
     it('should call with DictNum CriteriaRespValid_94', () => {
       service.getResponseType(MidasFunctions.RDEDR);
       expect(coreServiceSpy.dictionaryLookup).toHaveBeenCalledWith(
@@ -339,11 +417,24 @@ describe('FormDefinitionService', () => {
       expect(service.getResponseType).not.toHaveBeenCalled();
     });
 
-    it('should return ResponseTypeob observable', () => {
+    it('should keep MRS in its own cache bucket (engg-task 11.12, D-7)', () => {
+      const existing = { MRS: ['mrsTypes'], FD: ['fdTypes'], Single: ['y'] };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existing));
+      spyOn(service, 'getResponseType');
+      service.ResponseType(MidasFunctions.MRS);
+      expect(service.getResponseType).not.toHaveBeenCalled();
+    });
+
+    it('should return ResponseTypeob observable', async () => {
       spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+      // Spy setItem and let the firstValueFrom().then() run inside the test, so the real
+      // sessionStorage 'responseType' key is never written (it would leak into later specs).
+      spyOn(sessionStorage, 'setItem');
       spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: [] } }) as any);
       const result = service.ResponseType('ANY');
       expect(result).toBeDefined();
+      await Promise.resolve();
+      await Promise.resolve();
     });
   });
 
@@ -391,6 +482,404 @@ describe('FormDefinitionService', () => {
     });
   });
 
+  // ─── nextOptionId ──────────────────────────────────────────────────────────
+
+  describe('nextOptionId', () => {
+    it('returns the highest integer id + 1 as a string', () => {
+      expect(service.nextOptionId([{ Identifier: '2' }, { Identifier: '7' }, { Identifier: '3' }], 'Identifier')).toBe('8');
+    });
+    it('returns "1" for an empty or missing grid', () => {
+      expect(service.nextOptionId([], 'RadioButtonID')).toBe('1');
+      expect(service.nextOptionId(null, 'RadioButtonID')).toBe('1');
+    });
+    it('ignores blank and non-integer ids', () => {
+      expect(service.nextOptionId([{ RadioButtonID: '' }, { RadioButtonID: 'x' }, { RadioButtonID: ' 4 ' }], 'RadioButtonID')).toBe('5');
+    });
+  });
+
+  // ─── releaseDuplicateCriteriaCodes ─────────────────────────────────────────
+
+  /**
+   * The server files each row's HTML / literal data under its criteria code (`M2C01A.MAC:354`), so rows sharing a
+   * code reload with each other's HTML. It only re-codes an unstored row whose code arrives blank.
+   */
+  describe('releaseDuplicateCriteriaCodes', () => {
+    const codes = (definition: any): string[] => definition.Criteria.map((row) => row.CriteriaCode);
+
+    it('blanks the later of two unstored rows sharing a code, so the server re-codes it', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'html bug', CriteriaCode: 'HT01', LocationToStore: '' },
+          { Criteria: 'html bug Copy', CriteriaCode: 'HT01', LocationToStore: '' },
+          { Criteria: 'SHP_HTML', CriteriaCode: 'HT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT01', '', '']);
+    });
+
+    it('leaves unique codes alone', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT04', LocationToStore: '' },
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+          { CriteriaCode: 'LT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT04', 'HT01', 'LT01']);
+    });
+
+    it('keeps a stored row’s code and blanks the unstored row that clashes with it, wherever it sits', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'unstored', CriteriaCode: 'TX01', LocationToStore: '' },
+          { Criteria: 'stored', CriteriaCode: 'TX01', LocationToStore: '19058||129' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['', 'TX01']);
+    });
+
+    // The server never re-codes a stored row (`mmUserFormDefn2.MAC:724`), so blanking one would only lose it.
+    it('never blanks a stored row, even when two stored rows share a code', () => {
+      const definition = {
+        Criteria: [
+          { Criteria: 'radio', CriteriaCode: 'RG01', LocationToStore: '19079||149' },
+          { Criteria: 'deact - RAD_RG', CriteriaCode: 'RG01', LocationToStore: '19079||108' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['RG01', 'RG01']);
+    });
+
+    it('matches codes that differ only in padding', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+          { CriteriaCode: ' HT01 ', LocationToStore: ' ' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['HT01', '']);
+    });
+
+    it('ignores rows that have no code yet', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: '', LocationToStore: '' },
+          { CriteriaCode: undefined, LocationToStore: undefined },
+          { CriteriaCode: 'HT01', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, false);
+
+      expect(codes(definition)).toEqual(['', undefined, 'HT01']);
+    });
+
+    // RDE allocates literal codes itself on every save (`mmUserFormDefn2.MAC:728-733`).
+    it('changes nothing on an RDE definition', () => {
+      const definition = {
+        Criteria: [
+          { CriteriaCode: 'HT501', LocationToStore: '' },
+          { CriteriaCode: 'HT501', LocationToStore: '' },
+        ],
+      } as any;
+
+      service.releaseDuplicateCriteriaCodes(definition, true);
+
+      expect(codes(definition)).toEqual(['HT501', 'HT501']);
+    });
+
+    it('does not throw on a payload with no criteria', () => {
+      expect(() => service.releaseDuplicateCriteriaCodes({} as any, false)).not.toThrow();
+      expect(() => service.releaseDuplicateCriteriaCodes(undefined as any, false)).not.toThrow();
+    });
+  });
+
+  // ─── finalDataCheck ────────────────────────────────────────────────────────
+
+  describe('finalDataCheck', () => {
+    const definition = (row: object) => ({ Criteria: [{ Criteria: 'SHP_Cat', ...row }] }) as any;
+
+    it('passes a definition with integer ids', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            FieldID: 12,
+            ResponseValidation: { Name: 'Categorical' },
+            CategoricalFields: [{ CodedValue: '1', Identifier: '1' }],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('passes an empty definition and a blank Field ID, as legacy skips an unvalued Field ID cell', () => {
+      expect(() => service.finalDataCheck({} as any)).not.toThrow();
+      expect(() => service.finalDataCheck(definition({ FieldID: '' }))).not.toThrow();
+    });
+
+    it('throws on a Field ID that is not an integer', () => {
+      expect(() => service.finalDataCheck(definition({ FieldID: 'abc' }))).toThrowError(
+        FinalDataCheckError,
+        'Field "SHP_Cat" has an invalid Field ID "abc".'
+      );
+    });
+
+    it('throws on a blank CATEGORICAL Identifier of a coded option', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+    });
+
+    it('skips a CATEGORICAL option without a Coded Value, as legacy does', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '', Identifier: '' }] })
+        )
+      ).not.toThrow();
+    });
+
+    it('throws on a blank RADIO GROUP button id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21", button "Yes", has an invalid Radio Button ID "".');
+    });
+
+    it('throws on a CATEGORICAL Identifier repeated among coded options', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '2', Identifier: '2' },
+              { CodedValue: '3', Identifier: '2' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Categorical field "SHP_Cat" has duplicate Identifier "2".');
+    });
+
+    it('ignores a repeated CATEGORICAL Identifier on an option without a Coded Value, as legacy never adds it', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'CATEGORICAL' },
+            CategoricalFields: [
+              { CodedValue: '1', Identifier: '1' },
+              { CodedValue: '', Identifier: '1' },
+            ],
+          })
+        )
+      ).not.toThrow();
+    });
+
+    it('treats ids that differ only in padding as the same id', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '1' }, { RadioButtonLabel: 'No', RadioButtonID: ' 1 ' }],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat" has duplicate Radio Button ID "1".');
+    });
+
+    it('throws on a RADIO GROUP button id repeated in the same field', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            Criteria: 'radio21',
+            ResponseValidation: { Name: 'Radio Group' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "radio21" has duplicate Radio Button ID "1".');
+    });
+
+    it('allows the same id in two different fields', () => {
+      expect(() =>
+        service.finalDataCheck({
+          Criteria: [
+            { Criteria: 'A', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+            { Criteria: 'B', ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '1' }, { RadioButtonID: '2' }] },
+          ],
+        } as any)
+      ).not.toThrow();
+    });
+
+    it('reports a blank id before a duplicate, as legacy converts before it adds', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({
+            ResponseValidation: { Name: 'RADIO GROUP' },
+            RadioGroups: [
+              { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+              { RadioButtonLabel: 'Maybe', RadioButtonID: '' },
+              { RadioButtonLabel: 'No', RadioButtonID: '1' },
+            ],
+          })
+        )
+      ).toThrowError(FinalDataCheckError, 'Radio group field "SHP_Cat", button "Maybe", has an invalid Radio Button ID "".');
+    });
+
+    it('ignores option grids on rows of other response types', () => {
+      expect(() =>
+        service.finalDataCheck(
+          definition({ ResponseValidation: { Name: 'TEXT' }, RadioGroups: [{ RadioButtonID: '' }] })
+        )
+      ).not.toThrow();
+    });
+
+    /**
+     * The option ids are hidden in the editors and nothing repairs a blank one before the check, so the error
+     * must tell the user which field to correct or delete — otherwise a definition stored with blank ids can
+     * never be saved again.
+     */
+    describe('guidance for the user', () => {
+      const caught = (row: object): FinalDataCheckError => {
+        try {
+          service.finalDataCheck(definition(row));
+        } catch (error) {
+          return error as FinalDataCheckError;
+        }
+        return fail('expected finalDataCheck to throw') as never;
+      };
+
+      it('names the field and tells the user to re-add it for an invalid Field ID', () => {
+        const error = caught({ FieldID: 'abc' });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe('Field Name "SHP_Cat" has an invalid Field ID. Delete the field and add it again, then save.');
+      });
+
+      it('names the field and the coded value to re-add for a blank CATEGORICAL Identifier', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: coded value "2" has no valid identifier. ' +
+            'Delete that coded value and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated CATEGORICAL Identifier', () => {
+        const error = caught({
+          ResponseValidation: { Name: 'CATEGORICAL' },
+          CategoricalFields: [
+            { CodedValue: '1', Identifier: '1' },
+            { CodedValue: '2', Identifier: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('SHP_Cat');
+        expect(error.userAction).toBe(
+          'Field Name "SHP_Cat" can\'t be saved: two of its coded values share the same identifier. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field and the radio button to re-add for a blank Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [{ RadioButtonLabel: 'Yes', RadioButtonID: '' }],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: radio button "Yes" has no valid ID. ' +
+            'Delete that radio button and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names the field for a repeated Radio Button ID', () => {
+        const error = caught({
+          Criteria: 'radio21',
+          ResponseValidation: { Name: 'RADIO GROUP' },
+          RadioGroups: [
+            { RadioButtonLabel: 'Yes', RadioButtonID: '1' },
+            { RadioButtonLabel: 'No', RadioButtonID: '1' },
+          ],
+        });
+        expect(error.fieldName).toBe('radio21');
+        expect(error.userAction).toBe(
+          'Field Name "radio21" can\'t be saved: two of its radio buttons share the same ID. ' +
+            'Delete one of them and add it again, or delete the field, then save.'
+        );
+      });
+
+      it('names a radio button with no label by an empty label rather than "undefined"', () => {
+        const error = caught({ ResponseValidation: { Name: 'RADIO GROUP' }, RadioGroups: [{ RadioButtonID: '' }] });
+        expect(error.userAction).toContain('radio button "" has no valid ID');
+      });
+
+      it('keeps the technical message for the Error Log unchanged', () => {
+        const error = caught({ ResponseValidation: { Name: 'CATEGORICAL' }, CategoricalFields: [{ CodedValue: '2', Identifier: '' }] });
+        expect(error.message).toBe('Categorical field "SHP_Cat", coded value "2", has an invalid Identifier "".');
+      });
+
+      it('defaults the field name and guidance to empty when constructed with a message only', () => {
+        const error = new FinalDataCheckError('bad id');
+        expect(error.fieldName).toBe('');
+        expect(error.userAction).toBe('');
+        expect(error.name).toBe('FinalDataCheckError');
+      });
+    });
+  });
+
+  // ─── logSaveError ──────────────────────────────────────────────────────────
+
+  describe('logSaveError', () => {
+    it('posts the error to the server ErrorLog and returns the Error Log #', () => {
+      authServiceSpy.getSessionId.and.returnValue(416531);
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(65737) as any);
+      let errorLogNo: number;
+      service
+        .logSaveError(new FinalDataCheckError('bad id'), MidasFunctions.ESD)
+        .subscribe((n) => (errorLogNo = n));
+      expect(errorLogNo).toBe(65737);
+      const entry = coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0];
+      expect(entry).toEqual(
+        jasmine.objectContaining({
+          UserOID: 1,
+          SessionID: 416531,
+          FuncCode: MidasFunctions.ESD,
+          ContextInfo: 'Runtime Error',
+          OtherInfo: 'at UserFormDefinition.FinalDataCheck',
+          Message: 'bad id',
+          Source: 'FinalDataCheckError',
+          ProductInfo: 'CMANGULAR',
+        })
+      );
+    });
+
+    it('logs a thrown value that is not an Error by its text', () => {
+      coreServiceSpy.saveErrorEntry.and.returnValue(of(1) as any);
+      service.logSaveError('boom', MidasFunctions.FD).subscribe();
+      expect(coreServiceSpy.saveErrorEntry.calls.mostRecent().args[0].Message).toBe('boom');
+    });
+  });
+
   // ─── getFormDefinitionType ─────────────────────────────────────────────────
 
   describe('getFormDefinitionType', () => {
@@ -421,12 +910,19 @@ describe('FormDefinitionService', () => {
     it('FD without formResData.Type → uses userDefinedFormType', () => {
       expect(service.getFormDefinitionType(MidasFunctions.FD, null, 'Organization')).toBe('Organization');
     });
-    it('FDI with formResData.Type → uses formResData.Type', () => {
-      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('encounter');
+    // FDI is Focus Definition *Import*, not a screen function code, so it takes the default branch and
+    // must ignore formResData.Type rather than resolving as a Focus Definition type.
+    it('FDI falls to the default branch and ignores formResData.Type', () => {
+      expect(service.getFormDefinitionType('FDI', { Type: 'encounter' })).toBe('User Fields Definition');
     });
     it('should set formDefinitionType property', () => {
       service.getFormDefinitionType(MidasFunctions.RDEDR);
       expect(service.formDefinitionType).toBe('Risk');
+    });
+    it('MRS → forces Encounter regardless of formResData or user type (engg-task 11.12)', () => {
+      expect(service.getFormDefinitionType(MidasFunctions.MRS, { Type: 'Process' })).toBe('Encounter');
+      expect(service.getFormDefinitionType(MidasFunctions.MRS, null, 'Organization')).toBe('Encounter');
+      expect(service.formDefinitionType).toBe('Encounter');
     });
   });
 
@@ -795,7 +1291,7 @@ describe('FormDefinitionService', () => {
 
     it('should return empty filteredData when LocationToStore is empty and ResponseValidation.Name is empty', () => {
       const rowData = { value: { LocationToStore: '', Criteria: '', ResponseValidation: { Name: '' }, MemberOf: { Name: '' } } };
-      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData);
+      const result = service.validateMemberOfList(rowData, ['Item1'], fieldData) as unknown as string[];
       expect(result.length).toBe(0);
     });
 
@@ -812,6 +1308,36 @@ describe('FormDefinitionService', () => {
       spyOn(service as any, 'extractDataFromTheList').and.callThrough();
       service.validateMemberOfList(rowData, ['Item1'], fieldData);
       expect((service as any).extractDataFromTheList).toHaveBeenCalledWith('GRID', rowData, jasmine.any(Array), fieldData, false);
+    });
+
+    /**
+     * AB#1760409 — legacy filters the Member Of list by response type only, never by saved status. A saved
+     * field must still be offered a GRID; picking it is refused at pick time by the Fields tab's modal.
+     */
+    it('offers GRID containers to a saved field whose response type may join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Grid', 'Group']);
+    });
+
+    it('filters a saved row exactly like a new row of the same response type', () => {
+      const savedRow = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'comment', ResponseValidation: { Name: 'COMMENTS' }, MemberOf: { Name: '' } },
+      };
+      const newRow = { value: { ...savedRow.value, LocationToStore: '' } };
+      expect(service.validateMemberOfList(savedRow, ['Grid', 'Group'], fieldData)).toEqual(
+        service.validateMemberOfList(newRow, ['Grid', 'Group'], fieldData),
+      );
+    });
+
+    it('still hides GRID containers from a saved field whose response type cannot join a grid', () => {
+      const rowData = {
+        value: { LocationToStore: '^DD(1)', Criteria: 'Tab', ResponseValidation: { Name: 'TAB' }, MemberOf: { Name: '' } },
+      };
+      const result = service.validateMemberOfList(rowData, ['Grid', 'Group'], fieldData) as unknown as string[];
+      expect(result).toEqual(['', 'Group']);
     });
   });
 
@@ -832,6 +1358,19 @@ describe('FormDefinitionService', () => {
       const fd = [{ Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } }];
       const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd, true);
       expect(result as any).not.toContain('GridItem');
+    });
+
+    // Every production call passes `checkCondition` explicitly, so the parameter's default is never
+    // exercised. Omitting the argument pins it at false — the same filtering as the first spec above.
+    it('defaults checkCondition to false when the argument is omitted', () => {
+      const selectedRowData = { Criteria: 'Group1' };
+      const memberList = [{ value: 'GROUP' }, { value: 'TAB' }];
+      const fd = [{ Criteria: 'Group1', ResponseValidation: { Name: 'GRID' } }];
+      const isSelectedMemberOfIsGrid = spyOn(service as any, 'isSelectedMemberOfIsGrid');
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, memberList, fd);
+      expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
+      // The false arm never consults the GRID check — that call only happens under checkCondition.
+      expect(isSelectedMemberOfIsGrid).not.toHaveBeenCalled();
     });
   });
 
@@ -892,10 +1431,11 @@ describe('FormDefinitionService', () => {
       expect(result.Origin).toBe('PatientRelations');
     });
 
-    it('should default RDESaveButtonDisplay to "CloseRDE" when not provided', () => {
+    // Task 11.11: the legacy default is `MakeAnotherEntry` (Save Options, Buttons).
+    it('should default RDESaveButtonDisplay to "MakeAnotherEntry" when not provided', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, []);
-      expect(result.RDESaveButtonDisplay).toBe('CloseRDE');
+      expect(result.RDESaveButtonDisplay).toBe('MakeAnotherEntry');
     });
 
     it('should use authenticationService.getUser() for UpdateBy field', () => {
@@ -911,10 +1451,40 @@ describe('FormDefinitionService', () => {
       expect(result.OID).toBe(999);
     });
 
-    it('should set Rules to rulesTabData or empty string when null', () => {
+    it('should set Rules to an empty array when rulesTabData is null', () => {
       const form = makeForm('Risk');
       const result = service.saveFocusDefinition(mockTheData, form, null);
-      expect(result.Rules as any).toBe('');
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should set Rules to an empty array when rulesTabData is an empty array', () => {
+      const form = makeForm('Risk');
+      const result = service.saveFocusDefinition(mockTheData, form, []);
+      expect(result.Rules as any).toEqual([]);
+    });
+
+    it('should pass rulesTabData through when it has entries', () => {
+      const form = makeForm('Risk');
+      const rules = [{ ruleId: 1 }] as any;
+      const result = service.saveFocusDefinition(mockTheData, form, rules);
+      expect(result.Rules as any).toBe(rules);
+    });
+
+    // Medical Records Definition (engg-task 11.12)
+    it('MRS: forces Origin to MedicalRecordsQM, Type to Encounter, and all flags false', () => {
+      const form = makeForm('Encounter', { draft: true, authentication: true, preview: true });
+      const result = service.saveFocusDefinition(mockTheData, form, [], false, MidasFunctions.MRS);
+      expect(result.Origin).toBe('MedicalRecordsQM');
+      expect(result.Type).toBe('Encounter');
+      expect(result.Draft).toBe(false);
+      expect(result.AuthenticationRequired).toBe(false);
+      expect(result.Preview).toBe(false);
+    });
+
+    it('MRS: keeps the loaded DisplayDeactivatedItems value (UI-only filter, never written)', () => {
+      const form = makeForm('Encounter', { displayDeactivatedItems: true });
+      const result = service.saveFocusDefinition(mockTheData, form, [], false, MidasFunctions.MRS);
+      expect(result.DisplayDeactivatedItems).toBe(true);
     });
   });
 
@@ -985,6 +1555,209 @@ describe('FormDefinitionService', () => {
     it('should include the RDE_Mandatory_Start prefix', () => {
       const result = service.setValidationMessage(['FieldX']);
       expect(result).toContain(validationMessage.RDE_Mandatory_Start);
+    });
+  });
+
+  // ─── stale definition tracking ─────────────────────────────────────────────
+
+  /**
+   * The cross-pill invalidation set. It lives here rather than on the listing component because a
+   * pill switch destroys that component, so it cannot be subscribed at the moment an editor pill
+   * saves or deletes — it can only read durable state when it is rebuilt.
+   */
+  describe('stale definition tracking', () => {
+    it('reports an unknown OID as fresh', () => {
+      expect(service.isDefinitionStale(5)).toBeFalse();
+    });
+
+    it('markDefinitionStale flags the OID', () => {
+      service.markDefinitionStale(5);
+      expect(service.isDefinitionStale(5)).toBeTrue();
+    });
+
+    it('ignores a non-positive OID — a negative FormOID is a new-definition pill slot, never a listed row', () => {
+      service.markDefinitionStale(-3);
+      service.markDefinitionStale(0);
+      expect(service.isDefinitionStale(-3)).toBeFalse();
+      expect(service.isDefinitionStale(0)).toBeFalse();
+    });
+
+    it('clearStaleDefinitions drops every marker', () => {
+      service.markDefinitionStale(5);
+      service.markDefinitionStale(6);
+      service.clearStaleDefinitions();
+      expect(service.isDefinitionStale(5)).toBeFalse();
+      expect(service.isDefinitionStale(6)).toBeFalse();
+    });
+
+    it('hasStaleDefinitions is false when nothing has been marked', () => {
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions is true once any OID is marked stale', () => {
+      service.markDefinitionStale(5);
+      expect(service.hasStaleDefinitions()).toBeTrue();
+    });
+
+    it('hasStaleDefinitions stays false when only non-positive OIDs were marked', () => {
+      service.markDefinitionStale(-1);
+      service.markDefinitionStale(0);
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions returns to false after clearStaleDefinitions', () => {
+      service.markDefinitionStale(5);
+      service.clearStaleDefinitions();
+      expect(service.hasStaleDefinitions()).toBeFalse();
+    });
+
+    it('hasStaleDefinitions is true after notifyDefinitionUpdated', () => {
+      service.notifyDefinitionUpdated({ oid: 9, name: 'STUDY B', draft: false, type: 'Process' });
+      expect(service.hasStaleDefinitions()).toBeTrue();
+    });
+
+    it('notifyDefinitionUpdated both flags the OID and emits the payload', () => {
+      const payloads = [];
+      service.definitionUpdated$.subscribe((payload) => payloads.push(payload));
+
+      service.notifyDefinitionUpdated({ oid: 7, name: 'STUDY A', draft: true, type: 'Process' });
+
+      expect(service.isDefinitionStale(7)).toBeTrue();
+      expect(payloads).toEqual([{ oid: 7, name: 'STUDY A', draft: true, type: 'Process' }]);
+    });
+  });
+
+  // ─── COVERAGE GAP TESTS ────────────────────────────────────────────────────
+
+  describe('COVERAGE GAPS', () => {
+    // Line 122 partial: || {} default when JSON.parse returns null
+    it('ResponseType uses || {} default when cached value is null', async () => {
+      spyOn(sessionStorage, 'getItem').and.returnValue('null');
+      // Keep the async cache write off the real sessionStorage (see ResponseType describe).
+      spyOn(sessionStorage, 'setItem');
+      spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: ['X'] } }) as any);
+      service.ResponseType(MidasFunctions.FD);
+      // JSON.parse('null') → null, then || {} gives {}, so responseType[FD] is undefined → fetch runs
+      expect(service.getResponseType).toHaveBeenCalled();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Line 292 partial: else branch when LocationToStore populated but isSelectedMemberOfIsGrid false
+    it('validateMemberOfList filters non-GRID items from saved field', () => {
+      const fieldData = [
+        { Criteria: 'TextItem', ResponseValidation: { Name: 'TEXT' } },
+        { Criteria: 'GridItem', ResponseValidation: { Name: 'GRID' } },
+      ];
+      const rowData = { value: { LocationToStore: 'loc', Criteria: 'SelfRef', MemberOf: { Name: 'GridItem' } } };
+      const result = service.validateMemberOfList(rowData, ['TextItem', 'GridItem', 'SelfRef'], fieldData) as unknown as string[];
+      // For saved field, filter checks isSelectedMemberOfIsGrid per item:
+      // GridItem → true → return data === MemberOf.Name → 'GridItem' === 'GridItem' → true (included)
+      // TextItem → false → else branch → return data !== Criteria → 'TextItem' !== 'SelfRef' → true
+      // SelfRef → false → else → 'SelfRef' !== 'SelfRef' → false (excluded)
+      expect(result).toContain('GridItem');
+      expect(result).toContain('TextItem');
+      expect(result).not.toContain('SelfRef');
+    });
+
+    // Line 294 uncovered + partial: MemberOf is null so ?.Name returns undefined
+    it('validateMemberOfList handles null MemberOf in saved field', () => {
+      const fieldData = [{ Criteria: 'Grid1', ResponseValidation: { Name: 'GRID' } }];
+      const rowData = { value: { LocationToStore: 'saved', Criteria: 'Field1', MemberOf: null } };
+      const result = service.validateMemberOfList(rowData, ['Grid1', 'Field1'], fieldData) as unknown as string[];
+      // MemberOf is null → line 294: data === null?.Name → data === undefined → always false
+      // So GRID items get filtered out, non-GRID items go to else branch
+      expect(result).not.toContain('Field1');
+    });
+
+    // Line 338 partial: memberList?.filter when memberList is null
+    it('extractDataFromTheList handles null memberList', () => {
+      const selectedRowData = { value: { Criteria: 'X' } };
+      const result = service['extractDataFromTheList']('GRID', selectedRowData, null, [], false);
+      // memberList?.filter returns undefined when memberList is null
+      expect(result).toBeUndefined();
+    });
+
+    // Line 410 partial: || operator — second condition matches when first doesn't
+    it('getResponseTypeSubtabConfig matches on functionCode when formDefinitionType differs', () => {
+      // `formDefinitionType` matches no entry in responseTypeSubtabMap, so the config can only be
+      // resolved by the second half of the `||` — the functionCode arm. 'ESD' is the User Field
+      // Definition entry, and it is not 'FD', so the trailing FocusSubTabPatient override stays off.
+      service.formDefinitionType = 'NoSuchType';
+      const result = service.getResponseTypeSubtabConfig('ESD', false);
+      expect(result).toBe(responseTypeSubTabCommonConfig.FieldSubTabsUFD);
+    });
+
+    // Line 411 uncovered: forEach body executes but if condition never true
+    it('getResponseTypeSubtabConfig when no mapItem matches and not RDE/FD', () => {
+      service.formDefinitionType = 'NonExistent';
+      const result = service.getResponseTypeSubtabConfig('UNKNOWN', false);
+      // forEach runs, if never true, subTabData stays {}, isRDE false so no override, FD check false
+      expect(result).toEqual({});
+    });
+  });
+
+  // =========================================================================
+  // Focus condition API wrappers
+  // =========================================================================
+
+  describe('Focus condition API wrappers', () => {
+    it('buildUserFormDefnCondDict should delegate to focusService', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.buildUserFormDefnCondDict.and.returnValue(of(42) as any);
+      let result: number | undefined;
+      service.buildUserFormDefnCondDict(body).subscribe((v) => (result = v));
+      expect(focusServiceSpy.buildUserFormDefnCondDict).toHaveBeenCalledWith(body);
+      expect(result).toBe(42);
+    });
+
+    it('getUserFormDefnCondDBFields should pass destructured params', () => {
+      const body = { Name: 'TestDef', Origin: 'Focus' as any, Type: 'Focus' as any, StandardFileNumber: '0' } as any;
+      focusServiceSpy.getUserFormDefnCondDBFields.and.returnValue(of({ Dictionaries: [] } as any));
+      service.getUserFormDefnCondDBFields(body);
+      expect(focusServiceSpy.getUserFormDefnCondDBFields).toHaveBeenCalledWith('TestDef', 'Focus' as any, 'Focus' as any, '0');
+    });
+
+    it('getUserFormDefnActionAppVars should pass name', () => {
+      const body = { Name: 'TestDef' } as any;
+      focusServiceSpy.getUserFormDefnActionAppVars.and.returnValue(of({ AppVars: [] } as any));
+      service.getUserFormDefnActionAppVars(body);
+      expect(focusServiceSpy.getUserFormDefnActionAppVars).toHaveBeenCalledWith('TestDef');
+    });
+
+    it('getUserFormDefnLayoutDefaults should delegate to the RDE service (AB#1780344)', () => {
+      const table = { LayoutDefaults: [{ FieldTypeName: 'TEXT', Height: 20, Width: '210' }] };
+      rdeServiceSpy.getUserFormDefnLayoutDefaults.and.returnValue(of(table) as any);
+      let result;
+      service.getUserFormDefnLayoutDefaults().subscribe((r) => (result = r));
+      expect(rdeServiceSpy.getUserFormDefnLayoutDefaults).toHaveBeenCalled();
+      expect(result).toEqual(table);
+    });
+
+    it('getUserFormDefnConditionNew should delegate to focusService with fieldOID and workID', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SELECT SINGLE' },
+        Dictionary: 'Payer_31',
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50010, 99).subscribe((v) => (result = v));
+      expect(focusServiceSpy.getUserFormDefnConditionNew).toHaveBeenCalledWith(50010, 99);
+      expect(result.FieldType.Name).toBe('SELECT SINGLE');
+      expect(result.Dictionary).toBe('Payer_31');
+    });
+
+    it('getUserFormDefnConditionNew should handle SET response with SetItems', () => {
+      const mockResponse = {
+        FieldType: { OID: 0, Code: '', Name: 'SET' },
+        Dictionary: null,
+        SetItems: [{ ExternalValue: 'FEMALE', InternalValue: 'F' }],
+      };
+      focusServiceSpy.getUserFormDefnConditionNew.and.returnValue(of(mockResponse as any));
+      let result: any;
+      service.getUserFormDefnConditionNew(50020, 99).subscribe((v) => (result = v));
+      expect(result.FieldType.Name).toBe('SET');
+      expect(result.SetItems.length).toBe(1);
     });
   });
 });

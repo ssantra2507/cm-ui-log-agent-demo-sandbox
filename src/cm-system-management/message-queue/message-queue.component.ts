@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormArray, UntypedFormControl, UntypedFormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -84,6 +84,7 @@ export interface MessageQueueStorageEntity extends PillEntity {
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, MessageQueueFiltersComponent, MessageQueueResultsComponent],
   providers: [MessageQueueService],
   templateUrl: './message-queue.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./message-queue.component.scss'],
 })
 export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEntity> implements OnInit, OnDestroy {
@@ -251,7 +252,30 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
    *  getStoredData() in ngOnInit always found nothing to restore. */
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();
+    // AB#1778958: the page's Access row is opened on every visit, so it is closed on every exit
+    this.accessLogDestroyed = true;
+    this.postExitAccessLog();
     super.ngOnDestroy();
+  }
+
+  /** AB#1778958: set once the page is torn down - an entry id that lands later is closed at once. */
+  private accessLogDestroyed = false;
+
+  /** postExitAccessLog - closes the page's Access row (Access / Data Saved No), once (AB#1778958). */
+  private postExitAccessLog(): void {
+    if (!(this.accessLogId > 0) || !(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    const exitLog = this.accesslogService.setAccessLogAction(AccessLogAction.Cancel, this.accessLogId, GetDefaultAccessLog());
+    exitLog.FunctionCode = this.functionCode;
+    exitLog.GenericID = this.functionCode;
+    exitLog.EncounterOID = 0;
+    exitLog.PatientOID = 0;
+    exitLog.EmployeeOID = 0;
+    exitLog.IncorrectPatientOID = 0;
+    exitLog.NonPatientName = null;
+    this.accessLogId = 0;
+    this.accesslogService.addAuditLog(exitLog).subscribe({ error: (err) => console.error('Error adding audit log', err) });
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -572,6 +596,9 @@ export class MessageQueueComponent extends OpenComponent<MessageQueueStorageEnti
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
         this.accessLogId = response;
+        if (this.accessLogDestroyed) {
+          this.postExitAccessLog();
+        }
       },
       error: (err) => console.error('Error adding audit log', err),
     });

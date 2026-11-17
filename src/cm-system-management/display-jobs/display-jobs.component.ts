@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild, computed, effect, signal } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild, computed, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -91,6 +91,7 @@ export const USER_DEFINITION_FUNCTION_CODE_TODO: MidasFunctions = MidasFunctions
   styleUrls: ['./display-jobs.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, AlloyFormsModule, TooltipModule, UsersTabComponent, JobsTabComponent, SessionPanelComponent],
 })
 export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity> implements OnInit, OnDestroy {
@@ -477,9 +478,13 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe({
+    // AB#1778958: not on subSink - a quick close cancelled it after the row was written, so its id (and exit) was lost
+    this.accessLogService.addAuditLog(accessLog).subscribe({
       next: (logId: number) => {
         this.accessLogId = logId;
+        if (this.accessLogDestroyed) {
+          this.logExit();
+        }
       },
       error: (err) => {
         console.error('Failed to create entry access log:', err);
@@ -488,6 +493,9 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
   }
 
   private accessLogId = 0;
+
+  /** AB#1778958: the page is gone - an entry id that lands later is closed at once. */
+  private accessLogDestroyed = false;
 
   /**
    * Exit access log. Legacy writes it manually in `btnClose_Click` (`:670-676`) because
@@ -511,6 +519,7 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
     accessLog.DataSaved = false;
     accessLog.EntryLog = false;
     accessLog.OID = this.accessLogId;
+    this.accessLogId = 0;
     accessLog.GenericID = MidasFunctions.DJB;
     accessLog.EncounterOID = 0;
     accessLog.PatientOID = 0;
@@ -567,6 +576,7 @@ export class DisplayJobsComponent extends OpenComponent<DisplayJobsStorageEntity
   }
 
   override ngOnDestroy(): void {
+    this.accessLogDestroyed = true;
     this.logExit();
 
     // Without this, navigating away while the session panel is still open leaves

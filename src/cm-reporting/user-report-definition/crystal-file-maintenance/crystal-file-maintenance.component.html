@@ -1,0 +1,162 @@
+<!-- File Manager drawer contents (D-11, 3.12). Scoped to the Reports folder, so there is no folder tree.
+     The open/closed chrome belongs to the host. -->
+<div class="file-drawer" [attr.data-testid]="testIds.fileDrawer">
+  <!-- Close sits on its own row above the title, as an icon with no label: the title names the drawer, so
+       a labelled Close button just repeats it. The accessible name comes from `aria-label`. -->
+  <div class="drawer-close-row d-flex justify-content-end">
+    <sympl-icon
+      name="si-x"
+      size="md"
+      class="cursor-pointer"
+      aria-label="Close file manager"
+      [attr.data-testid]="testIds.fileDrawerClose"
+      (click)="onClose()"
+    ></sympl-icon>
+  </div>
+
+  <div class="drawer-header d-flex justify-content-between align-items-center">
+    <span class="drawer-title">File Manager</span>
+    <div class="drawer-actions">
+      <!-- Import is a native picker: the file has to come off the user's disk, and no Alloy control
+           wraps that. The input is hidden and driven by the button. -->
+      <input
+        #fileInput
+        type="file"
+        class="hidden-file-input"
+        accept=".rpt"
+        [attr.data-testid]="testIds.fileDrawerImport"
+        (change)="onFileChosen($event)"
+      />
+      <sympl-secondary-button
+        text="Import"
+        size="sm"
+        [attr.disabled]="isBusy() ? '' : null"
+        (click)="fileInput.click()"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        text="Export"
+        size="sm"
+        [attr.disabled]="hasSelection() ? null : ''"
+        [attr.data-testid]="testIds.fileDrawerExport"
+        (click)="onExport()"
+      ></sympl-secondary-button>
+    </div>
+  </div>
+
+  <div class="drawer-body">
+    <div class="drawer-toolbar">
+      <!-- Client-side filter: the listing is fetched once and narrowed in memory as the user types,
+           so there is no `search` submit handler to re-fetch. Full drawer width — the actions it used to
+           share this row with now live in the title row. -->
+      <sympl-search-box
+        class="search-box-full"
+        label="Search:"
+        [value]="searchTerm()"
+        [attr.data-testid]="testIds.fileDrawerSearch"
+        (symplvalue)="onSearchChange($event)"
+        (search)="onSearch()"
+        (clear)="onSearchCleared()"
+      ></sympl-search-box>
+    </div>
+
+    @if (maxReached()) {
+      <!-- The server capped the listing. Saying so is the point: a silently truncated list looks complete
+           and the user narrows nothing. -->
+      <p class="drawer-truncated">
+        Only the first batch of files is shown — Search narrows what is listed here, not the batch.
+      </p>
+    }
+
+    <!-- Only the grid scrolls. The paginator lives outside this element (in the drawer footer) — inside
+         it, a long listing pushes the pager below the fold and it reads as "there is no pagination". -->
+    <div class="grid-scroll">
+    <div class="common-grid">
+      <!-- `[paginator]="false"` — paging is Alloy's `sympl-paginator` below, over a slice this component
+           computes; p-table's own paginator is not the repo's control. -->
+      <p-table class="color-table" [value]="pagedRows()" [rows]="pageSize()" [paginator]="false">
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="select-col">
+              <!-- `value`, not `checked`: `sympl-check-box` has no `checked` property — its state is the
+                   boolean `value` prop (alloy-components `components.d.ts` SymplCheckBox), so a `checked`
+                   attribute is inert and the tick never renders. -->
+              <sympl-check-box
+                aria-label="Select all files on this page"
+                [value]="allSelected()"
+                [indeterminate]="someSelectedOnPage() && !allSelected()"
+                (symplvalue)="toggleAll()"
+              ></sympl-check-box>
+            </th>
+            <th>File details</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row>
+          <tr [attr.data-testid]="testIds.fileDrawerRow">
+            <td class="select-col">
+              <sympl-check-box
+                [attr.aria-label]="'Select ' + row.name"
+                [value]="row.selected"
+                (symplvalue)="toggleRow(row)"
+              ></sympl-check-box>
+            </td>
+            <!-- One "file details" cell rather than three columns: name on top, modified date and size
+                 beneath, matching the design's row. Both sub-values are pre-formatted by the server.
+                 Rename is a modal (`cm-rename-file-modal`), so nothing here becomes editable. -->
+            <td>
+              <!-- CF-022 — truncation and the tooltip that reveals the full name, on the same element. -->
+              <div
+                class="file-name text-ellipsis"
+                [tooltip]="row.name"
+                container="body"
+                [adaptivePosition]="false"
+                triggers="mouseenter:mouseleave"
+              >
+                {{ row.name }}
+              </div>
+              <div class="file-meta">Last modified: {{ row.dateModifiedDisplay }}</div>
+              <div class="file-meta">Size: {{ row.fileSizeDisplay }}</div>
+            </td>
+            <td class="actions-col">
+              <!-- No `directional-hint` attribute: the property is set in `portalMenu` on the menu that
+                   owns it. -->
+              <sympl-quick-menu
+                [items]="rowMenuItems()"
+                [attr.data-testid]="testIds.fileDrawerRowMenu"
+                (selected)="onRowMenu($event, row)"
+                (menuOpen)="portalMenu($event)"
+                (menuClose)="unportalMenu($event)"
+              ></sympl-quick-menu>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="3" class="text-center">{{ emptyMessage() }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+    </div>
+  </div>
+
+  <!-- `@if`, not `[hidden]`: `sympl-paginator` snapshots current/total into its internal pageState in
+       `componentWillLoad`, so it has to be CREATED after the listing has rows — otherwise it
+       initialises against zeros and freezes on "1 of 1" (same reason as
+       `employeelookup.component.html`:147-153). Compact (page-jumper, not the numbered selector)
+       because the drawer is narrow. -->
+  @if (pageCount() > 1) {
+    <div class="drawer-footer">
+      <sympl-paginator
+        [current]="currentPage()"
+        [pageSize]="pageSize()"
+        [total]="totalCount()"
+        [compact]="true"
+        [showTotal]="true"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    </div>
+  }
+</div>

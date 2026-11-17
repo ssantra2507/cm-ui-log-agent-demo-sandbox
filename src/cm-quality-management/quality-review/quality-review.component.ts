@@ -9,6 +9,7 @@ import {
   ViewEncapsulation,
   effect,
   EffectRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -66,6 +67,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
   selector: 'cm-quality-review',
   templateUrl: './quality-review.component.html',
   styleUrls: ['./quality-review.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class QualityReviewComponent
@@ -106,8 +108,6 @@ export class QualityReviewComponent
   public qmDisposition: DictLookupAndLookupResults;
   /** QM Reviewer array */
   public qmReviewer: DictLookupAndLookupResults;
-  /** QM Review Template array */
-  public qmReviewTemplate: DictLookupAndLookupResults;
   /** QM Standard of Care array */
   public qmStdOfCare: DictLookupAndLookupResults;
   /** QM Major Issue array */
@@ -438,7 +438,6 @@ export class QualityReviewComponent
         DictionaryEnum.Services,
         DictionaryEnum.QMDisposition,
         DictionaryEnum.QualityMgmtReviews,
-        DictionaryEnum.QMReviewTemplates,
         DictionaryEnum.QMStdOfCare,
         DictionaryEnum.QMMajorIssue,
       ])
@@ -462,9 +461,6 @@ export class QualityReviewComponent
             .first() as DictLookupAndLookupResults;
           this.qmReviewer = responseLookup
             .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
-            .first() as DictLookupAndLookupResults;
-          this.qmReviewTemplate = responseLookup
-            .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
             .first() as DictLookupAndLookupResults;
           this.qmStdOfCare = responseLookup
             .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)

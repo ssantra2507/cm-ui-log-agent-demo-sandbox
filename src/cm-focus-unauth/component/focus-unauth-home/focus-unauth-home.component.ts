@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FocusDefnType, UserFormForm } from 'projects/cm-midas-api';
@@ -12,6 +12,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
   standalone: false,
   selector: 'lib-focus-unauth-home',
   templateUrl: './focus-unauth-home.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./focus-unauth-home.component.scss'],
 })
 

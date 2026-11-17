@@ -33,7 +33,7 @@
           size="sm"
           type="button"
           text="Load Cases"
-          [disabled]="theForm.get('Date')?.invalid"
+          [disabled]="$safeNavigationMigration(theForm.get('Date')?.invalid)"
           (click)="loadPendingCases()"
         ></sympl-secondary-button>
       </div>

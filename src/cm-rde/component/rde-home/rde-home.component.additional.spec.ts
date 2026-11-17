@@ -39,6 +39,9 @@ import {
   DictLookupResults,
   HomeService as ApiHomeService,
   UserFormForm,
+  EmployeeService,
+  NeonatalService,
+  QMService,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { of, BehaviorSubject, throwError, Subject } from 'rxjs';
@@ -145,7 +148,7 @@ describe('RdeHomeComponent - Additional Coverage Tests', () => {
         ListboxModule,
         CmCoreModule,
         FormsModule,
-        TooltipModule.forRoot(),
+        TooltipModule,
         ReactiveFormsModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -176,6 +179,9 @@ describe('RdeHomeComponent - Additional Coverage Tests', () => {
         ApiRDEService,
         ApiFocusService,
         ApiHomeService,
+        EmployeeService,
+        QMService,
+        NeonatalService,
       ],
     }).compileComponents();
   });
@@ -199,7 +205,7 @@ describe('RdeHomeComponent - Additional Coverage Tests', () => {
     // Setup default mocks
     spyOn(authService, 'getUser').and.returnValue(mockUser as any);
     spyOn(dictionaryService, 'getDictionaries').and.returnValue(of([mockFacilities]));
-    spyOn(rdeService, 'getFormList').and.returnValues(of(mockRiskForms), of(mockPRForms));
+    spyOn(rdeService, 'getFormList').and.returnValues(of(mockRiskForms), of(mockPRForms), of({ Forms: [] }));
     spyOn(coreService, 'getSiteParameter').and.returnValue(of({ Value: 'test' } as any));
     spyOn(location, 'getState').and.returnValue({} as any);
     spyOn(rdeService, 'stopTimeout').and.stub();
@@ -983,7 +989,8 @@ describe('RdeHomeComponent - Additional Coverage Tests', () => {
     it('should handle form list errors gracefully', fakeAsync(() => {
       (rdeService.getFormList as jasmine.Spy).and.returnValues(
         throwError({ error: 'error' }),
-        of(mockPRForms)
+        of(mockPRForms),
+        of({ Forms: [] })
       );
       spyOn(console, 'log');
 

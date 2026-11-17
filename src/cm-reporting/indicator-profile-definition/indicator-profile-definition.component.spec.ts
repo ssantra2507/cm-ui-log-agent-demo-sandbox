@@ -224,6 +224,39 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['sortField']()).toBe('');
     });
 
+    // AB#1788060: the page the user left the list on must survive a pill restore — applied only after
+    // loadList()'s data lands (see `restoredPage`'s own doc comment for why restoring it directly here
+    // would be clamped straight back to 1).
+    it('should restore currentPage from storage once the list finishes loading', () => {
+      const items = Array.from({ length: 25 }, (_, i) => ({ ...sampleRow, OID: i + 1 }));
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items, truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 3 } as never);
+      component.ngOnInit();
+      expect(component['currentPage']()).toBe(3);
+    });
+
+    // A restored page past the (now smaller) result set must still be clamped, same as any other
+    // out-of-range page — the restore must not bypass the existing clamp effect.
+    it('should clamp a restored currentPage that is now out of range for the loaded result set', () => {
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items: [sampleRow], truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 5 } as never);
+      component.ngOnInit();
+      TestBed.flushEffects(); // runs the constructor's out-of-range-page effect synchronously
+      expect(component['currentPage']()).toBe(1);
+    });
+
+    // A falsy/never-set stored page (0) must not be treated as a real restore target.
+    it('should not restore a stored currentPage of 0', () => {
+      const items = Array.from({ length: 25 }, (_, i) => ({ ...sampleRow, OID: i + 1 }));
+      profileServiceMock.loadAllProfiles.and.returnValue(of({ items, truncated: false }));
+      openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
+      spyOn(component, 'getStoredData').and.returnValue({ search: '', sortField: '', sortOrder: 1, currentPage: 0 } as never);
+      component.ngOnInit();
+      expect(component['currentPage']()).toBe(1);
+    });
+
     // The pill "X" must close the page: save, remove the pill, go home.
     it('should close the page when its own pill close event fires', () => {
       component.ngOnInit();
@@ -298,11 +331,17 @@ describe('IndicatorProfileDefinitionComponent', () => {
   // getDataToStore / pill restore
   // ---------------------------------------------------------------------------
   describe('getDataToStore', () => {
-    it('should report searchInput, sortField, and sortOrder', () => {
+    it('should report searchInput, sortField, sortOrder, and currentPage', () => {
       component['searchInput'].set('cardia');
       component['sortField'].set('Code');
       component['sortOrder'].set(-1);
-      expect(component['getDataToStore']()).toEqual({ search: 'cardia', sortField: 'Code', sortOrder: -1 });
+      component['currentPage'].set(3);
+      expect(component['getDataToStore']()).toEqual({
+        search: 'cardia',
+        sortField: 'Code',
+        sortOrder: -1,
+        currentPage: 3,
+      });
     });
   });
 
@@ -537,6 +576,21 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(titleCell.textContent?.trim()).toBe('My Title');
     });
 
+    it('should truncate a long Name with an ellipsis and keep the full name for the tooltip', () => {
+      const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - Inpatients';
+      profileServiceMock.loadAllProfiles.and.returnValue(
+        of({ items: [{ OID: 4, Code: 'DV-12-3-2', Name: longName, Title: '', LastModified: '' }], truncated: false })
+      );
+      fixture.detectChanges();
+      const nameCell: HTMLTableCellElement = fixture.nativeElement.querySelectorAll('.ipd-list__row')[0].querySelectorAll('td')[0];
+      const span = nameCell.querySelector('.ipd-list__link') as HTMLElement;
+      expect(span.classList).toContain('ipd-list__truncate');
+      expect(span.textContent?.trim()).toBe(longName);
+      const style = getComputedStyle(span);
+      expect(style.textOverflow).toBe('ellipsis');
+      expect(style.whiteSpace).toBe('nowrap');
+    });
+
     it('should render the row Delete action with the si-trash-2 icon', () => {
       profileServiceMock.loadAllProfiles.and.returnValue(
         of({ items: [{ OID: 3, Code: 'C3', Name: 'Del', Title: '', LastModified: '' }], truncated: false })
@@ -579,6 +633,58 @@ describe('IndicatorProfileDefinitionComponent', () => {
       expect(component['rows']().map((r) => r.Name)).toEqual(['Alpha', 'Beta', 'Gamma Alpha']);
       component['sortOrder'].set(-1);
       expect(component['rows']().map((r) => r.Name)).toEqual(['Gamma Alpha', 'Beta', 'Alpha']);
+    });
+
+    // Codes carry numbers ("DV-2-1-2", "DV-11-1-2") — a plain text compare put "DV-11…" before "DV-2…".
+    it('rows should sort Code in natural (numeric-aware) order, both directions', () => {
+      const code = (oid: number, c: string): IndicatorProfileRow => ({ OID: oid, Code: c, Name: c, Title: '', LastModified: '' });
+      component['profiles'].set([
+        code(1, 'DV-11-1-2'),
+        code(2, 'DV-2-1-2'),
+        code(3, 'DV-18-1-1X'),
+        code(4, 'DV-18-1-2'),
+        code(5, 'DV-10-1-2'),
+        code(6, 'dv-3-1-2'),
+      ]);
+      component['sortField'].set('Code');
+      component['sortOrder'].set(1);
+      const ascending = ['DV-2-1-2', 'dv-3-1-2', 'DV-10-1-2', 'DV-11-1-2', 'DV-18-1-1X', 'DV-18-1-2'];
+      expect(component['rows']().map((r) => r.Code)).toEqual(ascending);
+      component['sortOrder'].set(-1);
+      expect(component['rows']().map((r) => r.Code)).toEqual([...ascending].reverse());
+    });
+
+    // Real codes are mixed: pure numbers, pure text, text+number and DV-style codes in one list.
+    it('rows should sort a mixed Code list (numbers, text, text+number, DV codes) in natural order', () => {
+      const codes = ['test123', '23', 'abc', 'DV-11-1-2', '24', 'test', 'DV-2-1-2', 'test12', '100', '9', 'test2', 'zeta', '1abc'];
+      component['profiles'].set(
+        codes.map((c, i): IndicatorProfileRow => ({ OID: i + 1, Code: c, Name: c, Title: '', LastModified: '' }))
+      );
+      component['sortField'].set('Code');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Code)).toEqual([
+        '1abc', '9', '23', '24', '100', // numbers by value, before letters
+        'abc', // plain text alphabetical
+        'DV-2-1-2', 'DV-11-1-2', // numbers inside codes by value
+        'test', 'test2', 'test12', 'test123', // text first, then its numbers by value
+        'zeta',
+      ]);
+    });
+
+    it('rows should sort Name with numbers in natural order too', () => {
+      const named = (oid: number, n: string): IndicatorProfileRow => ({ OID: oid, Code: `C${oid}`, Name: n, Title: '', LastModified: '' });
+      component['profiles'].set([named(1, '10 Burns'), named(2, '2 Falls'), named(3, '1 Sepsis')]);
+      component['sortField'].set('Name');
+      component['sortOrder'].set(1);
+      expect(component['rows']().map((r) => r.Name)).toEqual(['1 Sepsis', '2 Falls', '10 Burns']);
+    });
+
+    it('onSort should sort Code ascending first, then flip to descending on a second click', () => {
+      component['onSort']('Code');
+      expect(component['sortField']()).toBe('Code');
+      expect(component['sortOrder']()).toBe(1);
+      component['onSort']('Code');
+      expect(component['sortOrder']()).toBe(-1);
     });
 
     // LastModified is a formatted date string ("MM/DD/YYYY") — sorted chronologically (Date.parse), not

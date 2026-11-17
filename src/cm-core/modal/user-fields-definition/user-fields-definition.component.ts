@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -14,11 +14,18 @@ import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
+/**
+ * @deprecated Replaced by the User Fields Definition **listing pill**
+ * (`src/cm-form-definition/user-fields-definition-list/`, engg-task 11.4). Its two launchers
+ * (`MenuService.openUserFieldDefinitionLookup` and the sidebar's copy) were removed with it; nothing
+ * opens this modal any more. Kept only until the delete-vs-deprecate call (task Q7) is made.
+ */
 @Component({
   standalone: false,
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit {
@@ -117,8 +124,16 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = this.functioncode;
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+    // AB#1778958: the Submit row has nothing else to close it (the modal closes at once), so it is closed as soon
+    // as it is written; not on subSink, which the modal's teardown cancelled
+    const exitTemplate = { ...accessLog };
+    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
       this.accessLogID = response;
+      if (action === AccessLogAction.Access && response > 0) {
+        this.accessLogService
+          .addAuditLog(this.accessLogService.setAccessLogAction(AccessLogAction.Cancel, response, exitTemplate))
+          .subscribe();
+      }
     });
   }
 

@@ -12,6 +12,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -32,7 +33,7 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -81,6 +82,7 @@ import { ObservationTestIds } from './observation.testids';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './observation.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./observation.component.scss'],
 })
 export class ObservationComponent
@@ -248,6 +250,7 @@ export class ObservationComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       if (this.sidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
@@ -466,7 +469,8 @@ export class ObservationComponent
   }
 
   private saveData() {
-    this.subSink.sink = this.observationService.setObservation(this.theData, this.extScreenData).subscribe(
+    const extScreenData = withoutSecureCommentMarkers(this.extScreenData);
+    this.subSink.sink = this.observationService.setObservation(this.theData, extScreenData).subscribe(
       (response) => {
         this.isSaving = false;
         if (response !== -1) {

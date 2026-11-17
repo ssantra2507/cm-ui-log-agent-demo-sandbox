@@ -9,6 +9,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TreeNode } from 'primeng/api';
@@ -129,6 +130,7 @@ export interface RecordTreeRowSelectedEvent {
   templateUrl: './pdm-record-tree.component.html',
   styleUrls: ['./pdm-record-tree.component.scss'],
   imports: [CommonModule, TableModule, TooltipModule, TreeModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PdmRecordTreeComponent {

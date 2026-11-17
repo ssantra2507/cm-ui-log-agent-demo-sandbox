@@ -13,14 +13,14 @@
         <sympl-search-box
           autofocus="false"
           disabled="false"
-          [label]="pTableParam?.searchData?.searchLabel"
+          [label]="$safeNavigationMigration(pTableParam?.searchData?.searchLabel)"
           max-results="null"
           pre-filter=""
-          [placeholder]="pTableParam?.searchData?.searchPlaceholder"
+          [placeholder]="$safeNavigationMigration(pTableParam?.searchData?.searchPlaceholder)"
           search-icon="Search"
           show-icon="true"
-          [value]="pTableParam?.searchData?.searchValue"
-          (symplvalue)="triggerSearch($event?.detail)"
+          [value]="$safeNavigationMigration(pTableParam?.searchData?.searchValue)"
+          (symplvalue)="triggerSearch($safeNavigationMigration($event?.detail))"
         ></sympl-search-box>
       </div>
       }
@@ -30,21 +30,21 @@
           id="addBtn"
           size="sm"
           type="button"
-          [text]="pTableParam?.addText"
+          [text]="$safeNavigationMigration(pTableParam?.addText)"
           icon="si-plus"
           class="add_icon pb-2 float-end"
-          (click)="addNewRow(pTableParam?.id)"
+          (click)="addNewRow($safeNavigationMigration(pTableParam?.id))"
           [disabled]="(pTableParam?.disableAddOnInvalid !== false && theForm?.invalid) || isInquiry || !enableAddBtn"
-          [hidden]="pTableParam?.actionsButton"
+          [hidden]="$safeNavigationMigration(pTableParam?.actionsButton)"
         ></sympl-secondary-button>
       </p>
     </div>
 
     @if (visible) {
-    <div class="col-lg-12 pt-1" [id]="'table-container' + pTableParam?.id">
+    <div class="col-lg-12 pt-1" [id]="'table-container' + $safeNavigationMigration(pTableParam?.id)">
       <p-table
         class="color-table h-100 table-selector"
-        [id]="pTableParam?.id"
+        [id]="$safeNavigationMigration(pTableParam?.id)"
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
         [value]="formArray$"
@@ -71,9 +71,9 @@
             @for (item of tableInfo; track item) {
             <th
               class="border-gap position-relative"
-              [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
+              [ngClass]="[$safeNavigationMigration(item?.tableHeader?.headerCssClass), item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
-              [pSortableColumn]="item?.formControl"
+              [pSortableColumn]="$safeNavigationMigration(item?.formControl)"
               pResizableColumn
             >
               {{ item?.tableHeader?.headerName }}
@@ -96,8 +96,8 @@
               class="border-gap actions-width"
               pFrozenColumn
               alignFrozen="right"
-              [frozen]="pTableParam?.actionsRowFrozen"
-              [hidden]="pTableParam?.actionsButton"
+              [frozen]="$safeNavigationMigration(pTableParam?.actionsRowFrozen)"
+              [hidden]="$safeNavigationMigration(pTableParam?.actionsButton)"
             >
               Actions
             </th>
@@ -135,13 +135,13 @@
             @for (control of tableInfo; track $index) {
             <td
               class="p-2 text-ellipsis"
-              [ngClass]="control?.rowCssClass"
-              [id]="'cm_' + control?.formControl + index"
+              [ngClass]="$safeNavigationMigration(control?.rowCssClass)"
+              [id]="'cm_' + $safeNavigationMigration(control?.formControl) + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
               [tooltip]="
-                (control?.preferDisplayValue && grid?.get(control?.formControl)?.value?.DisplayValue) ||
-                grid?.get(control?.formControl)?.value?.Name ||
-                grid?.get(control?.formControl)?.value
+                (control?.preferDisplayValue && grid?.get($safeNavigationMigration(control?.formControl))?.value?.DisplayValue) ||
+                grid?.get($safeNavigationMigration(control?.formControl))?.value?.Name ||
+                grid?.get($safeNavigationMigration(control?.formControl))?.value
               "
               [container]="pTableParam?.tooltipEnable || pTableParam?.tooltipOnBody ? 'body' : null"
               [adaptivePosition]="false"
@@ -152,7 +152,7 @@
             >
               @if(control?.isCheckbox){
               <sympl-check-box
-                [value]="!!grid?.get(control?.formControl)?.value"
+                [value]="!!grid?.get($safeNavigationMigration(control?.formControl))?.value"
                 disabled
                 aria-readonly="true"
               ></sympl-check-box>
@@ -168,19 +168,19 @@
                 [ngClass]="CountFiles(grid) > 0 ? 'attacment-icon' : ''"
                 aria-label="Open Attachments Modal"
               ></sympl-icon-button>
-              } @else{ @if(isAnObject(grid?.get(control?.formControl)?.value) && control?.isHyperLink){
-              @if(grid?.get(control?.formControl)?.value?.Name !== ''){
+              } @else{ @if(isAnObject($safeNavigationMigration(grid?.get($safeNavigationMigration(control?.formControl))?.value)) && control?.isHyperLink){
+              @if(grid?.get($safeNavigationMigration(control?.formControl))?.value?.Name !== ''){
               <a
                 (click)="
-                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  trackLink($safeNavigationMigration(grid?.get('TrackingNumber')?.value), $safeNavigationMigration(grid?.get('Carrier')?.value?.Code), control, index);
                   handleExpand($event)
                 "
                 class="text-decoration-none wrap-carrier d-inline-block"
-                >{{ grid?.get(control?.formControl)?.value?.Name }} </a
+                >{{ grid?.get($safeNavigationMigration(control?.formControl))?.value?.Name }} </a
               ><sympl-tertiary-button
                 class="ms-1 carrier-anchor remove-link"
                 (click)="
-                  trackLink(grid?.get('TrackingNumber')?.value, grid?.get('Carrier')?.value?.Code, control, index);
+                  trackLink($safeNavigationMigration(grid?.get('TrackingNumber')?.value), $safeNavigationMigration(grid?.get('Carrier')?.value?.Code), control, index);
                   handleExpand($event)
                 "
                 icon="si-external-link"
@@ -191,36 +191,36 @@
                 rel="noopener noreferrer"
                 (click)="handleExpand($event)"
                 target="_blank"
-                [id]="'carrier' + control?.formControl + index"
+                [id]="'carrier' + $safeNavigationMigration(control?.formControl) + index"
               ></a>
               } @else{
               <span>{{ '—' }}</span>
-              } } @else if(isFormArray(grid?.get(control?.formArray)) && !control?.isHyperLink &&control?.isFormArray) {
-              @if(grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]['Name']===''){
+              } } @else if(isFormArray($safeNavigationMigration(grid?.get($safeNavigationMigration(control?.formArray)))) && !control?.isHyperLink &&control?.isFormArray) {
+              @if(grid.get($safeNavigationMigration(control?.formArray)).value.length===1&&grid.get($safeNavigationMigration(control?.formArray)).value[0][control?.formControl]['Name']===''){
 
               {{ '—' }}}@else if
-              (grid.get(control?.formArray).value.length===1&&grid.get(control?.formArray).value[0][control?.formControl]==='')
+              (grid.get($safeNavigationMigration(control?.formArray)).value.length===1&&grid.get($safeNavigationMigration(control?.formArray)).value[0][control?.formControl]==='')
               {
               {{ '—' }}
-              } @else { @for (list of grid.get(control?.formArray).value ; track $index) { @if($index
-              !==grid.get(control?.formArray).value.length&&list[control?.formControl]){
+              } @else { @for (list of grid.get($safeNavigationMigration(control?.formArray)).value ; track $index) { @if($index
+              !==grid.get($safeNavigationMigration(control?.formArray)).value.length&&list[control?.formControl]){
 
               {{ list[control?.formControl]?.Name }}
               @if(control?.isMultyDictionary && $index <
-              (grid.get(control?.formArray).value.length-1)&&selectedRow===-1){
+              (grid.get($safeNavigationMigration(control?.formArray)).value.length-1)&&selectedRow===-1){
               {{ ', &nbsp;' }}
               }@else if (control?.isMultyDictionary && $index
-              <(grid.get(control?.formArray).value.length-2)&&selectedRow!==-1) { {{ ', &nbsp;' }}
+              <(grid.get($safeNavigationMigration(control?.formArray)).value.length-2)&&selectedRow!==-1) { {{ ', &nbsp;' }}
               } @else if(!control?.isMultyDictionary){
               {{ ', &nbsp;' }}
-              } } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
+              } } }} } @else if(isAnObject($safeNavigationMigration(grid?.get($safeNavigationMigration(control?.formControl))?.value)) && !control?.isHyperLink) {
               {{
-                (control?.preferDisplayValue && grid?.get(control?.formControl)?.value?.DisplayValue) ||
-                  grid?.get(control?.formControl)?.value?.Name ||
+                (control?.preferDisplayValue && grid?.get($safeNavigationMigration(control?.formControl))?.value?.DisplayValue) ||
+                  grid?.get($safeNavigationMigration(control?.formControl))?.value?.Name ||
                   '—'
               }}
               } @else{
-              {{ grid?.get(control?.formControl)?.value || '—' }}
+              {{ grid?.get($safeNavigationMigration(control?.formControl))?.value || '—' }}
               }}
             </td>
             }
@@ -228,11 +228,11 @@
               class="quick-menu-align p-2 text-center"
               pFrozenColumn
               alignFrozen="right"
-              [frozen]="pTableParam?.actionsRowFrozen"
-              [hidden]="pTableParam?.actionsButton"
+              [frozen]="$safeNavigationMigration(pTableParam?.actionsRowFrozen)"
+              [hidden]="$safeNavigationMigration(pTableParam?.actionsButton)"
             >
               <sympl-quick-menu
-                [id]="'contextMenuSelector_' + pTableParam?.id + index"
+                [id]="'contextMenuSelector_' + $safeNavigationMigration(pTableParam?.id) + index"
                 [items]="contextMenuList"
                 [target]="contextMenuTarget"
                 (selected)="oncontextMenuClick($event.detail, index)"
@@ -243,7 +243,7 @@
         </ng-template>
 
         <ng-template pTemplate="rowexpansion" let-expandedGrid let-index="rowIndex" let-expanded="expanded">
-          <tr formGroupName="{{ index }}" [id]="'expandedRow_' + pTableParam?.id + index">
+          <tr formGroupName="{{ index }}" [id]="'expandedRow_' + $safeNavigationMigration(pTableParam?.id) + index">
             <td [attr.colspan]="tableInfo?.length + 2" class="expandedBackground">
               <div class="p-grid p-fluid ipad-width">
                 <div
@@ -270,7 +270,7 @@
                     <header class="padding-left-header heading-xsmall d-flex align-items-center document-name-header">
                       <span [ngClass]="pTableParam?.actionsButton ? 'text-wrap-document' : ''">
                         @if(expandedGrid?.get('isNew')?.value){
-                        {{ this.pTableParam?.addText }}
+                        {{ this.pTableParam?.addTitle ?? this.pTableParam?.addText }}
                         }@else{
                         {{ this.pTableParam?.editText }}
                         } @if(expandedGrid?.get('DocumentName')?.value) {
@@ -299,14 +299,14 @@
                       icon="si-trash-2"
                       text="Delete"
                       [disabled]="isInquiry"
-                      [hidden]="pTableParam?.actionsButton"
+                      [hidden]="$safeNavigationMigration(pTableParam?.actionsButton)"
                       (click)="removeRow(index, expandedGrid, $event)"
                     >
                     </sympl-tertiary-button>
                     <sympl-tertiary-button
                       icon="si-copy"
                       text="Duplicate"
-                      [hidden]="pTableParam?.actionsButton"
+                      [hidden]="$safeNavigationMigration(pTableParam?.actionsButton)"
                       (click)="duplicateRow(index)"
                       [disabled]="isInquiry || expandedGrid?.invalid|| pTableParam?.disableDuplicate"
                     >
@@ -317,7 +317,7 @@
                       type="button"
                       text="Close"
                       (click)="closeRowExpansion(index)"
-                      [disabled]="expandedGrid?.invalid"
+                      [disabled]="$safeNavigationMigration(expandedGrid?.invalid)"
                     ></sympl-secondary-button>
                   </div>
                 </div>
@@ -342,10 +342,10 @@
       @if(pTableParam?.pagination && pTableParam?.documentTotalCount > 0 && pTableParam?.documentLength > 0 &&
       initialLoadComplete ) {
       <sympl-paginator
-        [current]="pTableParam?.currentPage"
+        [current]="$safeNavigationMigration(pTableParam?.currentPage)"
         (paginate)="onPageChange($event)"
-        [pageSize]="pTableParam?.documentTotalCount"
-        [total]="pTableParam?.documentLength"
+        [pageSize]="$safeNavigationMigration(pTableParam?.documentTotalCount)"
+        [total]="$safeNavigationMigration(pTableParam?.documentLength)"
         class="pt-2"
         compact=""
         [ngClass]="{ 'padding-adjust': isQualityManagementRoute || isQualityReviewRoute }"

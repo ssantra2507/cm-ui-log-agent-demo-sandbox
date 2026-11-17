@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FieldWrapper } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { Observable } from 'rxjs';
@@ -170,7 +170,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       }
     `,
   ],
-  changeDetection: ChangeDetectionStrategy.Default,
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MultiTextWrapperComponent extends FieldWrapper implements OnInit {
   /** Field data of formly multi-text component */
@@ -269,11 +269,24 @@ export class MultiTextWrapperComponent extends FieldWrapper implements OnInit {
     return this.tooltipPosition;
   }
 
+  /** `getLabel`'s last input, so an unchanged label hands back the same `SafeHtml` instance */
+  private lastLabel: string;
+  /** `getLabel`'s last output */
+  private lastLabelHtml: SafeHtml;
+
   /**
-   * Get label with safe HTML
+   * Get label with safe HTML. Memoized on the label string for the same reason as
+   * `HorizontalWrapperComponent.getLabel`: a new wrapper per call is a "changed" `[innerHTML]` binding on
+   * every change-detection pass, so the label was re-parsed on each one.
+   * @param label - the field's label HTML
+   * @returns the label as trusted HTML; the same instance for as long as the label is unchanged
    */
-  public getLabel(label: string) {
-    return this.sanitizer.bypassSecurityTrustHtml(label);
+  public getLabel(label: string): SafeHtml {
+    if (label !== this.lastLabel || !this.lastLabelHtml) {
+      this.lastLabel = label;
+      this.lastLabelHtml = this.sanitizer.bypassSecurityTrustHtml(label);
+    }
+    return this.lastLabelHtml;
   }
 
   /**

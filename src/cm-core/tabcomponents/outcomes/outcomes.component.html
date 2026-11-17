@@ -15,7 +15,7 @@
         [disabled]="isInquiry || disableOutcomesForm"
         fgName="Outcomes"
         [templateItem]="outcomeTemplate"
-        [parentArray]="theModel?.Outcomes"
+        [parentArray]="$safeNavigationMigration(theModel?.Outcomes)"
         (changed)="onUIControlValueChange('Outcomes', $event)"
       ></cm-dictionarymultr>
     </div>

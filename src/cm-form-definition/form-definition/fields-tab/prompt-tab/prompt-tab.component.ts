@@ -19,6 +19,7 @@ import { SelectItem } from 'primeng/api';
 import { Dictionary } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SubSink } from 'subsink';
+import { PromptTabTestIds } from './prompt-tab.testids';
 @Component({
   standalone: false,
   selector: 'cm-app-prompt-tab',
@@ -28,6 +29,9 @@ import { SubSink } from 'subsink';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = PromptTabTestIds;
+
+
   fieldsToShow = {
     alignment: true,
   };
@@ -119,7 +123,6 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdRef.detectChanges();
   }
   public onChange() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
 
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');

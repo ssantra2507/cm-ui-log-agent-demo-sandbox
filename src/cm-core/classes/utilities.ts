@@ -12,7 +12,7 @@ import {
 } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import moment from 'moment';
-import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
+import { BaseFieldTypes, DictTerm, RuleAction, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
 import { Subscription, timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
 import { SortEvent } from 'primeng/api';
@@ -23,6 +23,7 @@ export interface ModalResponseButton {
   value?: string;
   buttonType?: MessageButtonType;
   action?: MessageAction;
+  icon?: string;
 }
 
 type Nullable<T> = { [P in keyof T]?: T[P] };
@@ -58,6 +59,22 @@ export class Utilities {
       }
     }
   }
+
+  /**
+   * Base web path that relative User Fields images (`../clientimages/...`) resolve onto, derived from the
+   * `FOCUS STUDY WEB PATH` site parameter by dropping its last two segments - e.g.
+   * `https://host/MidasWeb/SITE/FQA/FocusStudy/Framework/WinAppEntryPoint.aspx` -> `https://host/MidasWeb/SITE/FQA/FocusStudy`.
+   * @param focusStudyWebPath - the `FOCUS STUDY WEB PATH` site parameter value
+   * @returns the base path, or `undefined` when the parameter is empty
+   */
+  public static getFocusStudyBasePath(focusStudyWebPath: string): string | undefined {
+    if (!focusStudyWebPath?.length) {
+      return undefined;
+    }
+    const lastTwoSegments = focusStudyWebPath.split('/').slice(-2).join('/');
+    return focusStudyWebPath.substring(0, focusStudyWebPath.indexOf(lastTwoSegments) - 1);
+  }
+
   public static getModalOptions<T = never>(
     modalInitialState: NullableOptional<T>,
     modalClass: string,
@@ -127,6 +144,17 @@ export class Utilities {
   /** Reusable function for dictionarylocal dropdown position */
   public static dictionaryDropdownLeftAlignment(value: string): void {
     Utilities.setStyleProperty(value, '--dictionary-left');
+  }
+
+  /** Whether a dictionary typeahead should open above its input: the 5-row scrollable list (~220px) doesn't
+   * fit below the input inside the window, and there is more room above. Decided before the list opens —
+   * ngx-bootstrap's own flip measures the list before its rows render, so it never sees it overflow. */
+  public static typeaheadDropup(inputRect: DOMRect | undefined, listHeight = 220): boolean {
+    if (!inputRect) {
+      return false;
+    }
+    const below = window.innerHeight - inputRect.bottom;
+    return below < listHeight && inputRect.top > below;
   }
 
   public static setTypeaheadAt(x: string, y: string, z: string): void {
@@ -290,6 +318,9 @@ export class Utilities {
     // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
     // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
     // unaffected; this gives the specific legacy message precedence where it's checked.
+    // Kept through the Feature_Integration merge: the SmarTrack condition builder relies on it, and
+    // AB#1795674's duplicate is already fixed by removing the extra "Invalid date" span in
+    // report-selection-criteria, so the schedule panel still shows a single message.
     if (field?.errors?.yearTooLow) {
       return field.errors?.fieldDisplayName
         ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
@@ -756,7 +787,6 @@ export class Utilities {
   stateAbbreviator(stateDictObject: DictTerm) {
     if (stateDictObject) {
       if (stateDictObject.Code !== stateDictObject.Name) {
-        // eslint-disable-next-line @typescript-eslint/naming-convention
         return { OID: stateDictObject.OID, Code: stateDictObject.Code, Name: stateDictObject.Code };
       }
     }
@@ -947,6 +977,40 @@ export class Utilities {
   }
 
   /**
+   * True when the current route is a Focus study entry. Focus study refreshes Keyoti once (shared) for comments
+   * that get a value without focus — on load or filled by a rule/template — and per comment when it is first
+   * focused, instead of on every comment's init — each refresh re-runs the spell-check API for every textbox.
+   */
+  public static isFocusStudyRoute(): boolean {
+    return window.location.hash?.includes('focusstudy') || window.location.hash?.startsWith('#/focus/');
+  }
+
+  /** Pending refresh queued by requestKeyotiRefresh, cleared once it runs or is cancelled */
+  private static pendingKeyotiRefresh: ReturnType<typeof setTimeout> = null;
+
+  /**
+   * Request a Keyoti refresh; requests made within 300ms of each other run a single refresh. Since one refresh
+   * scans and checks every textbox on the page, N comments asking at load need only one call, not N.
+   */
+  public static requestKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = setTimeout(() => {
+      Utilities.pendingKeyotiRefresh = null;
+      Utilities.refreshKeyotiControls();
+    }, 300);
+  }
+
+  /**
+   * Drop a refresh queued by requestKeyotiRefresh. Call this right before an immediate refreshKeyotiControls():
+   * that one scans every textbox anyway, and the late queued one would rebuild the Keyoti iframes again —
+   * possibly while focus/caret is being placed in one.
+   */
+  public static cancelPendingKeyotiRefresh(): void {
+    clearTimeout(Utilities.pendingKeyotiRefresh);
+    Utilities.pendingKeyotiRefresh = null;
+  }
+
+  /**
    * Spell Checker is controlled via a user setting.
    * to enable it when user activates, set ayt_aytEnabled to true
    * to scan and spell check all active text areas use ayt_setupTextBoxes
@@ -959,7 +1023,6 @@ export class Utilities {
       if (!anyWindow.rs_AYT) {
         anyWindow.rsw_onRSTextBoxesInit();
       }
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
         timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
@@ -1393,14 +1456,12 @@ export class Utilities {
  * @return boolean value true if the object is empty.
  */
 export const isEmpty = (obj): boolean => {
-  // eslint-disable-next-line guard-for-in
   for (const o in obj) {
     if (typeof obj[o] === 'object') {
       // a FormArray is returned when the item's value for a higher level form group is investigated,
       // so need to loop over the FormArray and treat it special.
       if (obj[o] !== null) {
         if (obj[o].controls !== undefined && obj[o].value !== undefined) {
-          // eslint-disable-next-line guard-for-in
           if (!isEmpty(obj[o].value)) {
             return false;
           }
@@ -1478,6 +1539,21 @@ export const fieldMarkupText = (value: string, padEmpty = true) => {
 };
 
 /**
+ * removeMarkup strips any trailing non-alphabetic character(s) (e.g. a trailing colon) off a label
+ * string returned by the API — the same helper `patheader.component.ts` keeps locally for its own
+ * `*Label` fields (`EncLevelIDLabel`, `PatientID1Label`, etc.).
+ *
+ * @param input the label text to clean up
+ * @return the cleaned-up string, or '' when input is falsy
+ */
+export const removeMarkup = (input: string): string => {
+  if (input) {
+    return input.replace(/([^a-zA-Z])+$/, '');
+  }
+  return '';
+};
+
+/**
  * updateFormValidity - Angular cannot support full descendant validation, so we must recurse through the form to validate the whole thing on save.
  *
  * @param parentControl - Initially, this is the riskEventForm. However, this is a recursive function,
@@ -1498,6 +1574,37 @@ export const updateFormValidity = (parentControl) => {
       }
     }
   }
+};
+
+/**
+ * The dotted paths (`Group.Array.0.Control`) of every leaf control that is touched or dirty — the state a field's
+ * inline error is gated on — so a pill can store it and {@link markControlPathsTouched} can bring it back.
+ * @param skip - leaves (and their subtrees) to leave out, e.g. transient rows not rebuilt on restore.
+ */
+export const touchedControlPaths = (root: AbstractControl | null, skip?: (control: AbstractControl) => boolean): string[] => {
+  const paths: string[] = [];
+  const walk = (control: AbstractControl, path: string): void => {
+    if (skip?.(control)) {
+      return;
+    }
+    const children = (control as UntypedFormGroup).controls as Record<string, AbstractControl> | AbstractControl[] | undefined;
+    if (children && typeof children === 'object') {
+      Object.entries(children).forEach(([key, child]) => walk(child, path ? `${path}.${key}` : key));
+      return;
+    }
+    if (path && (control.touched || control.dirty)) {
+      paths.push(path);
+    }
+  };
+  if (root) {
+    walk(root, '');
+  }
+  return paths;
+};
+
+/** Marks the controls at `paths` (from {@link touchedControlPaths}) as touched; paths that no longer exist are ignored. */
+export const markControlPathsTouched = (root: AbstractControl | null, paths: string[] | null | undefined): void => {
+  (paths ?? []).forEach((path) => root?.get(path)?.markAsTouched());
 };
 
 /** disables an individual control */
@@ -1647,9 +1754,39 @@ export function deepCloneObj(fromObject: any, toObject?) {
   toObject = toObject || new fromObject.constructor();
   // eslint-disable-next-line guard-for-in
   for (let item in fromObject) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     toObject[item] = typeof toObject[item] === 'undefined' ? deepCloneObj(fromObject[item], null) : toObject[item];
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-return
   return toObject;
+}
+
+/** $C(4) the secure-comment control prefixes onto a new, unsaved comment (comment.component updateValues). */
+const SECURE_COMMENT_MARKER = String.fromCharCode(4);
+
+const hasSecureCommentMarker = (fieldData: UserFormFieldData): boolean =>
+  typeof fieldData?.DisplayValue === 'string' && fieldData.DisplayValue.startsWith(SECURE_COMMENT_MARKER);
+
+/**
+ * User Fields data as a save request must carry it: the leading $C(4) secure-comment marker removed from every
+ * `Data[].DisplayValue` (grid cells included - they are flat `Data` rows). Bug 1737738: posted as-is, it fails the save.
+ *
+ * Non-mutating on purpose - wrap only the outbound payload, never assign the result back to a module's extScreenData:
+ * that object is also the tab's `[formRawData]` and pill snapshot, where comment.component createArray relies on the
+ * marker to restore an unsaved comment as *new*.
+ * @param screenData User Fields data (a module's extScreenData or `UserFieldsComponent.userFieldsData()`)
+ * @returns screenData itself when nothing is marked, otherwise a copy with only the marked rows rewritten
+ */
+export function withoutSecureCommentMarkers<T extends UserFormForm | null | undefined>(screenData: T): T {
+  const data = screenData?.Data;
+  if (!data?.some(hasSecureCommentMarker)) {
+    return screenData;
+  }
+  return {
+    ...screenData,
+    Data: data.map((fieldData) =>
+      hasSecureCommentMarker(fieldData)
+        ? { ...fieldData, DisplayValue: fieldData.DisplayValue.substring(1) }
+        : fieldData
+    ),
+  };
 }

@@ -1,4 +1,3 @@
-/* eslint-disable no-debugger */
 import {
   AfterContentInit,
   ChangeDetectorRef,
@@ -15,6 +14,7 @@ import {
   ViewChild,
   ViewContainerRef,
   inject,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -25,6 +25,7 @@ import {
   FunctionListItem,
   HomePageUpdate,
   HCMService,
+  MidasFunctions,
   ReminderNoteUserNotes,
 } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
@@ -47,8 +48,6 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
-import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
-import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
@@ -141,6 +140,7 @@ export interface RuleInfoView {
   standalone: false,
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./sidebar.component.scss'],
 })
 
@@ -308,6 +308,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
+  public showSmarTrackDefinition: boolean = false;
   lookupID: number;
 
   get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
@@ -422,6 +423,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
     this.registerSidebarRescheduleReview();
+    this.registerSidebarSmarTrackDefinition();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -745,16 +747,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           }
           break;
         }
+        case 'openRdeDefinition': {
+          // Per-type RDE Definition favorites (RDEDR/RDEDP/RDEEHE) open the combined listing (CF-023)
+          args.FunctionCode = MidasFunctions.RDED;
+          this.menuService.openDefaultRouteFunction(args);
+          break;
+        }
         case 'openFormDefinitionLookup': {
           this.openFormDefinitionLookup(args, event, focusForm);
-          break;
-        }
-        case 'openUserFieldDefinitionLookup': {
-          this.openUserFieldDefinitionLookup(args);
-          break;
-        }
-        case 'openRemoteDataEntryParameterLookup': {
-          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
           break;
         }
         case 'openDefaultRouteFunction': {
@@ -807,18 +807,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
   }
 
-  /** opens the process User Field Definition lookup modal
-   * @param args - An array of any arguments to pass to the method to execute
-   */
-  openUserFieldDefinitionLookup(args: UICMFunction) {
-    const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
-      { functioncode: args.FunctionCode },
-      'userFieldDefinition-lookup-modal'
-    );
-    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
-    return false;
-  }
-
   /** opens the process focus study lookup modal
    * @param args - An array of any arguments to pass to the method to execute
    */
@@ -847,21 +835,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return false;
   }
 
-  /** opens the RDE Parameter
-   * @param args - An array of any arguments to pass to the method to execute
-   */
-  openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
-    event.preventDefault();
-    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-      {
-        cmFunction,
-        remote,
-      },
-      'rde-parameter-lookup-modal'
-    );
-    this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
-    return false;
-  }
   /**
    * Loads Help Documentation
    */
@@ -893,6 +866,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // SRF force-opened the sidebar container when a facility row was clicked.
         // Collapse it on close so the Favorites section doesn't appear underneath.
         this.authenticationService?.setSideBarState(false, false);
+      }
+      if (this.showSmarTrackDefinition) {
+        this.sidebarCommentStatus?.requestSmarTrackDefinitionAction({ type: 'close' });
       }
     }
   }
@@ -2280,13 +2256,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    */
   public registerSidebarCommentTemplate(): void {
     this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
-      // The drawer force-opens the sidebar container, so collapse it again on every close path —
-      // otherwise the Favorites section shows through underneath. Guarded on the drawer having
-      // been open, so the initial `false` does not close a sidebar the user opened themselves.
-      if (!status && this.showCommentTemplate) {
-        this.authenticationService?.setSideBarState(false, false);
-      }
+      // layout.component manages the sidebar state (open/closed) based on whether the user is
+      // switching to favorites or just closing the panel. Don't close the sidebar here - let the
+      // layout component handle that decision.
       this.showCommentTemplate = status;
+      // AB#1783920: Reset popout state when sidebar closes to ensure drawer opens in sidebar mode next time
+      // Must remove both the CSS class and reset the flag
+      if (status === false) {
+        const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+        if (popOutElem) {
+          this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+        }
+        this.sidebarState = false;
+      }
+      this.toggleSidebarVisibility(status);
+    });
+  }
+
+  public registerSidebarSmarTrackDefinition(): void {
+    this.subSink.sink = this.sidebarCommentStatus.getSmarTrackDefinitionSidebarStatus().subscribe((status: boolean) => {
+      this.showSmarTrackDefinition = status;
       this.toggleSidebarVisibility(status);
     });
   }

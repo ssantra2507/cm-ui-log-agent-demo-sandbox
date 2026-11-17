@@ -33,7 +33,7 @@
           [cmclass]="theForm?.get('DateOfDenial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-date>
         @if (theForm?.get('DateOfDenial')?.invalid) {
-        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('DateOfDenial')) }}</span>
+        <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('DateOfDenial'))) }}</span>
         }
       </div>
     </div>
@@ -50,7 +50,7 @@
         ></cm-text>
         @if(theForm?.get('AuthorizationNo').invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('AuthorizationNo'))
+          validationError($safeNavigationMigration(theForm?.get('AuthorizationNo')))
         }}</span
         >}
       </div>
@@ -65,7 +65,7 @@
           class="w-100"
         ></cm-text>
         @if(theForm?.get('CaseIDNo').invalid){
-        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ validationError(theForm?.get('CaseIDNo')) }}</span
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ validationError($safeNavigationMigration(theForm?.get('CaseIDNo'))) }}</span
         >}
       </div>
       <div class="flex-fill pr-3 form-icon-wrapper">
@@ -80,7 +80,7 @@
         ></cm-text>
         @if(theForm?.get('InsuranceNo')?.invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-          validationError(theForm?.get('InsuranceNo'))
+          validationError($safeNavigationMigration(theForm?.get('InsuranceNo')))
         }}</span
         >}
       </div>
@@ -96,7 +96,7 @@
       <cm-app-causese
         [isInquiry]="isInquiry"
         [isNotEmptyForm]="isNotEmptyForm"
-        [theForm]="this.theForm?.get('Causes')"
+        [theForm]="$safeNavigationMigration(this.theForm?.get('Causes'))"
         (updateDaysCount)="getDaysValueCauses($event)"
       >
       </cm-app-causese>

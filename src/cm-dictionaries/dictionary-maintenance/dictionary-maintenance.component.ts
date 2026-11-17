@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormsModule, ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -218,6 +218,7 @@ const TERM_GRID_DEFAULT = termGridFor([]);
     DynamicPanelComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CMValidators],
 })
 export class DictionaryMaintenanceComponent
@@ -2838,6 +2839,7 @@ export class DictionaryMaintenanceComponent
    */
   public cancelForm(): void {
     this.isPillClosing = true;
+    this.closeDictionaryAccessRows();
     this.releaseLock();
     this.cache.dropParkedSidebar(this.footerItemIndex);
     this.purgeSelf();
@@ -2964,6 +2966,8 @@ export class DictionaryMaintenanceComponent
    */
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();
+    // AB#1778958: the open rows' ids are not kept with the pill, so they are closed whenever the screen goes away
+    this.closeDictionaryAccessRows();
     if (this.isPillClosing) {
       // `cancelForm` has already released and dropped everything; parking now would undo that.
       this.releaseLock();
@@ -3217,11 +3221,14 @@ export class DictionaryMaintenanceComponent
 
   /** Log dictionary access/open action */
   private logDictionaryAccess(definition: DictDefn, action: AccessLogAction): void {
+    this.closeDictionaryAccessRow('dictionary');
     const dictNum = Number(definition?.DictNum) || 0;
     const logData = this.accessLogService.setAccessLogAction(action, dictNum, this.accessLog);
     logData.DictionaryOID = dictNum;
     logData.FunctionCode = MidasFunctions.DE;
+    const entryLog = { ...logData };
     this.accessLogService.addAuditLog(logData).subscribe({
+      next: (logID: number) => this.trackDictionaryAccessRow('dictionary', logID, entryLog),
       error: () => {
         // Silent failure - logging should not break the user experience
       },
@@ -3230,11 +3237,14 @@ export class DictionaryMaintenanceComponent
 
   /** Log term edit/add action */
   private logTermAction(termName: string, termOID: number, action: AccessLogAction): void {
+    this.closeDictionaryAccessRow('term');
     const logData = this.accessLogService.setAccessLogAction(action, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
+    const entryLog = { ...logData };
     this.accessLogService.addAuditLog(logData).subscribe({
+      next: (logID: number) => this.trackDictionaryAccessRow('term', logID, entryLog),
       error: () => {
         // Silent failure - logging should not break the user experience
       },
@@ -3244,14 +3254,50 @@ export class DictionaryMaintenanceComponent
   /** Log term save action */
   private logTermSave(termName: string, termOID: number): void {
     const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) ?? 0;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
     logData.DataSaved = true;
+    // AB#1778958: its own finished row (AccessLogService closes it as it is written) - it was an exit against the
+    // TERM's OID, which closed an unrelated row and wrote no save row
+    logData.EntryLog = true;
     this.accessLogService.addAuditLog(logData).subscribe({
       error: () => {
         // Silent failure - logging should not break the user experience
       },
     });
+  }
+
+  /** AB#1778958: the open dictionary / term Access rows - each is closed (Access / Data Saved No) when the next one
+   * opens or the screen goes away, or it kept a blank Date/Time Out. */
+  private readonly dictionaryAccessRows = new Map<'dictionary' | 'term', { logID: number; entryLog: AccessLog }>();
+
+  /** True once the screen is gone - a row id that lands later is closed at once. */
+  private dictionaryAccessClosed = false;
+
+  private trackDictionaryAccessRow(kind: 'dictionary' | 'term', logID: number, entryLog: AccessLog): void {
+    if (!(logID > 0)) {
+      return;
+    }
+    this.dictionaryAccessRows.set(kind, { logID, entryLog });
+    if (this.dictionaryAccessClosed) {
+      this.closeDictionaryAccessRow(kind);
+    }
+  }
+
+  private closeDictionaryAccessRow(kind: 'dictionary' | 'term'): void {
+    const row = this.dictionaryAccessRows.get(kind);
+    this.dictionaryAccessRows.delete(kind);
+    if (!row) {
+      return;
+    }
+    const exitLog = this.accessLogService.setAccessLogAction(AccessLogAction.Cancel, row.logID, { ...row.entryLog });
+    this.accessLogService.addAuditLog(exitLog).subscribe({ error: () => undefined });
+  }
+
+  private closeDictionaryAccessRows(): void {
+    this.dictionaryAccessClosed = true;
+    this.closeDictionaryAccessRow('term');
+    this.closeDictionaryAccessRow('dictionary');
   }
 }

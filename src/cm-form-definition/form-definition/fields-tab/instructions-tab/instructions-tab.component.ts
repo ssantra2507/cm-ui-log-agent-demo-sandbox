@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, Input, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -6,14 +6,19 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { SubSink } from 'subsink';
+import { InstructionsTabTestIds } from './instructions-tab.testids';
 
 @Component({
   standalone: false,
   selector: 'cm-app-instructions-tab',
   templateUrl: './instructions-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./instructions-tab.component.scss'],
 })
 export class InstructionsTabComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = InstructionsTabTestIds;
+
+
   private maxlen: number = 32500;
   private subSink = new SubSink();
   public charCounter: string = `0/${this.maxlen} characters`;

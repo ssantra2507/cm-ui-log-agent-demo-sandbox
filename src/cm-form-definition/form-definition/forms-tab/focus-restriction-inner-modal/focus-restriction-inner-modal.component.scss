@@ -3,6 +3,13 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
+/* `.required`'s `margin-left: -0.625rem` (`cm-core/styles/controls.scss:12`) is an outdent for a
+   Bootstrap gutter to absorb; cancelled so the `*` lines up with the input it labels. Same as
+   `study-details-modal.component.scss`. */
+label.ControlLabel.required::before {
+  margin-left: 0;
+}
+
 .add-focus-modal-header,
 .center {
   min-height: calc(100% - var(--bs-modal-margin) * 3) !important;

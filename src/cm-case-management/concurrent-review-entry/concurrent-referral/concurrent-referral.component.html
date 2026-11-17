@@ -11,7 +11,7 @@
           [readonly]="(referralForm?.get('DateOfReview')?.value ? false : true) || disableFields || isInquiry"
         ></cm-date>
         @if (referralForm?.get('DateToPA')?.invalid) {
-        <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('DateToPA')) }}</span>
+        <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(referralForm?.get('DateToPA'))) }}</span>
         } @if(reviewDateBeforeCareDate ){
         <span class="d-block text-alloy-warning pt-1 text-warning">
           <sympl-icon name="si-info-square" size="xs" class="info-icon"> </sympl-icon>
@@ -30,7 +30,7 @@
             [readonly]="disableFields || isInquiry"
           ></cm-time>
           @if (referralForm?.get('PATime')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(referralForm?.get('PATime')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(referralForm?.get('PATime'))) }}</span>
           }
         </div>
       </div>
@@ -88,7 +88,7 @@
         ></cm-date>
         @if (referralForm?.get('DispositionDate')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
-          validationError(referralForm?.get('DispositionDate'))
+          validationError($safeNavigationMigration(referralForm?.get('DispositionDate')))
         }}</span>
         }
       </div>
@@ -106,7 +106,7 @@
         ></cm-time>
         @if (referralForm?.get('DispositionTime')?.invalid) {
         <span class="d-block hasTexError text-invalid">{{
-          validationError(referralForm?.get('DispositionTime'))
+          validationError($safeNavigationMigration(referralForm?.get('DispositionTime')))
         }}</span>
         }
       </div>

@@ -1,4 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
+import { tap } from 'rxjs';
 import { AccessLog, AccessLogAction, CoreService } from 'projects/cm-midas-api';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 
@@ -19,8 +20,56 @@ export class AccessLogService {
    * @return HTTP post object
    */
   public addAuditLog(addlParameters: AccessLog) {
+    // AB#1778958: a row posted as an already-finished action (EntryLog + DataSaved: a save, delete, merge...)
+    // has no page exit to close it, so the report showed a blank Date/Time Out. Close it as soon as it is
+    // written: the exit is the same row with EntryLog false and OID = the ^MPLOG id the server returned.
+    const closeOnWrite = addlParameters?.EntryLog === true && addlParameters?.DataSaved === true;
+    const exitLog: AccessLog = closeOnWrite ? { ...addlParameters, EntryLog: false } : null;
     return this.zone.runOutsideAngular(() => {
-      return this.apiCoreService.addAccessLog(addlParameters);
+      return this.apiCoreService.addAccessLog(addlParameters).pipe(
+        tap((logID: number) => {
+          if (exitLog && logID > 0) {
+            this.apiCoreService.addAccessLog({ ...exitLog, OID: logID }).subscribe({
+              error: (err) => console.error('Error adding audit log', err),
+            });
+          }
+        })
+      );
+    });
+  }
+
+  /** Posts an access log with **no action**.
+   *
+   * `AddExitAccessLog` forces `Action = AccessLogAction.None` server-side
+   * (`Midas.WebAPI/Controllers/CoreController.cs:573-580`) and changes nothing else - despite the
+   * endpoint's name it is the blank-`Action` door, not the exit-log door: `EntryLog` is still whatever
+   * the caller puts in the payload. `ModuleComponent.accessLogAdd()` cannot post this shape at all,
+   * because its `accessLog.Action !== null` guard (`modulecomponent.ts:1298`) drops the row silently.
+   *
+   * Legacy uses a blank action for a Focus Definition delete (`Focus/UserFormDefinition.vb:8863-8875`),
+   * which is what the audit report renders as an empty `Action:` column.
+   *
+   * Callers should set `EntryLog: true` - a new, self-contained row. Send `EntryLog: false` only with
+   * `OID` = a real entry log's id, never a record OID: Cache uses it as a raw `^MPLOG` subscript and
+   * rewrites that row's associated-log pointer (`src/mac/mmAccessLog.MAC:139-140`).
+   *
+   * @param log the accesslog payload to post
+   * @return HTTP post object
+   */
+  public addNoActionAuditLog(log: AccessLog) {
+    // AB#1778958: a finished no-action row (EntryLog + DataSaved, e.g. a Focus Definition delete) is closed as it is
+    // written, through the same no-action door so the exit keeps the blank Action
+    const exitLog: AccessLog = log?.EntryLog === true && log?.DataSaved === true ? { ...log, EntryLog: false } : null;
+    return this.zone.runOutsideAngular(() => {
+      return this.apiCoreService.addExitAccessLog(log).pipe(
+        tap((logID: number) => {
+          if (exitLog && logID > 0) {
+            this.apiCoreService.addExitAccessLog({ ...exitLog, OID: logID }).subscribe({
+              error: (err) => console.error('Error adding audit log', err),
+            });
+          }
+        })
+      );
     });
   }
 
@@ -42,8 +91,10 @@ export class AccessLogService {
         accessLog = this.getModifyAccessLog(accessLog, OID);
         break;
       case AccessLogAction.Cancel:
-        // removed existing if else conditon because this condition will not exicuted any scenario
-        accessLog = this.getEmptyCloseAccessLog(accessLog, OID);
+        // AB#1778958: closing a page without saving exits its entry row as Access / Data Saved No (legacy
+        // FormClose -> General.SetAccessLogAction). The empty (null Action) close was never posted, so the
+        // row kept a blank Date/Time Out. With no entry row there is nothing to close.
+        accessLog = OID > 0 ? this.getCloseAccessLog(accessLog, OID) : this.getEmptyCloseAccessLog(accessLog, OID);
         break;
       case AccessLogAction.Delete:
         accessLog = this.getDeleteAccessLog(accessLog, OID);

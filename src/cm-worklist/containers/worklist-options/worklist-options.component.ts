@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -30,10 +30,10 @@ type Rule = {
 /** component declaration for worklist options */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-options',
   templateUrl: './worklist-options.component.html',
   styleUrls: ['./worklist-options.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 
@@ -178,8 +178,15 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     this.shown = false;
     this.modalRef.hide();
     this.accessLog.Action = AccessLogAction.None;
-    this.accessLogAdd(AccessLogAction.Cancel);
+    // AB#1778958: the X button and the destroy both land here - the row is closed once
+    if (!this.accessLogClosed) {
+      this.accessLogClosed = true;
+      this.accessLogAdd(AccessLogAction.Cancel);
+    }
   }
+
+  /** AB#1778958: the modal's row has been closed. */
+  private accessLogClosed = false;
 
   /** loads the worklist data and then closes the form */
   save() {
@@ -230,8 +237,9 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     accessLog.GenericID = '0';
     accessLog.FunctionCode = 'STW';
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
-      if (!this.accessLogID) {
+    // AB#1778958: not on subSink - the close is posted as the modal is torn down (Load Worklist)
+    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+      if (!this.accessLogID && action !== AccessLogAction.Cancel) {
         this.accessLogID = response;
       }
     });

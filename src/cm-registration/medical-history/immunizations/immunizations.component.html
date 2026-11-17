@@ -40,7 +40,7 @@
           ></cm-dictionarylocal>
           @if (grid?.get('Immunization')?.invalid && grid?.get('Immunization')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Immunization'))
+            validationError($safeNavigationMigration(grid?.get('Immunization')))
           }}</span>
           }
         </div>
@@ -59,7 +59,7 @@
           ></cm-date>
           @if (grid?.get('DateOfImmunization')?.invalid && grid?.get('DateOfImmunization')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('DateOfImmunization'))
+            validationError($safeNavigationMigration(grid?.get('DateOfImmunization')))
           }}</span>
           }
         </div>

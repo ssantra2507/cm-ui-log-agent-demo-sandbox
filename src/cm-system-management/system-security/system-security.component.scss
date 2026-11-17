@@ -83,8 +83,10 @@ cm-system-security {
   // is ViewEncapsulation.None (see the .ts), so its CSS is emitted verbatim and a surviving
   // `::ng-deep` makes the selector invalid, which drops the whole rule. None needs no piercing
   // combinator anyway: these styles are already global, so they reach into the footer's template.
+
   cm-form-footer {
     flex: 0 0 auto;
+    --cm-form-footer-padding-right: 2.4rem;
 
     .position-absolute,
     .global-actions {

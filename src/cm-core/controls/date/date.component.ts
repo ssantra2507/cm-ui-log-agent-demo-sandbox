@@ -4,10 +4,13 @@ import {
   Component,
   forwardRef,
   HostBinding,
+  inject,
   Input,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { getLocale, updateLocale } from 'ngx-bootstrap/chronos';
@@ -19,7 +22,6 @@ import { UIControlComponent } from '../uicontrol.component';
 /** Component declarator for the date component */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-date',
   providers: [
     {
@@ -29,6 +31,7 @@ import { UIControlComponent } from '../uicontrol.component';
     },
   ],
   templateUrl: './date.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./date.component.scss'],
 })
 
@@ -58,6 +61,8 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
     returnFocusToInput: true,
     customTodayClass: 'bspicker-today-date'
   };
+
+  private readonly ngZone = inject(NgZone);
 
   /** Constructor for new instance */
   constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
@@ -152,15 +157,21 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
 
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
-    window.addEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    // Registered outside the zone: every live cm-date gets every scroll/resize in the app, and the
+    // handlers only do work when this picker is open, so they re-enter the zone only in that case.
+    this.ngZone.runOutsideAngular(() => {
+      window.addEventListener('scroll', this.onScroll, true);
+      window.addEventListener('resize', this.onscreenResize, true);
+    });
     this.hasBeenInitialized = true;
   }
 
   /** Ng Destory */
   public ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    // Was `addEventListener`, so the resize handler was never removed: `window` kept every destroyed
+    // cm-date (and, through its view, the whole screen it sat on) alive, one more per destroy.
+    window.removeEventListener('resize', this.onscreenResize, true);
   }
 
   /** Handle Change Event
@@ -213,6 +224,29 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
       count++;
     }
     return count;
+  }
+/** Resolve a typed month-only shortcut (e.g. "jun", "jun25", "june 2025") against a month name and,
+   *  when given, a 2- or 4-digit year; a bare month name takes the current year instead.
+   * @param typed the lower-cased, trimmed value the user typed
+   * @returns the resolved month (1-12) and year, or null when it is not a recognizable month shortcut
+   */
+  private parseMonthYearShortcut(typed: string): { month: number; year: number } | null {
+    const long = this.getMonthNameLength(typed);
+    const month = long ? this.getMonth(typed.substr(0, long)) : -1;
+    if (month <= 0) {
+      return null;
+    }
+    const rest = typed.substr(long).replace(/[/ .-]/g, '');
+    if (rest === '') {
+      return { month, year: new Date().getFullYear() };
+    }
+    if (/^[0-9]{2}$/.test(rest)) {
+      return { month, year: Math.floor(new Date().getFullYear() / 100) * 100 + Number(rest) };
+    }
+    if (/^[0-9]{4}$/.test(rest)) {
+      return { month, year: Number(rest) };
+    }
+    return null;
   }
 
   /** Find the appropriate year:
@@ -281,11 +315,20 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
         case 'Tab':
           this.isOpen = false;
           break;
-        case 'Backspace':
-          if (this.inp?.nativeElement?.value?.length <= 1) {
+        case 'Backspace': {
+          const input = this.inp?.nativeElement;
+          const wholeValueSelected =
+            input?.value?.length > 0 && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+          if (input?.value?.length <= 1 || wholeValueSelected) {
+            // Drop the stale typed text and last valid value as well: the timer below calls bsChange('')
+            // before keyup refreshes typedValue, and month mode would otherwise treat that leftover text
+            // as an invalid entry and restore previousValue.
+            this.typedValue = '';
+            this.previousValue = '';
             this.value = '';
           }
           break;
+        }
       }
     }
     setTimeout(() => {
@@ -312,7 +355,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   onscreenResize = () => {
     /** LandscapeView for tablet */
     if (window.screen.availHeight < window.screen.availWidth && this.deviceService.isTablet()) {
-      timer(0).subscribe(() => this.preventDatepickerOffScreen());
+      this.ngZone.run(() => timer(0).subscribe(() => this.preventDatepickerOffScreen()));
     }
   };
   /** onCalendarButtonClick - sets the bsValue to push through onto the calendar */
@@ -362,14 +405,33 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   public bsChange(event): void {
 
     if (this.dpConfig?.minMode === 'month') {
-      if (event instanceof Date) {
-        const month = (event.getMonth() + 1).toString().padStart(2, '0');
-        const year = event.getFullYear();
+      if (event instanceof Date && !isNaN(event.getTime())) {
+            const month = (event.getMonth() + 1).toString().padStart(2, '0');
+            const year = event.getFullYear();
 
-        this.value = `${month}/${year}`;
-        this.bsValue = event;
-        return;
+            this.value = `${month}/${year}`;
+            this.bsValue = event;
+            this.typedValue = '';
+            this.previousValue = this.value;
+            return;
+          }
+
+       // Typed shortcuts for month-only fields: a bare month name/abbreviation (e.g. "jun") resolves
+      // against the current year; one followed by a 2- or 4-digit year (e.g. "jun25", "june 2025")
+      // resolves against that year instead. A full day/month/year value has no "day" to anchor to here,
+      // so month-mode never falls through to the day-based parsing cascade below.
+      const typed = (this.typedValue ?? '').toLowerCase().replace(/^\s+|\s+$/g, '');
+      this.typedValue = '';
+      if (typed) {
+        const shortcut = this.parseMonthYearShortcut(typed);
+        if (shortcut) {
+          this.value = `${shortcut.month.toString().padStart(2, '0')}/${shortcut.year}`;
+        } else {
+          this.setPreviousValue();
+        }
+        this.previousValue = this.value;
       }
+      return;
     }
     if (this.inp && this.hasBeenInitialized) {
       if (this.inp.nativeElement.value === '') {
@@ -590,7 +652,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   /** Scroll event for hiding the calender popup */
   private onScroll = (): void => {
     if (this.isOpen && this.datepicker) {
-      this.datepicker.hide();
+      this.ngZone.run(() => this.datepicker.hide());
     }
   };
 

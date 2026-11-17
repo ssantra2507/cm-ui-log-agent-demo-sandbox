@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, forwardRef, HostBinding, Input, Output } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, forwardRef, HostBinding, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UIControlComponent } from '../uicontrol.component';
 
@@ -14,6 +14,7 @@ import { UIControlComponent } from '../uicontrol.component';
     },
   ],
   templateUrl: './text.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./text.component.scss'],
 })
 

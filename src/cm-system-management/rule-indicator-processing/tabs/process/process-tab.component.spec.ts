@@ -107,6 +107,24 @@ describe('ProcessTabComponent (T8)', () => {
       expect(lastState().rowsByOption.Focus.length).toBe(1);
     });
 
+    it('shows the Required error immediately on restore for a row whose term was blanked before leaving (Home and back, no prior Process attempt needed)', () => {
+      const restored = emptyProcessState('Worklists');
+      restored.rowsByOption.Worklists = [{ term: { OID: 0, Code: '', Name: '' }, start: '11/05/2026', end: '11/01/2026', monthsBack: '' }];
+      create({ restored });
+      const row = component.gridArray('Worklists', 0).at(0);
+      expect(row.controls.term.touched).toBeTrue();
+      expect(row.controls.term.dirty).toBeTrue();
+    });
+
+    it('leaves a validly-termed restored row pristine (no spurious touch)', () => {
+      const restored = emptyProcessState('Worklists');
+      restored.rowsByOption.Worklists = [{ term: term(1), start: '11/05/2026', end: '11/30/2026', monthsBack: '' }];
+      create({ restored });
+      const row = component.gridArray('Worklists', 0).at(0);
+      expect(row.controls.term.touched).toBeFalse();
+      expect(row.controls.term.dirty).toBeFalse();
+    });
+
     it('coerces tampered values (Indicator-based forced NOW, unknown option falls back to the launch option)', () => {
       const tampered = { ...emptyProcessState(), selectedOption: 'Bogus', runModeByOption: { IndicatorBased: 'LATER' } } as unknown as ProcessState;
       create({ restored: tampered, launch: 'PatientTracking' });
@@ -531,6 +549,20 @@ describe('ProcessTabComponent (T8)', () => {
         expect(dictionaryService.getDictionary).toHaveBeenCalledWith('FocusRules', jasmine.anything(), false);
         done();
       });
+    });
+  });
+
+  describe('dictionaryFor', () => {
+    it('resolves the current option/grid-index LOOKUP_SPECS entry to a DictionaryEnum-keyed binding', () => {
+      create();
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'WorklistRules' });
+    });
+
+    it('re-keys the binding by the selected option, carrying the filter through', () => {
+      create();
+      component.selectOption('IndicatorSummaries');
+      expect(component.dictionaryFor(0)).toEqual({ dictionaryKey: 'SmarTrackRules', filter: 'SmarTrackProcessingIndicator' });
+      expect(component.dictionaryFor(1)).toEqual({ dictionaryKey: 'IndicatorProfiles' });
     });
   });
 

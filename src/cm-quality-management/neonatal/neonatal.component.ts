@@ -13,6 +13,7 @@ import {
   computed,
   effect,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -28,7 +29,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -54,6 +55,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { NeonatalTestIds } from './neonatal.testids';
 
 /** Router-state channel used to carry the linked mother's Obstetrics OID into the form.
@@ -85,6 +87,7 @@ type stateNavParams = { navParams: neonatalNavParams };
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './neonatal.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './neonatal.component.scss',
 })
 export class NeonatalComponent
@@ -397,9 +400,9 @@ export class NeonatalComponent
 
   /** Capture the selected tab when user clicks on a tab */
   public onTabSelect(event: { heading?: string }): void {
-    if (event?.heading && !this.isRestoringTab) {
-      this.selectedTab = event.heading;
-      this.activeTabHeading = event.heading;
+    if (getTabHeading(event) && !this.isRestoringTab) {
+      this.selectedTab = getTabHeading(event);
+      this.activeTabHeading = getTabHeading(event);
     }
   }
 
@@ -411,10 +414,10 @@ export class NeonatalComponent
         tab.active = false;
       });
 
-      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      const tabToActivate = this.formTabs.tabs.find(tab => getTabHeading(tab) === this.selectedTab);
       if (tabToActivate) {
         tabToActivate.active = true;
-        this.activeTabHeading = tabToActivate.heading;
+        this.activeTabHeading = getTabHeading(tabToActivate);
         this.cd.detectChanges();
       }
     }
@@ -430,7 +433,7 @@ export class NeonatalComponent
     if (this.formTabs?.tabs) {
       const activeTab = this.formTabs.tabs.find(tab => tab.active);
       if (activeTab) {
-        this.selectedTab = activeTab.heading;
+        this.selectedTab = getTabHeading(activeTab);
       }
     }
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -1035,7 +1038,11 @@ export class NeonatalComponent
     this.sharedDocumentListSave();
 
     this.subSink.sink = this.neonatalService
-      .setNeonatal({ Data: payload, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      .setNeonatal({
+        Data: payload,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response < 0) {
@@ -1198,7 +1205,7 @@ export class NeonatalComponent
     if (!this.formTabs) {
       return;
     }
-    const index = this.formTabs.tabs.findIndex((tab) => tab.heading === 'User Fields');
+    const index = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === 'User Fields');
     if (index >= 0) {
       this.formTabs.tabs[index].active = true;
       // Enum KEY string, matching isTabValid('UserFields') — see checkInvalidSave.
@@ -1259,7 +1266,12 @@ export class NeonatalComponent
   private accessLogApi(action: AccessLogAction, oid: number = null): void {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
       this.neonatalaccesslogID = response;
     });
   }

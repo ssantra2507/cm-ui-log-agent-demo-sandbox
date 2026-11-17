@@ -8,6 +8,7 @@ import {
   Output,
   computed,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -45,6 +46,7 @@ const TERMINATE_CONFIRM_VALUE = 'Terminate';
   styleUrls: ['./users-tab.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     CommonModule,
     AlloyFormsModule,

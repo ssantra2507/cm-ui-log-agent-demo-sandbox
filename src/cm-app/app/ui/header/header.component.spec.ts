@@ -130,6 +130,8 @@ describe('HeaderComponent', () => {
     setCommentSidebarStatus: jasmine.createSpy('setCommentSidebarStatus'),
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     isInterQualCommentInvalid: jasmine.createSpy('isInterQualCommentInvalid').and.returnValue(false),
+    isSmarTrackDefinitionSettingsBlocked: jasmine.createSpy('isSmarTrackDefinitionSettingsBlocked').and.returnValue(false),
+    requestSmarTrackDefinitionAction: jasmine.createSpy('requestSmarTrackDefinitionAction'),
     setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
     setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
     setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
@@ -440,6 +442,16 @@ describe('HeaderComponent', () => {
       component.sidebarTogglerChange('Favorites');
       expect(sidebarCommentServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
       expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing, and re-surface the error, when Indicator Definition Settings has an error showing', () => {
+      sidebarCommentServiceMock.isSmarTrackDefinitionSettingsBlocked.and.returnValue(true);
+      spyOn(component.sidebarTogglerClicked, 'emit');
+      component.sidebarTogglerChange('Favorites');
+      expect(sidebarCommentServiceMock.requestSmarTrackDefinitionAction).toHaveBeenCalledWith({ type: 'close' });
+      expect(sidebarCommentServiceMock.setCommentSidebarStatus).not.toHaveBeenCalled();
+      expect(component.sidebarTogglerClicked.emit).not.toHaveBeenCalled();
+      sidebarCommentServiceMock.isSmarTrackDefinitionSettingsBlocked.and.returnValue(false);
     });
 
     it('should reset all sidebar statuses', () => {

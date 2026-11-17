@@ -8,7 +8,7 @@
         <cm-staticdropdown
           [Isdisabled]="isInquiry ? true : null"
           [optionList]="genderOptionList"
-          [value]="theForm?.get('SDOHSex')?.value"
+          [value]="$safeNavigationMigration(theForm?.get('SDOHSex')?.value)"
           (dropdownValueChanged)="updatedValue($event, 'SDOHSex', true)"
         ></cm-staticdropdown>
       </div>
@@ -22,7 +22,7 @@
         ></cm-text>
         @if( hasError(theForm.get('SDOHSexOther')) ){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SDOHSexOther'))
+          validationError($safeNavigationMigration(theForm?.get('SDOHSexOther')))
         }}</span>
         }
       </div>
@@ -51,7 +51,7 @@
         ></cm-text>
         @if( hasError(theForm.get('SDOHGenderIdentityOther')) ){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SDOHGenderIdentityOther'))
+          validationError($safeNavigationMigration(theForm?.get('SDOHGenderIdentityOther')))
         }}</span>
         }
       </div>
@@ -82,7 +82,7 @@
         ></cm-text>
         @if(hasError(theForm.get('SDOHSexualOrientationOther'))){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-          validationError(theForm?.get('SDOHSexualOrientationOther'))
+          validationError($safeNavigationMigration(theForm?.get('SDOHSexualOrientationOther')))
         }}</span>
         }
       </div>
@@ -118,7 +118,7 @@
       <div class="col-12">
         @if(theModel){
         <cm-race-ethnicity
-          [theForm]="theForm?.get('SDOHRaceEthnicityGroups')"
+          [theForm]="$safeNavigationMigration(theForm?.get('SDOHRaceEthnicityGroups'))"
           [theModel]="theModel"
           [isInquiry]="isInquiry"
           [tableInfo]="tableData"
@@ -148,7 +148,7 @@
             <cm-dictionarymultr
               dictionary="SDOHDisability429"
               [disabled]="isInquiry"
-              [parentArray]="this.theModel?.SDOHDisabilities"
+              [parentArray]="$safeNavigationMigration(this.theModel?.SDOHDisabilities)"
               fieldLabelText="Disability"
               lookuptitle="SDOH Disability"
               [templateItem]="{ Disability: [''], DisabilityName: '' }"
@@ -158,7 +158,7 @@
           </div>
           @if( theForm?.get('SDOHDisabilities' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(theForm?.get('SDOHDisabilities'))
+            validationError($safeNavigationMigration(theForm?.get('SDOHDisabilities')))
           }}</span>
           }
         </div>
@@ -169,7 +169,7 @@
     @if(theModel){
     <cm-app-grid
       [isInquiry]="isInquiry"
-      [theForm]="theForm?.get('SDOHTerms')"
+      [theForm]="$safeNavigationMigration(theForm?.get('SDOHTerms'))"
       [tableInfo]="tableData"
       [pTableParam]="tableParam"
       [enableAddBtn]="true"
@@ -199,11 +199,11 @@
             formControlName="Term"
             (changed)="getClassAndGroup()"
             [cmclass]="grid?.get('Term')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
           ></cm-dictionary>
 
           @if (grid?.get('Term')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Term')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Term'))) }}</span>
           }
         </div>
         <div class="form-group col-2 form-icon-wrapper">
@@ -215,7 +215,7 @@
             (changed)="validateTerms()"
           ></cm-date>
           @if (grid?.get('SDOHTermDate')?.invalid) {
-          <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('SDOHTermDate')) }}</span>
+          <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('SDOHTermDate'))) }}</span>
           }
         </div>
       </div>

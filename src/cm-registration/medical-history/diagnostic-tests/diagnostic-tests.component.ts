@@ -7,6 +7,7 @@ import {
   OnChanges,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
@@ -29,6 +30,7 @@ import { DiagnosticTestsTestIds } from './diagnostic-tests.testids';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './diagnostic-tests.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../medical-history-grid.scss',
 })
 export class MedicalHistoryDiagnosticTestsComponent implements OnChanges {

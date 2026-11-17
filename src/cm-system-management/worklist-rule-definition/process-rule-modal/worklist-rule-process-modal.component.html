@@ -1,0 +1,99 @@
+<div class="worklist-rule-process-modal" [attr.data-testid]="testIds.modal">
+  <div class="wpm-header d-flex align-items-center justify-content-between px-4 py-3">
+    <span class="heading-xsmall" [attr.data-testid]="testIds.heading">Process Rule - {{ ruleName }}</span>
+    <sympl-icon
+      name="si-x"
+      size="md"
+      role="button"
+      tabindex="0"
+      aria-label="Close"
+      [attr.data-testid]="testIds.close"
+      (click)="close()"
+      (keydown.enter)="close()"
+      (keydown.space)="$event.preventDefault(); close()"
+    ></sympl-icon>
+  </div>
+
+  <form class="row g-3 mx-0 px-4 py-3" [formGroup]="form" autocomplete="off" (ngSubmit)="onProcess()">
+    <div class="col-12 px-0">
+      <label class="pb-1 pt-0 d-block">Rule</label>
+      <span class="d-block" [attr.data-testid]="testIds.rule">{{ ruleName }}</span>
+    </div>
+
+    <div class="col-6 ps-0 form-icon-wrapper">
+      <label class="pb-1 pt-0 d-block required">Start Month</label>
+      <cm-date
+        formControlName="StartMonth"
+        [dpConfig]="monthConfig"
+        [currentDateError]="validationError(form.get('StartMonth'), 'Start Month')"
+        [cmclass]="hasError(form.get('StartMonth')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.startMonth"
+      ></cm-date>
+      @if (form.get('StartMonth')?.hasError('required') && submitted()) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Required</span>
+      } @else if (form.get('StartMonth')?.hasError('yearTooLow')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Date cannot be before 1/1/1800.</span>
+      } @else if (form.get('StartMonth')?.hasError('invalidDate')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Invalid date</span>
+      } @else if (form.get('StartMonth')?.hasError('yearTooHigh')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Must be before 2700</span>
+      }
+    </div>
+    <div class="col-6 pe-0 form-icon-wrapper">
+      <label class="pb-1 pt-0 d-block required">End Month</label>
+      <cm-date
+        formControlName="EndMonth"
+        [dpConfig]="monthConfig"
+        [currentDateError]="validationError(form.get('EndMonth'), 'End Month')"
+        [cmclass]="
+          hasError(form.get('EndMonth')) || form.hasError('dateRangeInvalid') ? 'form-icon-field-invalid' : 'form-icon-field'
+        "
+        [attr.data-testid]="testIds.endMonth"
+      ></cm-date>
+      @if (form.hasError('dateRangeInvalid')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.monthRangeError">{{ form.errors?.['dateRangeInvalid'] }}</span>
+      }
+      @if (form.get('EndMonth')?.hasError('required') && submitted()) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Required</span>
+      } @else if (form.get('EndMonth')?.hasError('yearTooLow')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Date cannot be before 1/1/1800.</span>
+      } @else if (form.get('EndMonth')?.hasError('invalidDate')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Invalid date</span>
+      } @else if (form.get('EndMonth')?.hasError('yearTooHigh')) {
+        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Must be before 2700</span>
+      }
+    </div>
+
+    @if (showRemove) {
+      <div class="col-12 px-0">
+        <sympl-check-box
+          label="Remove existing worklist entries"
+          formControlName="RemoveExistingEntries"
+          [attr.data-testid]="testIds.removeExisting"
+        ></sympl-check-box>
+      </div>
+    }
+
+    <div class="col-12 px-0 d-flex gap-2 align-items-start wpm-note" [attr.data-testid]="testIds.note">
+      <sympl-icon name="si-info-outline" size="sm" class="flex-shrink-0"></sympl-icon>
+      <span>{{ note }}</span>
+    </div>
+  </form>
+
+  <div class="wpm-footer d-flex justify-content-end gap-2 px-4 py-3">
+    <sympl-secondary-button
+      type="button"
+      text="Close"
+      [attr.disabled]="processing() ? true : null"
+      [attr.data-testid]="testIds.cancel"
+      (click)="close()"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      type="button"
+      [text]="processing() ? 'Processing…' : 'Process'"
+      [attr.disabled]="processing() ? true : null"
+      [attr.data-testid]="testIds.process"
+      (click)="onProcess()"
+    ></sympl-primary-button>
+  </div>
+</div>

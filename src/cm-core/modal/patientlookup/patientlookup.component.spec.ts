@@ -5,7 +5,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
-import { NO_ERRORS_SCHEMA, ComponentFactoryResolver } from '@angular/core';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
@@ -37,6 +37,8 @@ import {
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
+  DictionaryService as ApiDictionaryService,
   RiskService,
 } from 'projects/cm-midas-api';
 import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
@@ -70,7 +72,7 @@ describe('PatientlookupComponent', () => {
       imports: [
         BrowserAnimationsModule,
         HttpClientTestingModule,
-        BsDatepickerModule.forRoot(),
+        BsDatepickerModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
@@ -80,8 +82,8 @@ describe('PatientlookupComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        TooltipModule.forRoot(),
-        ModalModule.forRoot(),
+        TooltipModule,
+        ModalModule,
         FormsModule,
         TableModule,
       ],
@@ -101,6 +103,8 @@ describe('PatientlookupComponent', () => {
         ApiHCMService,
         ApiInfectionControlService,
         ApiQMService,
+        ApiNeonatalService,
+        ApiDictionaryService,
         RiskService,
         Utilities,
       ],
@@ -8378,4 +8382,128 @@ describe('PatientlookupComponent', () => {
     });
   });
 
+
+  // ============================================================================
+  // Bug AB#1746174: repeating a search must not grant entry access to an inquiry user
+  // ============================================================================
+
+  describe('patientSearch - AB#1746174 repeated search for inquiry-only user', () => {
+    /** arrangeNameSearch stubs out the lookup calls used by the name search branch
+     * @param authFunctions - the function codes the logged in user is authorized for
+     */
+    const arrangeNameSearch = (authFunctions: string[]): void => {
+      const coreService = TestBed.inject(CoreService);
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      mUser.PrivacyProfile.MinCharsFirstName = 0;
+      mUser.PrivacyProfile.MinCharsLastName = 0;
+      mUser.PrivacyProfile.BlockContainsLookup = false;
+      mUser.AuthFunctions = authFunctions.map((code) => ({ FuncCode: code })) as any;
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.lastname = 'Smith';
+      component.eventnumber = '';
+      spyOn(component, 'isSearchPrivacyProfileValid').and.returnValue(true);
+      const patientResults = {
+        Patients: [
+          { OID: 1, Name: 'Smith,John', BirthDate: '', Encounters: [{ OID: 10 }], IDNumber1: '', IDNumber2: '' },
+        ],
+      };
+      spyOn(patientservice.apiPatientService, 'getPatientInfoByParamsWithoutEnc').and.returnValue(
+        of(patientResults) as any
+      );
+      spyOn(patientservice, 'lookUp').and.returnValue(of(patientResults));
+      spyOn(coreService, 'userHasSecurityForPatient').and.returnValue(of(''));
+    };
+
+    it('should not report entry access when the function code was already downgraded to inquiry', () => {
+      // State left behind by a first search for an inquiry-only user: the function code has
+      // already been downgraded from the entry code (RE) to the inquiry code (RI).
+      component.cmFunction = { FunctionCode: 'RI', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+      arrangeNameSearch(['RI']);
+
+      component.patientSearch();
+
+      // Entry access must stay false so the Episode Selection screen hides the Add button.
+      expect(component.hasEntryAccess).toBeFalse();
+      expect(component.hasInquiryAccess).toBeTrue();
+      // Function code is normalized to RE then re-downgraded to RI - never blanked out.
+      expect(component.cmFunction.FunctionCode).toBe('RI');
+    });
+
+    it('should keep entry access for an entry user', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+      arrangeNameSearch(['RE']);
+
+      component.patientSearch();
+
+      expect(component.hasEntryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RE');
+      expect(component.cmFunction.LookupOptions.ReadOnly).toBeFalse();
+    });
+  });
+
+  describe('selectRecentPatient - AB#1746174 recent patient with downgraded function code', () => {
+    /** arrangeRecentPatient stubs the patient level security calls used by selectRecentPatient
+     * @param authFunctions - the function codes the logged in user is authorized for
+     */
+    const arrangeRecentPatient = (authFunctions: string[]): void => {
+      const th = new TestHarness();
+      const mUser = th.getDefaultUser();
+      mUser.AuthFunctions = authFunctions.map((code) => ({ FuncCode: code })) as any;
+      component.authservice.setUser(mUser);
+      sessionStorage.setItem('MidasUser', JSON.stringify(mUser));
+
+      component.patientOID = 0;
+      spyOn(component, 'isPatientLevel').and.returnValue(true);
+      spyOn(component, 'checkPatientSecurity').and.returnValue(
+        of({
+          hasEntryAccess: true,
+          hasInquiryAccess: true,
+          entrySecurityMessage: '',
+          inquirySecurityMessage: '',
+        })
+      );
+      spyOn(component, 'setRecentPatient').and.callFake(() => {});
+      spyOn(component, 'setSecurityResponse').and.callFake(() => {});
+    };
+
+    it('should not report entry access when the function code was already downgraded to inquiry', () => {
+      component.cmFunction = { FunctionCode: 'RI', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+      arrangeRecentPatient(['RI']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeFalse();
+      expect(component.hasInquiryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RI' as any);
+    });
+
+    it('should keep entry access for an entry user', () => {
+      component.cmFunction = { FunctionCode: 'RE', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+      arrangeRecentPatient(['RE']);
+
+      component.selectRecentPatient({ data: { PatOID: 1, EncOID: 0 } });
+
+      expect(component.hasEntryAccess).toBeTrue();
+      expect(component.cmFunction.FunctionCode).toBe('RE' as any);
+    });
+  });
 });

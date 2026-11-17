@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
-import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, NO_ERRORS_SCHEMA, ChangeDetectionStrategy } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
@@ -59,6 +59,7 @@ const mockDictionaryService = {
 @Component({
   selector: 'cm-report-selection-criteria',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 class StubReportSelectionCriteriaComponent {
@@ -4123,6 +4124,47 @@ describe('ScheduleReportComponent', () => {
       expect(component.currentView()).toBe('criteria');
       expect(component.criteriaSubmitted()).toBeTrue();
     });
+
+    it('raises the app-wide blocked-submit toast instead of returning silently', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.currentView.set('criteria');
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => false,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+
+      component.onCriteriaContinue();
+
+      expect(mockToastService.genericToast).toHaveBeenCalledOnceWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    it('does not raise the toast when the criteria are valid', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.currentView.set('criteria');
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => true,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+
+      component.onCriteriaContinue();
+
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+      expect(component.currentView()).toBe('settings');
+    });
   });
 
   // ─── onScheduleGraph for graph: chains insertIndicatorGraphData ───────────
@@ -5667,6 +5709,42 @@ describe('ScheduleReportComponent', () => {
       expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalled();
       const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
       expect(payload.MOption).toBe(6);
+    });
+  });
+
+  // ─── isSchedulePanelValid / markScheduleTouched (AB#1789014) ─────────────
+
+  describe('isSchedulePanelValid (AB#1789014)', () => {
+    it('returns true when start date and time are valid (no recurrence)', () => {
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      expect(component.isSchedulePanelValid()).toBeTrue();
+    });
+
+    it('returns false when start date is empty', () => {
+      component.startTimeCtrl.setValue('08:00 AM');
+      expect(component.isSchedulePanelValid()).toBeFalse();
+    });
+
+    it('returns false when start time is empty', () => {
+      component.startDateCtrl.setValue('06/09/2026');
+      expect(component.isSchedulePanelValid()).toBeFalse();
+    });
+  });
+
+  describe('markScheduleTouched (AB#1789014)', () => {
+    it('sets settingsSubmitted to true', () => {
+      expect(component.settingsSubmitted()).toBeFalse();
+      component.markScheduleTouched();
+      expect(component.settingsSubmitted()).toBeTrue();
+    });
+
+    it('marks startDateCtrl and startTimeCtrl as touched', () => {
+      expect(component.startDateCtrl.touched).toBeFalse();
+      expect(component.startTimeCtrl.touched).toBeFalse();
+      component.markScheduleTouched();
+      expect(component.startDateCtrl.touched).toBeTrue();
+      expect(component.startTimeCtrl.touched).toBeTrue();
     });
   });
 });

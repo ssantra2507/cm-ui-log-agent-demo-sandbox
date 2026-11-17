@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { DictTerm } from '../model/dictTerm';
+import { ModifyPatientTracking } from '../model/modifyPatientTracking';
 import { SmarTrackRules } from '../model/smarTrackRules';
 import { SmarTrackRulesListAndDefn } from '../model/smarTrackRulesListAndDefn';
 import { SmarTrackWorklistAdmissionHistory } from '../model/smarTrackWorklistAdmissionHistory';
@@ -629,6 +630,246 @@ export class WorklistService {
         return this.httpClient.request<boolean>('post',`${this.basePath}/api/Worklist/worklist/smartrackcolumndata`,
             {
                 body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param ruleOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getModifyPatientTracking(ruleOID: number, observe?: 'body', reportProgress?: boolean): Observable<ModifyPatientTracking>;
+    public getModifyPatientTracking(ruleOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ModifyPatientTracking>>;
+    public getModifyPatientTracking(ruleOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ModifyPatientTracking>>;
+    public getModifyPatientTracking(ruleOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (ruleOID === null || ruleOID === undefined) {
+            throw new Error('Required parameter ruleOID was null or undefined when calling getModifyPatientTracking.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ModifyPatientTracking>('get',`${this.basePath}/api/Worklist/worklist/patienttracking/${encodeURIComponent(String(ruleOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param patientOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public modifyPatientTrackingAddPatient(patientOID: number, observe?: 'body', reportProgress?: boolean): Observable<ModifyPatientTracking>;
+    public modifyPatientTrackingAddPatient(patientOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ModifyPatientTracking>>;
+    public modifyPatientTrackingAddPatient(patientOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ModifyPatientTracking>>;
+    public modifyPatientTrackingAddPatient(patientOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientOID === null || patientOID === undefined) {
+            throw new Error('Required parameter patientOID was null or undefined when calling modifyPatientTrackingAddPatient.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ModifyPatientTracking>('post',`${this.basePath}/api/Worklist/worklist/patienttracking/add/${encodeURIComponent(String(patientOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param patientOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public modifyPatientTrackingRemovePatient(patientOID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public modifyPatientTrackingRemovePatient(patientOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public modifyPatientTrackingRemovePatient(patientOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public modifyPatientTrackingRemovePatient(patientOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (patientOID === null || patientOID === undefined) {
+            throw new Error('Required parameter patientOID was null or undefined when calling modifyPatientTrackingRemovePatient.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Worklist/worklist/patienttracking/remove/${encodeURIComponent(String(patientOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public modifyPatientTrackingCancel(observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public modifyPatientTrackingCancel(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public modifyPatientTrackingCancel(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public modifyPatientTrackingCancel(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Worklist/worklist/patienttracking/cancel`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param ruleOID
+     * @param lockID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setModifyPatientTracking(ruleOID: number, lockID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public setModifyPatientTracking(ruleOID: number, lockID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public setModifyPatientTracking(ruleOID: number, lockID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public setModifyPatientTracking(ruleOID: number, lockID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (ruleOID === null || ruleOID === undefined) {
+            throw new Error('Required parameter ruleOID was null or undefined when calling setModifyPatientTracking.');
+        }
+
+        if (lockID === null || lockID === undefined) {
+            throw new Error('Required parameter lockID was null or undefined when calling setModifyPatientTracking.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Worklist/worklist/patienttracking/${encodeURIComponent(String(ruleOID))}/${encodeURIComponent(String(lockID))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

@@ -1,9 +1,79 @@
-import { Component, AfterViewInit, OnDestroy } from '@angular/core';
-import { ValidatorFn } from '@angular/forms';
-import { FieldType } from '@ngx-formly/core';
+import { Component, AfterViewInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
+import { AbstractControl, ValidatorFn } from '@angular/forms';
+import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+
+/**
+ * Tracks, per field config, the model instance the field's load-time value was applied for.
+ * Formly destroys/recreates field components when a parent tab is hidden/shown - on re-creation the live
+ * formControl value must be kept. Keying on the model means a form reinit (new model) applies the load-time
+ * value again, even if a field config object were reused.
+ */
+const initialValueAppliedFor = new WeakMap<FormlyFieldConfig, unknown>();
+
+/**
+ * Fields whose deferred validator attach (`ngAfterViewInit`) is waiting for the next batch.
+ *
+ * Each field used to schedule its own `setTimeout`, and each timer called `updateValueAndValidity()` on its
+ * control. Under Zone.js every timer is a full app change-detection pass, and the call bubbled up and
+ * recomputed the value and status of the whole parent form. On a 1000-field form (Form Definition preview)
+ * that was ~1000 change-detection passes, each recomputing a ~1000-control form: tens of seconds at
+ * 100% CPU on every open. Now one timer drains every pending field, each control revalidates only itself, and
+ * each affected ancestor group is refreshed once afterwards.
+ */
+const pendingValidatorAttach = new Set<FormlyBaseComponent>();
+let validatorAttachScheduled = false;
+
+/** Depth of a control in its form tree (root = 0). */
+const controlDepth = (control: AbstractControl): number => {
+  let depth = 0;
+  for (let p = control.parent; p; p = p.parent) depth++;
+  return depth;
+};
+
+/** Runs every queued field's validator attach, then refreshes each touched ancestor once, deepest first. */
+const flushValidatorAttach = (): void => {
+  validatorAttachScheduled = false;
+  const batch = [...pendingValidatorAttach];
+  pendingValidatorAttach.clear();
+  const ancestors = new Set<AbstractControl>();
+  // Each field (and each ancestor refresh) is isolated, as it was when every field had its own timer: one
+  // throwing validator must not leave the rest of the batch without validators. Whatever is collected here
+  // is re-thrown asynchronously below, so it still reaches Angular's ErrorHandler like the old timer did.
+  const errors: unknown[] = [];
+  for (const component of batch) {
+    try {
+      const control = component.applyFieldValidators();
+      for (let p = control?.parent; p; p = p.parent) ancestors.add(p);
+    } catch (error) {
+      errors.push(error);
+      // The control may already carry the new validators; still refresh its ancestors.
+      for (let p = component.formControl?.parent; p; p = p.parent) ancestors.add(p);
+    }
+  }
+  // Deepest first, `onlySelf`, so each group recomputes from already-current children exactly once and still
+  // emits its own valueChanges/statusChanges once, as it did before (just not once per field).
+  [...ancestors]
+    .sort((a, b) => controlDepth(b) - controlDepth(a))
+    .forEach((group) => {
+      try {
+        group.updateValueAndValidity({ onlySelf: true });
+      } catch (error) {
+        errors.push(error);
+      }
+    });
+  // One timer however many fields failed. A timer each would undo the batching above: under Zone.js every
+  // timer is a full change-detection pass, so one broken validator shared by every field of a 1000-field
+  // form would cost the ~1000 passes this function exists to avoid.
+  if (errors.length) {
+    const error = errors.length === 1 ? errors[0] : new AggregateError(errors);
+    setTimeout(() => {
+      throw error;
+    });
+  }
+};
 
 //Enum for field control default width
 enum defaultminWidth {
@@ -32,12 +102,14 @@ enum defaultminWidth {
 @Component({
   standalone: false,
   selector: 'cm-formly-base-control',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: '',
 })
 export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> implements OnDestroy, AfterViewInit {
   protected subSink = new SubSink();
 
   ngOnDestroy() {
+    pendingValidatorAttach.delete(this);
     this.subSink.unsubscribe();
   }
 
@@ -53,22 +125,48 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
       rdeoverflow.classList.add('rde-overflow-x-scroll');
       rdeoverflow.classList.remove('rde-overflow');
     }
-    setTimeout(() => {
-      if (this.field?.validators?.validation) {
-        const existing: ValidatorFn[] = Array.isArray(this.field.validators.validation)
-          ? this.field.validators.validation
-          : [this.field.validators.validation];
-        // Filter out validators already present on the control so that a tab
-        // re-activation (which destroys/recreates this component but reuses the
-        // underlying persistent formControl) does not stack duplicates and
-        // make updateValueAndValidity an N-times re-run.
-        const fresh = existing.filter((v) => !this.formControl.hasValidator(v));
-        if (fresh.length > 0) {
-          this.formControl.addValidators(fresh);
-          this.formControl.updateValueAndValidity();
-        }
-      }
-    });
+    pendingValidatorAttach.add(this);
+    if (!validatorAttachScheduled) {
+      validatorAttachScheduled = true;
+      setTimeout(flushValidatorAttach);
+    }
+  }
+
+  /**
+   * Adds this field's `validators.validation` to its control and revalidates the control itself. Called from the
+   * batched flush above; the flush refreshes the ancestors once for the whole batch.
+   * @returns the control that was revalidated, or `undefined` when nothing changed
+   */
+  applyFieldValidators(): AbstractControl | undefined {
+    if (!this.field?.validators?.validation || !this.formControl) {
+      return undefined;
+    }
+    const existing: ValidatorFn[] = Array.isArray(this.field.validators.validation)
+      ? this.field.validators.validation
+      : [this.field.validators.validation];
+    // Filter out validators already present on the control so that a tab
+    // re-activation (which destroys/recreates this component but reuses the
+    // underlying persistent formControl) does not stack duplicates and
+    // make updateValueAndValidity an N-times re-run.
+    const fresh = existing.filter((v) => !this.formControl.hasValidator(v));
+    if (fresh.length === 0) {
+      return undefined;
+    }
+    this.formControl.addValidators(fresh);
+    this.formControl.updateValueAndValidity({ onlySelf: true });
+    return this.formControl;
+  }
+
+  /** Whether this field's load-time value was already applied for the current model */
+  protected get isInitialValueApplied(): boolean {
+    return !!this.field && initialValueAppliedFor.get(this.field) === this.model;
+  }
+
+  /** Records that this field's load-time value has been applied for the current model */
+  protected markInitialValueApplied(): void {
+    if (this.field) {
+      initialValueAppliedFor.set(this.field, this.model);
+    }
   }
 
   /** fieldID - to Identify field */

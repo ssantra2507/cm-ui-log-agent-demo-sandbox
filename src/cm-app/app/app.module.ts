@@ -7,7 +7,8 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive'; // this includes NgIdleModule but includes keepalive providers for easy wireup
 import { NgSelectModule } from '@ng-select/ng-select';
 import 'focus-within-polyfill';
-import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
+import { ModalModule } from 'ngx-bootstrap/modal';
+import { BS_MODAL_PROVIDERS } from 'src/cm-core/classes/bs-modal-providers';
 import { SortableModule } from 'ngx-bootstrap/sortable';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -100,16 +101,16 @@ export function preloadReviewCriteriaParameters(coreService: CoreService) {
     AppRoutingModule,
     BrowserAnimationsModule,
     NgxSpinnerModule,
-    TypeaheadModule.forRoot(),
-    ModalModule.forRoot(),
-    SortableModule.forRoot(),
+    TypeaheadModule,
+    ModalModule,
+    SortableModule,
     ReactiveFormsModule,
     FormsModule,
     CmRdeModule,
-    TabsModule.forRoot(),
+    TabsModule,
     ColorPickerModule,
     SliderModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     MidasApiModule,
     MenubarModule,
     MegaMenuModule,
@@ -146,7 +147,7 @@ export function preloadReviewCriteriaParameters(coreService: CoreService) {
     Title,
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     HelpService,
-    BsModalService,
+    ...BS_MODAL_PROVIDERS,
     HttpClientModule,
   ],
   exports: [FavoritelookupComponent],

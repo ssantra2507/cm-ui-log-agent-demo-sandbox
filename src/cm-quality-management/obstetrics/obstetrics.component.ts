@@ -62,6 +62,7 @@ import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientl
 import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { ObstetricsStorageEntity } from './obstetrics-storage-entity';
 import { ObstetricsTestIds } from './obstetrics.testids';
 
@@ -468,9 +469,9 @@ export class ObstetricsComponent
 
   /** Capture the selected tab when user clicks on a tab */
   public onTabSelect(event: { heading?: string }): void {
-    if (event?.heading && !this.isRestoringTab) {
-      this.selectedTab = event.heading;
-      this.activeTabHeading = event.heading;
+    if (getTabHeading(event) && !this.isRestoringTab) {
+      this.selectedTab = getTabHeading(event);
+      this.activeTabHeading = getTabHeading(event);
     }
   }
 
@@ -482,10 +483,10 @@ export class ObstetricsComponent
         tab.active = false;
       });
 
-      const tabToActivate = this.formTabs.tabs.find(tab => tab.heading === this.selectedTab);
+      const tabToActivate = this.formTabs.tabs.find(tab => getTabHeading(tab) === this.selectedTab);
       if (tabToActivate) {
         tabToActivate.active = true;
-        this.activeTabHeading = tabToActivate.heading;
+        this.activeTabHeading = getTabHeading(tabToActivate);
         this.cd.detectChanges();
       }
     }
@@ -535,7 +536,7 @@ export class ObstetricsComponent
     if (this.formTabs?.tabs) {
       const activeTab = this.formTabs.tabs.find(tab => tab.active);
       if (activeTab) {
-        this.selectedTab = activeTab.heading;
+        this.selectedTab = getTabHeading(activeTab);
       }
     }
     this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -886,7 +887,6 @@ export class ObstetricsComponent
 
     // Defer heavy operations to the next tick to prevent UI blocking (QM :901-908).
     this.ngZone.runOutsideAngular(() => {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises
       setTimeout(() => {
         this.ngZone.run(async () => {
           await this.performSaveValidation(saveAndClose);
@@ -993,7 +993,7 @@ export class ObstetricsComponent
   /** Force the User Fields tab open + mark it invalid when a mandatory User Field is unmet (mirrors QM). */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === 'User Fields');
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === 'User Fields');
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(ObstetricsTabs[ObstetricsTabs.UserFields], new Set(['UserFields']));
@@ -1127,7 +1127,12 @@ export class ObstetricsComponent
   private accessLogApi(action: AccessLogAction, oid: number = null): void {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
       this.obstetricsaccesslogID = response;
     });
   }

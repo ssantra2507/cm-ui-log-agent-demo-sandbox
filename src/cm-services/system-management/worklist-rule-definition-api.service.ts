@@ -1,29 +1,22 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { DictTerm, SmarTrackEmail, SmarTrackRules, SmarTrackRulesQualifyingConditions } from 'projects/cm-midas-api';
-import { EnvironmentService } from 'src/cm-services/core/environment.service';
-
-/*
- * Transport for api/WorklistRuleDefinition (14.4 Worklist / Rule Definition, legacy
- * SmarTrackWorklists/WorklistRuleDefn.vb, function code STDW). Server side is
- * `Midas.WebAPI/Controllers/WorklistRuleDefinitionController.cs`.
- *
- * Talks to HttpClient directly rather than through `projects/cm-midas-api`, matching
- * `nhsn-recomputation.service.ts`: the generated client is produced by `build.bat` and must never be
- * hand-edited, and a full regeneration is known to break unrelated call sites (decision T3: no
- * regeneration for this task). Once the client is regenerated the local interfaces below can be
- * replaced by the generated ones; the public surface of this service does not change.
- *
- * Shared with Part A: the Rule-details modal reads a rule through `RuleIndicatorProcessingApiService`
- * (`api/SmarTrackProcessing/ruledetail`, STP/STPW-gated), and types it with {@link SmarTrackRulesDetail}.
- */
+import {
+  DictTerm,
+  EmailCheckResult,
+  SmarTrackEmail,
+  SmarTrackRules,
+  SmarTrackRulesConditionValidate,
+  SmarTrackRulesQualifyingConditions,
+  SmarTrackRulesSaveResponse,
+  WorklistRuleDefinitionService,
+} from 'projects/cm-midas-api';
 
 /**
  * `ServerClasses.SmarTrackRules` as the server now returns it. The generated `SmarTrackRules` model lacks
  * the three members T2 added to `Midas.Models/Server/ServerClasses.vb` (`:6798-6800`, matching legacy
  * `Globals/ServerClasses.vb:6447-6449`), so they are declared here until the client is regenerated.
+ * Shared with Rule & Indicator Processing (STP/STPW).
  */
 export interface SmarTrackRulesDetail extends SmarTrackRules {
   AssignedToProvider?: DictTerm;
@@ -31,43 +24,25 @@ export interface SmarTrackRulesDetail extends SmarTrackRules {
   AutocompleteWL?: boolean;
 }
 
-/** Wire shape of `ServerClasses.SmarTrackRules_SaveResponse` (no generated model exists). */
-export interface SmarTrackRulesSaveResponse {
-  CannotBeProcessed?: boolean;
-  ConfirmationMessage?: string;
-  NeedsConfirmation?: boolean;
-  OID?: number;
-}
-
-/** Wire shape of `ServerClasses.SmarTrackRules_ConditionValidate` (no generated model exists). */
-export interface SmarTrackRulesConditionValidate {
-  ValidResult?: boolean;
-  ValidationMessage?: string;
-}
-
-/** Wire shape of `Midas.Web.Models.SmarTrackConditionValidateRequest`. */
-export interface SmarTrackConditionValidateRequest {
-  VarOID: number;
-  Input: string;
-}
-
-/** Wire shape of `Midas.Web.Models.EmailCheckResult`. */
-export interface EmailCheckResult {
-  HasEmail?: boolean;
-}
-
 /**
- * `ActionResult<string>` endpoints are written by ASP.NET Core's `StringOutputFormatter` as `text/plain`
- * (the browser's `*\/*` Accept makes the server ignore content negotiation), so they are read with
- * `responseType: 'text'`. A JSON-quoted body (a proxy or a future formatter change) is still unwrapped,
- * so both shapes yield the same plain string. `null`/`undefined` collapse to `''`, legacy's own
- * "no message" value (`If sMsg <> String.Empty`).
+ * Transport for `api/WorklistRuleDefinition` (14.4 Worklist / Rule Definition, legacy
+ * `SmarTrackWorklists/WorklistRuleDefn.vb`, function code `STDW`). Server side is
+ * `Midas.WebAPI/Controllers/WorklistRuleDefinitionController.cs`; every endpoint is class-gated on `STDW`.
+ *
+ * Carried from the WRD reference branch, where it talked to `HttpClient` directly because the generated
+ * client was not regenerated. It now delegates to the generated `WorklistRuleDefinitionService` (produced
+ * from the T1 WebAPI, scoped to this controller's models) and keeps the reference branch's public names, so
+ * the components read in the legacy vocabulary. Added here: `saveOnly` on save. The landing list does not come
+ * through here: it reads the core dictionary lookup (US 1776379), as Indicator Definition's landing does.
+ *
+ * `code/duplicate` and `vwl/check` are `ActionResult<string>`; a JSON-quoted body is unwrapped defensively
+ * ({@link unwrapTextResult}) and `null` collapses to legacy's own "no message" value, `''`.
  */
 export const unwrapTextResult = (body: string | null | undefined): string => {
-  const text = body ?? '';
+  const text = `${body ?? ''}`;
   if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
     try {
-      return (JSON.parse(text) as string) ?? '';
+      return `${(JSON.parse(text) as string) ?? ''}`;
     } catch {
       return text;
     }
@@ -79,106 +54,111 @@ export const unwrapTextResult = (body: string | null | undefined): string => {
   providedIn: 'root',
 })
 export class WorklistRuleDefinitionApiService {
-  private environmentService = inject(EnvironmentService);
-  private http = inject(HttpClient);
+  private readonly api = inject(WorklistRuleDefinitionService);
 
-  private get baseUrl(): string {
-    return `${this.environmentService?.Config?.ApiUrl ?? ''}/api/WorklistRuleDefinition`;
-  }
-
-  /** Lock-taking read (`SmarTrackDefnGet`); `LockID`/`LockMessage` carry the contention result. */
-  getRule(oid: number): Observable<SmarTrackRulesDetail> {
-    return this.http.get<SmarTrackRulesDetail>(`${this.baseUrl}/${oid}`);
+  /** Lock-taking read (`SmarTrackDefnGet`); `LockID` / `LockMessage` carry the contention result. */
+  getRule(oid: number): Observable<SmarTrackRules> {
+    return this.api.worklistRuleDefinitionGet(oid);
   }
 
   /** Lock-free read (`SmarTrackDefnGetReadOnly`). */
-  getRuleReadOnly(oid: number): Observable<SmarTrackRulesDetail> {
-    return this.http.get<SmarTrackRulesDetail>(`${this.baseUrl}/${oid}/readonly`);
+  getRuleReadOnly(oid: number): Observable<SmarTrackRules> {
+    return this.api.worklistRuleDefinitionGetReadOnly(oid);
   }
 
-  /** `SmarTrackDefnSet(obj, Confirmed, SessionID)` — the UI drives the confirm loop. */
-  save(rule: SmarTrackRulesDetail, confirmed: boolean): Observable<SmarTrackRulesSaveResponse> {
-    const params = new HttpParams().set('confirmed', String(!!confirmed));
-    return this.http.post<SmarTrackRulesSaveResponse>(`${this.baseUrl}/save`, rule, { params });
+  /**
+   * `SmarTrackDefnSet(obj, Confirmed, SessionID, SaveOnly)` — the UI drives the confirm loop. `saveOnly` 1 keeps
+   * the record lock (Save: IRIS re-locks and links it), 0 releases it (Save & close) — D-39.
+   */
+  save(rule: SmarTrackRules, confirmed: boolean, saveOnly: 0 | 1): Observable<SmarTrackRulesSaveResponse> {
+    return this.api.worklistRuleDefinitionSave(rule, !!confirmed, saveOnly);
   }
 
   /** `SmarTrackDefnDelete(oid, Confirmed, SessionID, DeleteOnlySmyInfo:=False)`. */
   deleteRule(oid: number, confirmed: boolean): Observable<SmarTrackRulesSaveResponse> {
-    const params = new HttpParams().set('confirmed', String(!!confirmed));
-    return this.http.delete<SmarTrackRulesSaveResponse>(`${this.baseUrl}/${oid}`, { params });
+    return this.api.worklistRuleDefinitionDelete(oid, !!confirmed);
+  }
+
+  /**
+   * The Process Rule pop-up (legacy `ProcessMonitorIndicatorRule.FormDataSave`): `SmarTrackProcProcessRules(obj,
+   * "STPW", SessionID)` for one saved indicator-monitoring rule. Months are `MM/YYYY` (IRIS month buckets).
+   */
+  processRule(ruleOid: number, startMonth: string, endMonth: string, removeExistingEntries: boolean): Observable<boolean> {
+    return this.api.worklistRuleDefinitionProcess({
+      RuleOID: ruleOid,
+      StartMonth: startMonth,
+      EndMonth: endMonth,
+      RemoveExistingEntries: !!removeExistingEntries,
+    });
   }
 
   /** `SmarTrackDefnCopy(RuleOID, SessionID)`. */
-  copyRule(oid: number): Observable<SmarTrackRulesDetail> {
-    return this.http.get<SmarTrackRulesDetail>(`${this.baseUrl}/copy/${oid}`);
+  copyRule(oid: number): Observable<SmarTrackRules> {
+    return this.api.worklistRuleDefinitionCopy(oid);
   }
 
   /** `SmarTrackDefnConditionNew(VarOID, SessionID)`. */
   newCondition(varOid: number): Observable<SmarTrackRulesQualifyingConditions> {
-    return this.http.get<SmarTrackRulesQualifyingConditions>(`${this.baseUrl}/condition/new/${varOid}`);
+    return this.api.worklistRuleDefinitionConditionNew(varOid);
   }
 
   /** `SmarTrackDefnValidate(VarOID, Input)`. */
-  validateCondition(body: SmarTrackConditionValidateRequest): Observable<SmarTrackRulesConditionValidate> {
-    return this.http.post<SmarTrackRulesConditionValidate>(`${this.baseUrl}/condition/validate`, body);
+  validateCondition(varOid: number, input: string): Observable<SmarTrackRulesConditionValidate> {
+    return this.api.worklistRuleDefinitionConditionValidate({ VarOID: varOid, Input: input ?? '' });
   }
 
   /** `SmarTrackDefnWorklistIDCheckDuplicate(WorklistID, OID)` — true when the title is already used. */
   isTitleDuplicate(title: string, oid: number): Observable<boolean> {
-    const params = new HttpParams().set('title', title ?? '').set('oid', String(oid ?? 0));
-    return this.http.get<boolean>(`${this.baseUrl}/title/duplicate`, { params });
+    return this.api.worklistRuleDefinitionTitleDuplicate(title ?? '', oid ?? 0);
   }
 
   /** `SmarTrackDefnFocusCheck(FocusName, Monitor)`. */
   focusCheck(focusName: string, monitor: string): Observable<boolean> {
-    const params = new HttpParams().set('focusName', focusName ?? '').set('monitor', monitor ?? '');
-    return this.http.get<boolean>(`${this.baseUrl}/focuscheck`, { params });
+    return this.api.worklistRuleDefinitionFocusCheck(focusName ?? '', monitor ?? '');
   }
 
   /** `SmarTrackRulesCheckVirtualWorklistTable(TableOID, VirtualWorklistOID)` — `''` when acceptable. */
   checkVirtualWorklist(tableOid: number, vwlOid: number): Observable<string> {
-    const params = new HttpParams().set('tableOid', String(tableOid ?? 0)).set('vwlOid', String(vwlOid ?? 0));
-    return this.http
-      .get(`${this.baseUrl}/vwl/check`, { params, responseType: 'text' })
+    return this.api
+      .worklistRuleDefinitionVirtualWorklistCheck(tableOid ?? 0, vwlOid ?? 0)
       .pipe(map((body) => unwrapTextResult(body)));
   }
 
   /** `VirtualWorklistIsEnabled("*")`. */
   isVirtualWorklistEnabled(): Observable<boolean> {
-    return this.http.get<boolean>(`${this.baseUrl}/vwl/enabled`);
+    return this.api.worklistRuleDefinitionVirtualWorklistEnabled();
   }
 
   /** `IsProcessFocus(TableOID)`. */
   isProcessFocus(tableOid: number): Observable<boolean> {
-    return this.http.get<boolean>(`${this.baseUrl}/isprocessfocus/${tableOid}`);
+    return this.api.worklistRuleDefinitionIsProcessFocus(tableOid);
   }
 
-  /** Session `^TPO` preparation for the IndicatorToMonitor / ElapsedTimeModToMonitor lookups. */
+  /** Session `^TPO` preparation for the `IndicatorToMonitor` / `MonitorElapsedTimeMods` lookups. */
   sessionPrep(): Observable<boolean> {
-    return this.http.post<boolean>(`${this.baseUrl}/sessionprep`, {});
+    return this.api.worklistRuleDefinitionSessionPrep();
   }
 
   /** Code duplicate check on `SmarTrackRules_136` — `''` when free, otherwise the holder's text. */
   checkCodeDuplicate(code: string, oid: number): Observable<string> {
-    const params = new HttpParams().set('code', code ?? '').set('oid', String(oid ?? 0));
-    return this.http
-      .get(`${this.baseUrl}/code/duplicate`, { params, responseType: 'text' })
+    return this.api
+      .worklistRuleDefinitionCodeDuplicate(code ?? '', oid ?? 0)
       .pipe(map((body) => unwrapTextResult(body)));
   }
 
-  /** Name (Description) duplicate check on `SmarTrackRules_136` — a soft warning in legacy. */
+  /** Name (Description) duplicate check on `SmarTrackRules_136` — a "Proceed?" prompt on Confirm / Save (D-6). */
   isNameDuplicate(name: string, oid: number): Observable<boolean> {
-    const params = new HttpParams().set('name', name ?? '').set('oid', String(oid ?? 0));
-    return this.http.get<boolean>(`${this.baseUrl}/name/duplicate`, { params });
+    return this.api.worklistRuleDefinitionNameDuplicate(name ?? '', oid ?? 0);
   }
 
   /** Whether the employee has an e-mail address defined. */
   employeeEmailCheck(oid: number): Observable<EmailCheckResult> {
-    return this.http.get<EmailCheckResult>(`${this.baseUrl}/emailcheck/employee/${oid}`);
+    return this.api.worklistRuleDefinitionEmployeeEmailCheck(oid);
   }
 
   /** Whether the provider has an e-mail address defined. */
   providerEmailCheck(oid: number): Observable<EmailCheckResult> {
-    return this.http.get<EmailCheckResult>(`${this.baseUrl}/emailcheck/provider/${oid}`);
+    return this.api.worklistRuleDefinitionProviderEmailCheck(oid);
   }
+
 }

@@ -737,8 +737,13 @@ describe('SystemSecurityComponent', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       component.saveForm(true);
 
-      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
+      // The Modify, then (AB#1778958) the close's exit on SD's Access row - a Save & close ends every tab row.
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(2);
+      expect(accessLogService.addAuditLog.calls.argsFor(0)[0].Action).toBe(AccessLogAction.Modify);
+      const exit = accessLogService.addAuditLog.calls.argsFor(1)[0];
+      expect(exit.Action).toBe(AccessLogAction.Cancel);
+      expect(exit.EntryLog).toBeFalse();
+      expect(exit.FunctionCode).toBe('SD');
     });
 
     it('logs Modify for only the one tab the user accessed, when a no-op save has nothing dirty', () => {
@@ -1446,6 +1451,69 @@ describe('SystemSecurityComponent', () => {
       };
       expect(shown.title).toBe('Unsaved Changes');
       expect(shown.responseButtons.map((button) => button.text)).toEqual(['Cancel', 'Discard Changes', 'Save Changes']);
+    });
+
+    // `unsavedChangesMessage()` names the dirty tab(s) via `cancelForm`'s `customMessage` override, so
+    // the user knows which tab to look at without opening every one.
+    it('names the single dirty tab, on its own line, in the unsaved-changes message', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      component.onCancel();
+
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    it('names every dirty tab, each on its own line, when more than one tab is dirty', () => {
+      selectTab(SystemSecurityTabId.SecureComments);
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      group(SystemSecurityTabId.SecureComments).markAsDirty();
+
+      component.onCancel();
+
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tabs:<br>Security Parameters<br>Comments Security Maintenance<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    // CF-005: the pill "X" close runs through the same `cancelForm` call, with the same tab-naming —
+    // asserted separately here since it is a different subscription path (`pillCloseEvent`) than
+    // `onCancel`'s direct call.
+    it('names the dirty tab in the unsaved-changes message shown from the pill close path', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+
+      (openItemsService.pillCloseEvent as Subject<unknown>).next({ id: component.footerItemIndex, closeDirtyForm: false });
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+    });
+
+    // The footer "X" on an *inactive* pill (navigated away from, not mounted) remounts this screen
+    // and leaves `pendingCancelPillIndex` set instead of emitting on `pillCloseEvent` — a third path
+    // into the same modal, via the base's `ngAfterViewInit` -> `checkPendingCancel()`.
+    it('names the dirty tab in the unsaved-changes message shown when an inactive pill is closed and remounted', () => {
+      group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
+      // `ngAfterViewInit` -> the base's `setFormStatus()` runs *before* `checkPendingCancel()` and
+      // re-syncs `theForm`'s dirty/pristine state from `this.isDirty` (the field a real pill-restore
+      // would have populated from session storage) — without this, `markAsPristine()` wipes the
+      // `markAsDirty()` above right back out before `cancelForm`'s own `theForm.dirty` gate ever runs.
+      component.isDirty = true;
+      openItemsService.pendingCancelPillIndex = component.footerItemIndex;
+
+      component.ngAfterViewInit();
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      const shown = modalService.show.calls.mostRecent().args[1]?.initialState as { message: string };
+      expect(shown.message).toBe(
+        'You have unsaved changes in the following tab:<br>Security Parameters<br>Would you like to save your changes before closing this page?'
+      );
+      expect(openItemsService.pendingCancelPillIndex).toBeNull();
     });
 
     it('releases every held lock when the user discards', () => {

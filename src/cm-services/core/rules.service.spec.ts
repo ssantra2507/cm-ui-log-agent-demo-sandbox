@@ -13,7 +13,7 @@ import {
   UserFormRule,
   UserFormRuleConditionValue,
 } from 'projects/cm-midas-api';
-import { RulesService } from './rules.service';
+import { ContextInterface, RulesService } from './rules.service';
 
 describe('RulesService', () => {
   let service: RulesService;
@@ -21,7 +21,7 @@ describe('RulesService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [ModalModule.forRoot(), ReactiveFormsModule],
+      imports: [ModalModule, ReactiveFormsModule],
       providers: [BsModalService, { provide: UntypedFormBuilder, useValue: formBuilder }],
     })
   );
@@ -309,6 +309,65 @@ describe('RulesService', () => {
       };
       service.setContext(context);
       expect(service.context.canSave).toEqual(false);
+    });
+  });
+
+  // ─── releaseContext ───────────────────────────────────────────────────────
+
+  describe('releaseContext', () => {
+    const makeContext = (): ContextInterface =>
+      ({
+        ruleControlFields: new Map<string, number[]>(),
+        theForm: new UntypedFormGroup({}),
+        theModel: null,
+        fields: [],
+        userFields: new Map<string, UserFormField>(),
+        canSave: true,
+        appVarData: {},
+      }) as unknown as ContextInterface;
+
+    it('should hold live owners only weakly, so an owner that never releases is not pinned', () => {
+      service.setContext(makeContext());
+      service.setContext(makeContext());
+      const live = (service as any).liveContexts as unknown[];
+      expect(live.length).toBe(2);
+      live.forEach((ref) => expect(ref instanceof WeakRef).toBeTrue());
+    });
+
+    it('should drop the context when its only owner is released, so nothing keeps it reachable', () => {
+      const only = makeContext();
+      service.setContext(only);
+      service.releaseContext(only);
+      expect(service.context).toBeNull();
+    });
+
+    it('should hand the context back to the previous live owner', () => {
+      const behind = makeContext();
+      const preview = makeContext();
+      service.setContext(behind);
+      service.setContext(preview);
+      service.releaseContext(preview);
+      expect(service.context).toBe(behind);
+    });
+
+    it('should leave the current context alone when a non-holder is released', () => {
+      const first = makeContext();
+      const current = makeContext();
+      service.setContext(first);
+      service.setContext(current);
+      service.releaseContext(first);
+      expect(service.context).toBe(current);
+      // ...and the released one is no longer a fallback once the current owner goes too.
+      service.releaseContext(current);
+      expect(service.context).toBeNull();
+    });
+
+    it('should not hand back a context that was nulled out and then released', () => {
+      const preview = makeContext();
+      service.setContext(preview);
+      service.context = null; // what Form Definition's `resetSharedRulesState` does on preview close
+      service.releaseContext(preview);
+      expect(service.context).toBeNull();
     });
   });
 
@@ -2189,7 +2248,7 @@ describe('RulesService', () => {
   describe('valueCheckCondition — array paths', () => {
     it('HasAnyValue returns true for array with OID > 0', () => {
       service.context.theForm.addControl('FArrOID',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 5 }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrOID: { OID: 5 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasAnyValue,
@@ -2226,9 +2285,24 @@ describe('RulesService', () => {
       expect(service.valueCheckCondition(condition, 0)).toBeFalse();
     });
 
+    it('HasAnyValue returns false for array with only an empty placeholder row (regression)', () => {
+      // Placeholder row nests an OID:0 term - must not count as "has a value" just
+      // because the nested object itself is truthy.
+      service.context.theForm.addControl('FArrPlaceholder',
+        new (require('@angular/forms').UntypedFormControl)([{ FArrPlaceholder: { OID: 0 } }])
+      );
+      const condition: any = {
+        Operator: RuleOperator.HasAnyValue,
+        FieldID: 'FArrPlaceholder',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [],
+      };
+      expect(service.valueCheckCondition(condition, 0)).toBeFalse();
+    });
+
     it('HasNoValue returns true when array contains only OID=0 objects', () => {
       service.context.theForm.addControl('FArrZero',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 0, FArrZero: '' }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrZero: { OID: 0 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasNoValue,
@@ -2241,7 +2315,7 @@ describe('RulesService', () => {
 
     it('HasNoValue returns false when array contains a non-zero OID', () => {
       service.context.theForm.addControl('FArrNonZero',
-        new (require('@angular/forms').UntypedFormControl)([{ OID: 3 }])
+        new (require('@angular/forms').UntypedFormControl)([{ FArrNonZero: { OID: 3 } }])
       );
       const condition: any = {
         Operator: RuleOperator.HasNoValue,
@@ -2801,6 +2875,25 @@ describe('RulesService', () => {
         Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
       };
       expect(service.comparisonCondition(condition, 0)).toBeTrue();
+    });
+
+    it('CheckBox type: string "False" from raw-data fallback stays false for Equal True (regression)', () => {
+      // No live FormControl for FCheckRaw - forces getFieldValue to use the raw-data
+      // fallback, which returns the string 'False' (see core.service.ts's checkbox
+      // serialization). Boolean('False') is true in JS, so this used to incorrectly
+      // evaluate as met.
+      service.context.formRawData.Data = [
+        { FieldID: 'FCheckRaw', DisplayValue: 'False', LogicalValue: null } as any,
+      ];
+      service.context.theModel.isVisible.set('FCheckRaw', true);
+      service.context.userFields.set('FCheckRaw', { FieldID: 'FCheckRaw', Type: BaseFieldTypes.CheckBox } as any);
+      const condition: any = {
+        Operator: RuleOperator.Equal,
+        FieldID: 'FCheckRaw',
+        LogicalOperator: RuleLogicalOperator.And,
+        Values: [{ UserEntered: 'True', ApplicationVariableType: BaseFieldTypes.TextSingle }],
+      };
+      expect(service.comparisonCondition(condition, 0)).toBeFalse();
     });
 
     it('YesNo type: extracts .value from object for Equal comparison', () => {

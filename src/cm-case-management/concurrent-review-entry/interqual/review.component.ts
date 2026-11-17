@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subscription, finalize } from 'rxjs';
@@ -27,6 +28,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
   encapsulation: ViewEncapsulation.None,
   imports: [CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true,
 })
 export class ReviewComponent implements OnInit, OnDestroy {

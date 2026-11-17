@@ -1,4 +1,4 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
+import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 /** A single option in the Save split-button menu */
 export interface FormFooterSaveOption {
@@ -12,6 +12,21 @@ export interface FormFooterLabels {
   save: string;
   saveClose: string;
   close: string;
+}
+
+/**
+ * Optional `data-testid` values for the action buttons.
+ *
+ * Bound with `[attr.data-testid]` — the universal form, legal on the `sympl-*` custom elements this
+ * footer renders. Optional so an existing consumer needs no change; a consumer following the
+ * `test-ready-angular` convention passes its own colocated constants and keeps per-button hooks
+ * instead of losing them when it migrates off a hand-rolled footer strip.
+ */
+export interface FormFooterTestIds {
+  cancel?: string;
+  save?: string;
+  saveClose?: string;
+  close?: string;
 }
 
 /** Default action labels — match the labels used by every existing module footer */
@@ -39,6 +54,7 @@ export const DEFAULT_FORM_FOOTER_LABELS: FormFooterLabels = {
   imports: [],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './form-footer.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-footer.component.scss',
 })
 export class FormFooterComponent {
@@ -81,6 +97,9 @@ export class FormFooterComponent {
 
   /** Adds the `bottom-buttons` top-border band. Set false to omit the divider. */
   public showDivider = input<boolean>(true);
+
+  /** Per-button `data-testid` values; omit to render none. */
+  public testIds = input<FormFooterTestIds | null>(null);
 
   /**
    * Emits on a save action: `true` = save & close, `false` = save (stay on form),

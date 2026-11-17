@@ -195,7 +195,7 @@
               [cmclass]="
                 hasError(theForm.get('EventNo')) && !EventNoValidation ? 'form-icon-field-invalid' : 'form-icon-field'
               "
-              (onblur)="theForm.get('EventNo').setValue(theForm.get('EventNo').value?.toUpperCase())"
+              (onblur)="theForm.get('EventNo').setValue($safeNavigationMigration(theForm.get('EventNo').value?.toUpperCase()))"
               [readonly]="isInquiry"
             ></cm-text>
             @if(!EventNoValidation){
@@ -329,7 +329,7 @@
               [filterParameter]="this.riskEventTypeClass"
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"
-              [parentArray]="this.theModel?.RiskParameters"
+              [parentArray]="$safeNavigationMigration(this.theModel?.RiskParameters)"
               (changed)="onUIControlValueChange('RiskParameters', $event)"
             ></cm-dictionarymultr>
           </div>

@@ -14,6 +14,7 @@ describe('ScheduledReportService', () => {
   let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let mockLockingService: jasmine.SpyObj<LockingService>;
 
   beforeEach(() => {
     mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
@@ -33,10 +34,12 @@ describe('ScheduledReportService', () => {
       'insertIndicatorProfileData',
       'schedIndicatorGraphGet',
       'schedIndicatorProfileGet',
+      'schedReportGet',
     ]);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getMidasUser']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
+    mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
 
     TestBed.configureTestingModule({
       providers: [
@@ -45,6 +48,7 @@ describe('ScheduledReportService', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: LockingService, useValue: mockLockingService },
       ],
     });
 
@@ -408,8 +412,6 @@ describe('ScheduledReportService', () => {
   // ─── initiateEditFlow ──────────────────────────────────────────────────────
 
   describe('initiateEditFlow', () => {
-    let mockModalService: jasmine.SpyObj<BsModalService>;
-    let mockLockingService: jasmine.SpyObj<LockingService>;
     let mockModalRef: jasmine.SpyObj<BsModalRef>;
 
     const makeReport = (overrides: object = {}) => ({
@@ -430,33 +432,13 @@ describe('ScheduledReportService', () => {
     });
 
     beforeEach(() => {
-      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide'], { content: {} });
+      mockModalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
+      // Plain property: a createSpyObj property spy ignores the per-test `content = …` assignments.
+      (mockModalRef as any).content = {};
       mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
       mockModalService.show.and.returnValue(mockModalRef as any);
-      mockLockingService = jasmine.createSpyObj('LockingService', ['removeLock']);
-
-      // Rebuild the spy with the additional methods needed for initiateEditFlow
-      mockScheduleReportingService = jasmine.createSpyObj('ScheduleReportingService', [
-        'schedReportsPost',
-        'schedReportOpen',
-        'schedReportExportExcel',
-        'schedReportExportText',
-        'serverTimeGet',
-        'schedReportGet',
-        'reportRecurrenceGet',
-      ]);
-
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({
-        providers: [
-          ScheduledReportService,
-          { provide: ScheduleReportingService, useValue: mockScheduleReportingService },
-          { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
-          { provide: BsModalService, useValue: mockModalService },
-          { provide: LockingService, useValue: mockLockingService },
-        ],
-      });
-      service = TestBed.inject(ScheduledReportService);
+      mockScheduleReportingService.schedReportGet.and.returnValue(of({ OID: '1001', ProcessingStarted: ',' }) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of({ EndAfterOccurences: 1, EndDate: null }) as any);
     });
 
     it('should emit null and show compiling dialog when processingStarted length >= 2', () => {
@@ -527,12 +509,17 @@ describe('ScheduledReportService', () => {
     it('should show recurrence scope modal when EndAfterOccurences > 1', () => {
       mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
-      (mockModalRef as any).content = { continueClicked: { subscribe: jasmine.createSpy() }, onHidden: of(null) };
-      mockModalRef.onHidden = of(null) as any;
+      const continueClicked = new Subject<any>();
+      const onHidden = new Subject<void>();
+      const updatedModalRef = { ...mockModalRef, content: { continueClicked }, onHidden };
+      mockModalService.show.and.returnValue(updatedModalRef as any);
 
       service.initiateEditFlow('1001', 'Report').subscribe();
 
       expect(mockModalService.show).toHaveBeenCalled();
+      // Complete the observables to prevent hanging
+      continueClicked.complete();
+      onHidden.complete();
     });
 
     it('should call removeLock when recurrence scope modal is dismissed without a selection', () => {
@@ -540,8 +527,8 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
       const continueClicked = new Subject<any>();
       const onHidden = new Subject<void>();
-      (mockModalRef as any).content = { continueClicked };
-      mockModalRef.onHidden = onHidden as any;
+      const updatedModalRef = { ...mockModalRef, content: { continueClicked }, onHidden };
+      mockModalService.show.and.returnValue(updatedModalRef as any);
 
       service.initiateEditFlow('1001', 'Report').subscribe();
       onHidden.next();
@@ -554,8 +541,8 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
       const continueClicked = new Subject<any>();
       const onHidden = new Subject<void>();
-      (mockModalRef as any).content = { continueClicked };
-      mockModalRef.onHidden = onHidden as any;
+      const updatedModalRef = { ...mockModalRef, content: { continueClicked }, onHidden };
+      mockModalService.show.and.returnValue(updatedModalRef as any);
 
       service.initiateEditFlow('1001', 'Report').subscribe();
       continueClicked.next('this-occurrence');
@@ -1017,9 +1004,15 @@ describe('ScheduledReportService', () => {
     const recurringPattern = () => of({ EndAfterOccurences: 5, EndDate: null }) as any;
     const oneTimePattern = () => of({ EndAfterOccurences: 1, EndDate: null }) as any;
 
+    const makeRecipients = (count: number = 2): Array<{ oid: string; recipientName: string }> => {
+      const all = [
+        { oid: 'sr-1', recipientName: 'Alice' },
+        { oid: 'sr-2', recipientName: 'Bob' },
+      ];
+      return all.slice(0, count);
+    };
+
     beforeEach(() => {
-      // Default to a one-time pattern so the confirm-path tests only need to stub schedReportsInFuture.
-      // The scope-modal tests override this with recurringPattern() plus a multi-occurrence response.
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(oneTimePattern());
     });
 
@@ -1046,19 +1039,40 @@ describe('ScheduledReportService', () => {
       const onHidden = new Subject<void>();
       mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
 
-      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      service.startMaintenanceDelete(makeReport(), ['sr-1'], makeRecipients(2)).subscribe();
 
       const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
       const message: string = modalConfig.initialState.message;
-      // confirmationMessage + reportDate were previously undeclared — guard against regressions.
       expect(message).not.toContain('undefined');
-      expect(message).toContain('Are you sure you want to delete this scheduled report?');
+      expect(message).toContain('Are you sure you want to delete report instances for the selected recipient(s)?');
       expect(message).toContain('Avoidable Days - HD');
       expect(message).toContain('01/02/2026');
-      // Date is formatted without seconds (hh:mm AM/PM only).
       expect(message).not.toMatch(/\d{1,2}:\d{2}:\d{2}/);
-      // The comma that toLocaleString inserts between date and time is stripped (.replace(',', '')).
       expect(message).not.toContain('2026,');
+    });
+
+    it('should show the "all recipients" confirmation wording when every recipient on the row is selected', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'], makeRecipients(2)).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      expect(message).toContain('Are you sure you want to delete report instances for all recipients?');
+    });
+
+    it('should show the plain generic confirmation wording for a row with only one recipient (no selection step)', () => {
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Cancel' }, onHidden } as unknown as BsModalRef);
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1'], makeRecipients(1)).subscribe();
+
+      const modalConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      const message: string = modalConfig.initialState.message;
+      expect(message).toContain('Are you sure you want to delete this scheduled report?');
     });
 
     it('should build the this-occurrence payload from the SELECTED recipient OIDs, not from the schedReportsInFuture output', () => {
@@ -1067,7 +1081,11 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(3));
 
       let emitted: string[] | undefined;
@@ -1075,6 +1093,8 @@ describe('ScheduledReportService', () => {
         .startMaintenanceDelete(makeReport(), ['6853||36545', '6853||36546', '6853||36547'])
         .subscribe((oids) => (emitted = oids));
       continueClicked.next('this-occurrence');
+      // Picking a scope only decides the payload; the standard "Are you sure...?" confirm still gates the delete.
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
@@ -1090,11 +1110,16 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
 
       service.startMaintenanceDelete(makeReport(), ['6853||36545']).subscribe();
       continueClicked.next('all-future');
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
@@ -1121,11 +1146,16 @@ describe('ScheduledReportService', () => {
       );
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(3));
 
       service.startMaintenanceDelete(makeReport(), ['7148||56994']).subscribe();
       continueClicked.next('all-future');
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
@@ -1148,12 +1178,17 @@ describe('ScheduledReportService', () => {
       );
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
 
       let emitted: string[] | undefined;
       service.startMaintenanceDelete(makeReport(), ['sr-dup']).subscribe((oids) => (emitted = oids));
       continueClicked.next('all-future');
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       expect(payload.SchobjList.length).toBe(1);
@@ -1355,16 +1390,85 @@ describe('ScheduledReportService', () => {
       expect(modalConfig.initialState.modalData.titleLabel).toBe('Delete Scheduled Report');
     });
 
+    it('should still require the standard "Are you sure...?" confirmation after a scope is chosen, and must not delete if it is cancelled', () => {
+      // Regression: picking a scope in the recurrence-scope modal and clicking Continue is not
+      // itself a delete confirmation — the plain confirm dialog must gate the actual delete too,
+      // same as the non-recurring path, regardless of recipient count.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Cancel' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
+
+      const nextSpy = jasmine.createSpy('next');
+      const completeSpy = jasmine.createSpy('complete');
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1'])
+        .subscribe({ next: nextSpy, complete: completeSpy });
+      continueClicked.next('this-occurrence');
+
+      // The plain confirm dialog is the SECOND modal shown, after the scope modal.
+      expect(mockModalService.show).toHaveBeenCalledTimes(2);
+      const confirmConfig = mockModalService.show.calls.mostRecent().args[1] as any;
+      expect(confirmConfig.initialState.message).toContain('Are you sure you want to delete this scheduled report?');
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+
+      confirmOnHidden.next();
+
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+      expect(nextSpy).not.toHaveBeenCalled();
+      expect(completeSpy).toHaveBeenCalled();
+    });
+
+    it('should still emit the deleted OIDs when the scope modal fires onHidden right after continueClicked (auto-close)', () => {
+      // Regression: the scope modal's own onHidden fires once it auto-closes after Continue is
+      // clicked, not just on dismiss-without-selecting. That onHidden must NOT complete the
+      // observer before confirmMaintenanceDelete's async chain (second confirm → schedReportMaint)
+      // gets a chance to emit — otherwise the caller never sees the successful delete result.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      const scopeOnHidden = new Subject<void>();
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked }, onHidden: scopeOnHidden } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
+
+      let emitted: string[] | undefined;
+      const completeSpy = jasmine.createSpy('complete');
+      service
+        .startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2'])
+        .subscribe({ next: (oids) => (emitted = oids), complete: completeSpy });
+
+      continueClicked.next('this-occurrence');
+      // The scope modal closing itself right after Continue — must be a no-op.
+      scopeOnHidden.next();
+      confirmOnHidden.next();
+
+      expect(emitted).toEqual(['sr-1', 'sr-2']);
+      expect(completeSpy).toHaveBeenCalled();
+    });
+
     it('should send MOption 2 (Delete) with the SELECTED occurrences when scope is this-occurrence', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
 
       let emitted: string[] | undefined;
       service.startMaintenanceDelete(makeReport(), ['sr-1', 'sr-2']).subscribe((oids) => (emitted = oids));
       continueClicked.next('this-occurrence');
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       expect(payload.MOption).toBe(2);
@@ -1380,11 +1484,16 @@ describe('ScheduledReportService', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(multiFuture());
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
       const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
-      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      const confirmOnHidden = new Subject<void>();
+      mockModalService.show.and.returnValues(
+        { content: { continueClicked } } as unknown as BsModalRef,
+        { content: { value: 'Delete' }, onHidden: confirmOnHidden } as unknown as BsModalRef
+      );
       mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(2));
 
       service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
       continueClicked.next('all-future');
+      confirmOnHidden.next();
 
       const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
       expect(payload.MOption).toBe(3);

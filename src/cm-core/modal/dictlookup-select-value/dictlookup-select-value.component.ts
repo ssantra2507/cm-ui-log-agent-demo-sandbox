@@ -6,6 +6,7 @@ import {
   ElementRef,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ export interface DictTermWithSelection extends DictTerm {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, FormsModule, CmCoreModule, TableModule, NgSelectModule, TooltipModule],
   templateUrl: './dictlookup-select-value.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './dictlookup-select-value.component.scss',
 })
 
@@ -103,7 +105,7 @@ export class DictlookupSelectValueComponent
   /** selected rows array which is used to indicate which rows as selected */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private selectedRows: any[] = [];
-  /** Map to track selections across all pages, keyed by OID */
+  /** Map to track selections across all pages, keyed by numeric OID (grid rows parse OIDs as strings) */
   private allPageSelections: Map<number, DictTermWithSelection> = new Map();
   /** can adjust height boolean */
   private canAdjustHeight = false;
@@ -118,6 +120,8 @@ export class DictlookupSelectValueComponent
   public functionCode: MidasFunctions;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
   public localDataSearch: boolean;
+  /** false for lists that have no codes (e.g. a set of codes), so the Code column is not an empty gap */
+  public showCodeColumn: boolean = true;
   /** when using local data, this JSON object is passed into the control with title and result attributes */
   public data: DictLookupResults;
   /** addlParams object is the default additional parameters object which can include things like contextdate and payer */
@@ -145,6 +149,8 @@ export class DictlookupSelectValueComponent
   @ViewChild('beginWithSearch', { static: true }) beginWithSearch: TextComponent;
   /** Boolean used to enable add To Dictionary feature.*/
   public addToDictionary = false;
+  /** Flag to exclude ignoreList items from being pre-selected (fix for indicator rate duplicate issue) */
+  public excludeIgnoreListFromSelection = false;
 
   /** constructor method for the Dictionary Lookup component
    * @param dictionaryService is the REST service to lookup dictionary items
@@ -386,6 +392,11 @@ export class DictlookupSelectValueComponent
   }
 
   private setSelectedFromSeedValue(lookupVal): boolean {
+    // When excludeIgnoreListFromSelection is true, don't pre-select items from ignoreList
+    if (this.excludeIgnoreListFromSelection) {
+      return false;
+    }
+
     if (
       this.ignoreList[0] !== null &&
       this.ignoreList.findIndex((obj) => obj === parseInt(lookupVal) || parseInt(obj?.OID) === parseInt(lookupVal)) >= 0
@@ -565,10 +576,11 @@ export class DictlookupSelectValueComponent
       this.rowData.forEach((item) => {
         if (item.selected) {
           // Add to cross-page selections
-          this.allPageSelections.set(item.OID, item);
+          // Numeric key everywhere: OIDs can arrive as strings ("42"), and save() keys preserved items by Number.
+          this.allPageSelections.set(Number(item.OID), item);
         } else {
           // Remove from cross-page selections if unchecked
-          this.allPageSelections.delete(item.OID);
+          this.allPageSelections.delete(Number(item.OID));
         }
       });
     }
@@ -579,7 +591,7 @@ export class DictlookupSelectValueComponent
     if (this.rowData) {
       this.rowData.forEach((item) => {
         // Check if this item was previously selected
-        if (this.allPageSelections.has(item.OID)) {
+        if (this.allPageSelections.has(Number(item.OID))) {
           item.selected = true;
         }
       });
@@ -691,11 +703,12 @@ export class DictlookupSelectValueComponent
     this.saveCurrentPageSelections();
 
     // Preserve ignoreList items from unvisited pages (still in ignoreList = never unchecked)
-    if (this.ignoreList?.length > 0 && this.ignoreList[0] != null) {
-      this.ignoreList.forEach((item) => {
+    // Skip this behavior when excludeIgnoreListFromSelection is true (indicator rate fix)
+    if (!this.excludeIgnoreListFromSelection && this.ignoreList?.length > 0 && this.ignoreList[0] != null) {
+      this.ignoreList.forEach((item: DictTermItem | number) => {
         const oid = typeof item === 'number' ? item : item?.OID;
         if (oid != null && !this.allPageSelections.has(Number(oid))) {
-          this.allPageSelections.set(Number(oid), { OID: Number(oid), Name: item?.Name, Code: item?.Code, selected: true } as DictTermWithSelection);
+          this.allPageSelections.set(Number(oid), { OID: Number(oid), Name: (item as DictTermItem)?.Name, Code: (item as DictTermItem)?.Code, selected: true } as DictTermWithSelection);
         }
       });
     }

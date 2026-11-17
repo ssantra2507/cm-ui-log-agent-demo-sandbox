@@ -295,7 +295,7 @@
                         dictionary="CPTMODIFIER"
                         fgName="CPTModifierDetails"
                         [templateItem]="getCptModifiersTemplate()"
-                        [parentArray]="theModel?.Procedures[childi]?.CPTModifierDetails"
+                        [parentArray]="$safeNavigationMigration(theModel?.Procedures[childi]?.CPTModifierDetails)"
                         [disabled]="!hasValue(item) || isInquiry"
                         [displayFields]="['Code', 'Name']"
                         [displayBoth]="true"
@@ -307,11 +307,11 @@
                   </div>
                   <div class="row validation-row">
                     <div class="ml-auto me-lg-1 col-lg-10 col-md-12">
-                      @if (hasError(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'))) {
+                      @if (hasError($safeNavigationMigration(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails')))) {
                       <span class="text-invalid">
                         {{
                           validationError(
-                            this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'),
+                            $safeNavigationMigration(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails')),
                             'CPT Modifier'
                           )
                         }}
@@ -353,7 +353,7 @@
             dictionary="Providers"
             fgName="Consultants"
             [templateItem]="consultantsTemplate"
-            [parentArray]="theModel?.Consultants"
+            [parentArray]="$safeNavigationMigration(theModel?.Consultants)"
             [disabled]="isInquiry"
             (changed)="onUIControlValueChange('Consultants', $event)"
             [attr.data-testid]="testIds.providers"

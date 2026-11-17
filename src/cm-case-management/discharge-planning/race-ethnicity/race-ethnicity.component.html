@@ -21,7 +21,7 @@
             dictionary="SDOHRACE435"
             container="body"
             [disabled]="isInquiry"
-            [id]="'cm_' + tableData[0]?.formControl + index"
+            [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
             fieldLabelText="Race"
             lookuptitle="SDOH Race"
             formControlName="Race"
@@ -30,7 +30,7 @@
           ></cm-dictionary>
           @if( grid?.get('Race' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('Race'))
+            validationError($safeNavigationMigration(grid?.get('Race')))
           }}</span>
           }
         </div>
@@ -44,7 +44,7 @@
               loadfromform="{{ true }}"
               filter="RaceFilter"
               [filterParameter]="race"
-              [parentArray]="multiSelect?.RaceEthnicities[index]"
+              [parentArray]="$safeNavigationMigration(multiSelect?.RaceEthnicities[index])"
               fieldLabelText="Ethnicity"
               [templateItem]="{ RaceEthnicity: [''], RaceEthnicityName: '' }"
               fgName="RaceEthnicities"
@@ -56,7 +56,7 @@
           </div>
           @if( grid?.get('RaceEthnicities' )?.invalid){
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-            validationError(grid?.get('RaceEthnicities'))
+            validationError($safeNavigationMigration(grid?.get('RaceEthnicities')))
           }}</span>
           }
         </div>

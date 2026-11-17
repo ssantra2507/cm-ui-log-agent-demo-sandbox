@@ -1,0 +1,36 @@
+// Table chrome for the grid surface. The page shell (layout container, content area, form-area card) and
+// the toolbar live in the host's stylesheet, because the host owns the filter predicate and the actions.
+:host {
+  display: block;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.actions-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
+// The "Actions" caption sits at the cell's left edge while the buttons sit at the right edge, so the
+// header opts out of the column's right-alignment. Same as 17.1's list.
+th.actions-col {
+  text-align: left;
+}
+
+// CF-022 — the truncation half of the truncate+tooltip pair. `.text-ellipsis` is NOT global (it is not
+// declared in styles.scss or cm-core/styles), so each grid declares it locally, as 17.1's list and
+// avoidable-denied/grid/grid.component.scss:70 do. `max-width: 0` is what makes the ellipsis take effect
+// inside a percentage-sized table cell.
+.text-ellipsis {
+  max-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Name is the primary, readable cell of the row — distinguished from the secondary Type column.
+[data-testid='report-document-list-row-name'] {
+  color: var(--alloy-alias-color-text-primary-default);
+}

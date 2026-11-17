@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, EventEmitter, SimpleChanges } from '@angular/core';
 import { ComponentFixture, TestBed, flushMicrotasks } from '@angular/core/testing';
-import { FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -21,9 +21,12 @@ import createSpyObj = jasmine.createSpyObj;
 import {
   AuthService,
   CoreService,
+  EmployeeService,
   FocusService,
   MidasFunctions,
+  NeonatalService,
   PatientService,
+  QMService,
   RDEService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -874,7 +877,7 @@ describe('FieldsTabComponent', () => {
       imports: [
         ReactiveFormsModule,
         cmFormDefinitionModule,
-        ModalModule.forRoot(),
+        ModalModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot(),
         RouterTestingModule,
@@ -904,6 +907,11 @@ describe('FieldsTabComponent', () => {
         { provide: IdleExpiry, useClass: MockExpiry },
         AuthService,
         PatientService,
+        // LockingService (via FormDefinitionService -> AuthenticationService) injects QMService + NeonatalService;
+        // RdeService injects EmployeeService.
+        QMService,
+        NeonatalService,
+        EmployeeService,
       ],
     }).compileComponents();
   });
@@ -924,6 +932,9 @@ describe('FieldsTabComponent', () => {
     const fieldTab = getFormGoupData();
     component.theForm = fieldTab;
     spyOn<any>(component, 'getFieldsData');
+    // `FormDefinitionService.ResponseType` caches into sessionStorage, and other specs leave it behind;
+    // ngOnInit would then pre-populate FDresponse/RDEresponse and make these tests order-dependent.
+    sessionStorage.removeItem('responseType');
     fixture.detectChanges();
   });
 
@@ -4115,6 +4126,401 @@ describe('FieldsTabComponent', () => {
       const spyTabValid = spyOn(fieldTabService.tabvalid, 'next');
       component['populateData'](false);
       expect(spyTabValid).toHaveBeenCalledWith(true);
+    });
+  });
+
+  // =========================================================================
+  // Remaining branches — defaults, empty tables, iPad/customize offsets, modal outcomes
+  // =========================================================================
+
+  describe('branch coverage', () => {
+    function makeRow(v: Record<string, any> = {}): FormGroup {
+      return new FormGroup({
+        Criteria: new FormControl(v['Criteria'] ?? ''),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl(v['Name'] ?? ''),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
+        Active: new FormControl(v['Active'] ?? true),
+        MemberOf: new FormGroup({
+          Name: new FormControl(v['MemberOf'] ?? ''),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
+        FieldID: new FormControl(v['FieldID'] ?? ''),
+        LocationToStore: new FormControl(''),
+        isCustomize: new FormControl(false),
+        Edited: new FormControl(false),
+        Mandatory: new FormControl(false),
+        SystemField: new FormControl(false),
+      });
+    }
+    function setRows(rows: FormGroup[]): void {
+      component.theForm = new FormGroup({ fieldsTab: new FormArray(rows) });
+    }
+    function setFunctionCode(code: string): void {
+      spyOn(route.snapshot.paramMap, 'get').and.callFake((key: string) => (key === 'FunctionCode' ? code : null));
+    }
+    /** A button nested two levels inside an `errordata` row, as `handleRowButtonClick` walks it. */
+    function buttonInErrorRow(): HTMLElement {
+      const row = document.createElement('div');
+      row.classList.add('errordata');
+      const cell = document.createElement('div');
+      const btn = document.createElement('button');
+      cell.appendChild(btn);
+      row.appendChild(cell);
+      return btn;
+    }
+    const modalRefOf = (value: string) => ({ hide: () => undefined, content: { value } }) as unknown as BsModalRef;
+
+    it('should fall back to a new SessionStorageService when none is injected', () => {
+      const c = TestBed.runInInjectionContext(
+        () =>
+          new FieldsTabComponent(
+            component['modalService'],
+            component.cdRef,
+            component.formDefinitionService,
+            component['route'],
+            component['fieldTabService'],
+            component['rdeService'],
+            component.renderer,
+            component.elementRef,
+            undefined,
+            component['openitemsService'],
+            component['commonProperties'],
+            component['dataBaseService'],
+            component['spinner']
+          )
+      );
+      expect(c['sessionStorage']).toBeTruthy();
+    });
+
+    it('should swap field-wrapper for the iPad class on a tab device', () => {
+      component['isTabDevice'] = true;
+      component.formDefinitionService.updateClassNamefield('field-wrapper');
+      expect(component['fieldClassName']).toBe('field-wrapper-ipad');
+    });
+
+    it('should add a bottom row at index 0 when the table is empty', () => {
+      setRows([]);
+      spyOn(component, 'addNewRow');
+      component.formDefinitionService.addbottomRow.next();
+      expect(component.addNewRow).toHaveBeenCalledWith(0);
+    });
+
+    it('should push the first row into an empty table and focus it for a new form', fakeAsync(() => {
+      setRows([]);
+      component['isTabDevice'] = false;
+      spyOn(component, 'focusFieldNameToSelectedRow');
+      component.addNewRow(0, true);
+      tick();
+      expect(component.fieldsTab.length).toBe(1);
+      expect(component.focusFieldNameToSelectedRow).toHaveBeenCalledWith(component['selectedIndex'], true, true);
+    }));
+
+    it('should not focus the new row of a new form on a tab device', fakeAsync(() => {
+      component['isTabDevice'] = true;
+      // The iPad path's own focus helper targets a row the test DOM doesn't render.
+      spyOn(component.renderer, 'selectRootElement').and.returnValue({ focus: () => undefined });
+      spyOn(component, 'focusFieldNameToSelectedRow');
+      component.addNewRow(0, true);
+      tick();
+      expect(component.focusFieldNameToSelectedRow).not.toHaveBeenCalledWith(jasmine.anything(), true, true);
+    }));
+
+    it('should keep a disabled Active on the clone and focus the cloned row', fakeAsync(() => {
+      const source = makeRow({ Criteria: 'Name' });
+      source.get('Active')!.disable();
+      setRows([source]);
+      const cell = document.createElement('div');
+      spyOn(cell, 'click');
+      const input = document.createElement('input');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.callFake((sel: string) =>
+        sel.startsWith('#cm_criteria') ? cell : input
+      );
+      const focus = jasmine.createSpy('focus');
+      spyOn(component.renderer, 'selectRootElement').and.returnValue({ focus });
+      spyOn(component, 'scrollToRow');
+      spyOn(component, 'updateFieldMemberOfListData');
+      component.cloneRow(0, source);
+      tick();
+      expect(component.fieldsTab.at(1).get('Active')!.disabled).toBeTrue();
+      expect(cell.click).toHaveBeenCalled();
+      expect(focus).toHaveBeenCalled();
+      expect(component.scrollToRow).toHaveBeenCalledWith(true, 0);
+    }));
+
+    it('should step the iPad focus past the customize row', fakeAsync(() => {
+      component['isCustomize'] = true;
+      component['selectedIndex'] = 2;
+      component['customizedRow'] = 0;
+      const qs = spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      spyOn(component, 'createInputElement');
+      spyOn(component.renderer, 'selectRootElement').and.returnValue({ focus: () => undefined });
+      component['getCustomizeNativeElement']();
+      tick();
+      expect(qs).toHaveBeenCalledWith('.p-datatable-tbody tr:nth-child(4) td.p-criteria input');
+    }));
+
+    it('should continue an existing counter when the source name already ends in two digits', () => {
+      setRows([makeRow({ Criteria: 'Name 01' }), makeRow()]);
+      component['rowCounters'] = { Name: 1 };
+      spyOn(component, 'updateFieldMemberOfListData');
+      component.ClonerowFunctionality(0, 1);
+      expect(component.fieldsTab.at(1).get('Criteria')!.value).toBe('Name 02');
+    });
+
+    it("should drop a database container's member rows on OK for an RDE form", () => {
+      setFunctionCode('RDEDR');
+      const container = makeRow({ Criteria: 'Grp', Name: 'GROUP' });
+      setRows([container, makeRow({ Criteria: 'Child', MemberOf: 'Grp' })]);
+      component['RDEresponse'] = [];
+      spyOn(fieldTabService, 'isItContainerField').and.returnValue(true);
+      spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(true);
+      spyOn(modalService, 'show').and.returnValue(modalRefOf('OK'));
+      component.removeRow(0, container);
+      modalService.onHide.emit(null);
+      expect(component.fieldsTab.length).toBe(0);
+    });
+
+    it('should flag the tab invalid when the remaining rows are invalid after a delete', () => {
+      const invalid = makeRow();
+      invalid.get('Criteria')!.setValidators(Validators.required);
+      invalid.get('Criteria')!.updateValueAndValidity();
+      setRows([makeRow({ Criteria: 'X' }), invalid]);
+      spyOn(fieldTabService.tabvalid, 'next');
+      component.removeRow(0, component.fieldsTab.at(0));
+      expect(fieldTabService.tabvalid.next).toHaveBeenCalledWith(true);
+    });
+
+    it('should treat a missing fields table as empty in removeEntryFromForm', () => {
+      component.theForm = new FormGroup({});
+      expect(() => component['removeEntryFromForm'](makeRow())).not.toThrow();
+    });
+
+    it('should offer only OK by default in modelWindow', () => {
+      const opts = component.modelWindow('msg') as unknown as { initialState: { responseButtons: unknown[] } };
+      expect(opts.initialState.responseButtons.length).toBe(1);
+    });
+
+    it('should handle an empty table in the container/member helpers', () => {
+      setRows([]);
+      const spy = spyOn(fieldTabService, 'isItContainerField').and.returnValue(false);
+      component.isItContainerField(makeRow());
+      expect(spy).toHaveBeenCalledWith(jasmine.anything(), []);
+      expect(() => component.removeMemberOfDataFromField('x')).not.toThrow();
+      expect(() => component.removeDiableField('x')).not.toThrow();
+    });
+
+    it('should default to unchecking and disable an inactive member row', () => {
+      const parent = makeRow({ Criteria: 'P' });
+      const child = makeRow({ Criteria: 'C', MemberOf: 'P' });
+      setRows([parent, child]);
+      spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(false);
+      component['setActiveChekBoxStatus'](parent);
+      expect(child.get('Active')!.value).toBeFalse();
+      expect(child.get('Active')!.disabled).toBeTrue();
+    });
+
+    it('should re-activate a nested container whose parent is still active, and lock RDE database rows', () => {
+      const parent = makeRow({ Criteria: 'P' });
+      const child = makeRow({ Criteria: 'C', MemberOf: 'P' });
+      const grandchild = makeRow({ Criteria: 'G', MemberOf: 'C', Active: false });
+      setRows([parent, child, grandchild]);
+      component['memberoFList'] = ['C'];
+      spyOn(fieldTabService, 'isParentDeactivated').and.returnValue(false);
+      spyOn(fieldTabService, 'fieldDisableCheck').and.returnValue(false);
+      spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(true);
+      component['setActiveChekBoxStatus'](parent, false, false, true);
+      expect(grandchild.get('Active')!.value).toBeTrue();
+      expect(parent.get('Active')!.disabled).toBeTrue();
+    });
+
+    it('should keep the selection when rowSelected is called without a status', () => {
+      component['selectedIndex'] = 3;
+      component.rowSelected();
+      expect(component['selectedIndex']).toBe(3);
+      expect(component.formDefinitionService.disableAddabove).toBeFalse();
+    });
+
+    it('should customize a row whose only error is on the field name', () => {
+      const row = makeRow({ Name: 'TEXT' });
+      row.get('Criteria')!.setValidators(Validators.required);
+      row.get('Criteria')!.updateValueAndValidity();
+      setRows([row]);
+      component['tabvalid'] = false;
+      component.selectMultiple = true;
+      spyOn(component, 'closingCustomizeSection');
+      spyOn(component, 'toggleBtnClick');
+      spyOn(component, 'scrollToSelectedRow');
+      component.onClickCustomize(0);
+      expect(component.toggleBtnClick).toHaveBeenCalledWith(0, true);
+    });
+
+    it('should clear errordata from a valid row, keep it on an invalid one, and fall back to editRow', () => {
+      setRows([makeRow({ Criteria: 'A', Name: 'TEXT' }), makeRow()]);
+      const validBtn = buttonInErrorRow();
+      const invalidBtn = buttonInErrorRow();
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.callFake((sel: string) =>
+        sel === '#btnEditSave0' ? validBtn : invalidBtn
+      );
+      component['selectedIndex'] = -1;
+      component['editRow'] = 0;
+      component.handleRowButtonClick('save');
+      expect(validBtn.parentElement!.parentElement!.classList.contains('errordata')).toBeFalse();
+      expect(invalidBtn.parentElement!.parentElement!.classList.contains('errordata')).toBeTrue();
+      expect(component['selectedIndex']).toBe(0);
+    });
+
+    [
+      { title: 'the field name is empty', row: { Criteria: '', Name: 'TEXT' }, invalid: false, btn: 'btnEdit' },
+      { title: 'the response type is empty', row: { Criteria: 'A', Name: '' }, invalid: false, btn: 'btnEdit' },
+      { title: 'the field name is invalid', row: { Criteria: 'A', Name: 'TEXT' }, invalid: true, btn: 'btnEdit' },
+      { title: 'the row is complete', row: { Criteria: 'A', Name: 'TEXT' }, invalid: false, btn: 'btnEditSave' },
+    ].forEach(({ title, row, invalid, btn }) => {
+      it(`should click ${btn}<editRow> on a non-edit action when ${title}`, () => {
+        const r = makeRow(row);
+        if (invalid) {
+          r.get('Criteria')!.setValidators(Validators.maxLength(0));
+          r.get('Criteria')!.updateValueAndValidity();
+        }
+        setRows([r]);
+        component['selectedIndex'] = 0;
+        component['editRow'] = 0;
+        const qs = spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+        component.handleRowButtonClick('cancel', true);
+        expect(qs).toHaveBeenCalledWith(`#${btn}0`);
+      });
+    });
+
+    it('should not refocus when the row menu (ellipsis) opened the edit', () => {
+      setRows([makeRow()]);
+      component['selectedIndex'] = 0;
+      component['ellipseClick'] = true;
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      spyOn(component, 'focusFieldNameToSelectedRow');
+      component.handleRowButtonClick('edit', true);
+      expect(component.focusFieldNameToSelectedRow).not.toHaveBeenCalled();
+    });
+
+    it('should step the edit focus past the customize row', () => {
+      setRows([makeRow(), makeRow(), makeRow()]);
+      component['selectedIndex'] = 2;
+      component['isCustomize'] = true;
+      component['customizedRow'] = 0;
+      component['ellipseClick'] = false;
+      component['rowClone'] = false;
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      spyOn(component, 'focusFieldNameToSelectedRow');
+      component.handleRowButtonClick('edit');
+      expect(component.focusFieldNameToSelectedRow).toHaveBeenCalledWith(3, false, false);
+    });
+
+    it('should compare names with the "deact - " prefix stripped', () => {
+      const deactivated = makeRow({ Criteria: 'deact - Name' });
+      setRows([deactivated, makeRow({ Criteria: 'name' })]);
+      spyOn(modalService, 'show').and.returnValue({} as BsModalRef);
+      component.checkDuplicateEntry(deactivated);
+      expect(modalService.show).toHaveBeenCalled();
+    });
+
+    it('should blank the first match on dismiss when the duplicate row has no FieldID', () => {
+      // `matched` comes from getRawValue(), so in the app `matched[0]` is a plain object and `.get` throws
+      // (logged as a product bug); a row object exposing `get` is the only way to execute this branch.
+      const row = makeRow({ Criteria: 'Dup' });
+      setRows([row, makeRow({ Criteria: 'Dup' })]);
+      const firstMatch = { Criteria: 'Dup', get: jasmine.createSpy('get').and.returnValue(new FormControl('Dup')) };
+      spyOn(component.fieldsTab, 'getRawValue').and.returnValue([firstMatch, { Criteria: 'Dup' }]);
+      spyOn(modalService, 'show').and.returnValue({} as BsModalRef);
+      component['previousFieldName'] = 'Dup';
+      component.checkDuplicateEntry(row);
+      modalService.onHide.emit(null);
+      expect(firstMatch.get).toHaveBeenCalledWith('Criteria');
+      expect(component['previousFieldName']).toBe('');
+    });
+
+    it('should mark a disabled field-name row as "disabled"', () => {
+      component.isInquiryMode = true;
+      expect(component['setClassUpdate'](makeRow({ Criteria: 'A' }))).toContain('disabled');
+    });
+
+    it('should detach a GROUP/TAB row from a GRID container on response type change', () => {
+      const row = makeRow({ Criteria: 'Grp', Name: 'GROUP', MemberOf: 'Grid1' });
+      row.get('Active')!.disable();
+      setRows([row]);
+      component['FDresponse'] = [{ DisplayValue: 'GROUP', OID: 1, Code: 'G' }];
+      component['previousResponseType'] = '';
+      spyOn(component.formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
+      spyOn(component, 'updateFieldMemberOfListData');
+      component.responseTypeChange(row, 0);
+      expect(row.get('Active')!.enabled).toBeTrue();
+      expect(row.get('MemberOf.Name')!.value).toBe('');
+    });
+
+    it('should cope with an empty table when a response type change is cancelled', () => {
+      setRows([]);
+      spyOn(modalService, 'show').and.returnValue(modalRefOf('Cancel'));
+      component.showResponseTypeChangeWarning('GROUP', makeRow({ Criteria: 'A' }));
+      expect(() => modalService.onHide.emit(null)).not.toThrow();
+    });
+
+    it('should disable Member Of in inquiry mode', () => {
+      component.isInquiryMode = true;
+      expect(component['isMemberDisabled']({ SystemField: false, LocationToStore: '' })).toBeTrue();
+    });
+
+    it('should move the customized row index when that row is dragged', () => {
+      component['isCustomize'] = true;
+      component['customizedRow'] = 1;
+      component.onRowReorder({ dragIndex: 1, dropIndex: 4 });
+      expect(component['customizedRow']).toBe(4);
+    });
+
+    it('should delegate the facility check to the service on an RDE form', () => {
+      setFunctionCode('RDEDP');
+      const spy = spyOn(fieldTabService, 'fieldFacilityCheckForRDE').and.returnValue(true);
+      expect(component['fieldFacilityCheckForRDE'](makeRow())).toBeTrue();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should restore isCustomize and disable an inactive member row on load', () => {
+      component['fieldsData'] = new Set([
+        { ...fieldsData[0], Criteria: 'Child', Active: false, isCustomize: true, MemberOf: { OID: 0, Code: '', Name: 'Parent' } },
+      ]) as never;
+      component['memberoFList'] = [];
+      spyOn(fieldTabService, 'fieldDisableCheck').and.returnValue(false);
+      spyOn(fieldTabService, 'checkRDEDBFormFields').and.returnValue(false);
+      component['populateData'](false);
+      expect(component.fieldsTab.at(0).get('isCustomize')!.value).toBeTrue();
+      expect(component.fieldsTab.at(0).get('Active')!.disabled).toBeTrue();
+    });
+
+    it('should leave rows with a valid field name and response type alone on state change', () => {
+      setRows([makeRow({ Criteria: 'A', Name: 'TEXT' })]);
+      const qs = spyOn(component.elementRef.nativeElement, 'querySelector');
+      component['fieldTabStateChage']();
+      expect(qs).not.toHaveBeenCalled();
+    });
+
+    it('should focus the requested row, scroll to it, and reset newRowAdd', fakeAsync(() => {
+      setRows([makeRow({ Criteria: 'A' })]);
+      component['selectedIndex'] = 0;
+      component['newRowAdd'] = true;
+      const qs = spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      spyOn(component, 'scrollToRow');
+      component.focusFieldNameToSelectedRow(0, false, false);
+      tick();
+      expect(qs).toHaveBeenCalledWith('#cm_rowId0 td.p-criteria input');
+      expect(component.scrollToRow).toHaveBeenCalledWith(true, 0);
+      expect(component['newRowAdd']).toBeFalse();
+    }));
+
+    it('should scroll to the requested row when it is the selected one', () => {
+      component['selectedIndex'] = 2;
+      const qs = spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null);
+      component.scrollToRow(false, 2);
+      expect(qs).toHaveBeenCalledWith('#cm_rowId2');
     });
   });
 });

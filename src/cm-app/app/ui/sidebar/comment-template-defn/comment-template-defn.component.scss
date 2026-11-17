@@ -29,6 +29,30 @@
   opacity: var(--bs-backdrop-opacity);
 }
 
+// ── All Services checkbox ────────────────────────────────────────────────────
+
+.ctd-checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0;
+
+  .form-check-input {
+    cursor: pointer;
+    margin-right: 0.5rem;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    font-size: 0.8125rem;
+    margin-bottom: 0;
+  }
+}
+
 .comment-template-defn-section {
   height: 100%;
   overflow: hidden;
@@ -69,6 +93,7 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-gutter: stable;
     padding: 1rem 1.25rem;
     background: var(--bs-white);
   }
@@ -82,7 +107,7 @@
     gap: 0.75rem;
     flex: 0 0 auto;
     margin-top: auto;
-    padding: 1rem 1rem 0rem;
+    padding: 1rem 0.8rem 0rem;
     background: var(--bs-white);
     border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   }
@@ -187,6 +212,23 @@
 
     &:hover {
       border-color: var(--alloy-alias-color-border-primary-default);
+    }
+
+    // Read-only state when "All Services" is checked
+    &.ctd-panel-select-readonly {
+      background: var(--alloy-alias-color-background-subtle);
+      color: var(--alloy-alias-color-text-default);
+      cursor: not-allowed;
+      border-color: var(--alloy-alias-color-border-subtle);
+
+      &:hover {
+        border-color: var(--alloy-alias-color-border-subtle);
+      }
+
+      // Keep icon visible but indicate read-only state
+      sympl-icon {
+        opacity: 0.5;
+      }
     }
   }
 

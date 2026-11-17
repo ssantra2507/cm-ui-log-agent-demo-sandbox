@@ -130,20 +130,14 @@ describe('OpenitemsService', () => {
   // GETTERS / SETTERS
   // ──────────────────────────────────────────
   describe('GETTERS / SETTERS', () => {
-    describe('loadAction', () => {
-      it('should set and get loadAction value', () => {
-        service.loadAction = 'C';
-        expect(service.loadAction).toBe('C');
+    describe('pendingCancelPillIndex', () => {
+      it('should set and get the pending cancel pill index', () => {
+        service.pendingCancelPillIndex = 2;
+        expect(service.pendingCancelPillIndex).toBe(2);
       });
 
-      it('should reset loadAction to empty string after getting', () => {
-        service.loadAction = 'C';
-        service.loadAction; // first get returns 'C'
-        expect(service.loadAction).toBe(''); // second get returns ''
-      });
-
-      it('should return empty string when never set', () => {
-        expect(service.loadAction).toBe('');
+      it('should default to null when never set', () => {
+        expect(service.pendingCancelPillIndex).toBeNull();
       });
     });
   });
@@ -680,6 +674,19 @@ describe('OpenitemsService', () => {
     it('setItemIsDirty should set isDirty property', () => {
       service.setItemIsDirty(0, true);
       expect(service.cmItemList.OpenItems[0].isDirty).toBeTrue();
+    });
+
+    it('setItemIsDirty should not re-store open items when the value is unchanged', () => {
+      service.setItemIsDirty(0, true);
+      sessionStorageMock.setItem.calls.reset();
+
+      service.setItemIsDirty(0, true);
+      service.setItemIsDirty(0, true);
+      expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
+
+      service.setItemIsDirty(0, false);
+      expect(service.cmItemList.OpenItems[0].isDirty).toBeFalse();
+      expect(sessionStorageMock.setItem).toHaveBeenCalled();
     });
 
     it('setItemBlockClose should set blockClose property', () => {

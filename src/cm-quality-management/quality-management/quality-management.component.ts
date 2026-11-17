@@ -79,6 +79,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ScriptLoaderService } from 'src/cm-services/core/script-loader.service';
+import { getTabHeading } from 'src/cm-core/classes/tab-heading';
 import { INTERQUAL_COMMENTS_SECURE_FIELD, interQualFormControls } from './interqual/interqual-form';
 import { QualityManagementTestIds } from './quality-management.testids';
 
@@ -519,7 +520,6 @@ export class QualityManagementComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.qualityManagementForm, this.qmEvent);
-    // eslint-disable-next-line @typescript-eslint/require-await
     setTimeout(() => {
       if (this.commentSidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
@@ -990,7 +990,7 @@ export class QualityManagementComponent
   /** Navigate to user fields tab when mandatory fields are detected */
   private navigateToUserFieldsTab(): void {
     if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.UserFields);
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => getTabHeading(tab) === TabHeaders.UserFields);
       if (userFieldsTabIndex >= 0) {
         this.formTabs.tabs[userFieldsTabIndex].active = true;
         this.invalidTabAndFields.set(QMEventTabs.UserFields.toString(), new Set(['UserFields']));
@@ -1021,7 +1021,7 @@ export class QualityManagementComponent
 
     // Defer heavy operations to next tick to prevent UI blocking
     this.ngZone.runOutsideAngular(() => {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/require-await
+      // eslint-disable-next-line @typescript-eslint/require-await
       setTimeout(async () => {
         this.ngZone.run(async () => {
           await this.performSaveValidation(qualityReview);
@@ -1407,8 +1407,13 @@ export class QualityManagementComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
   }
 
   /** onInterQualReviewSaved posts a Modify audit-log entry for the InterQual review round trip.
@@ -1555,6 +1560,9 @@ export class QualityManagementComponent
     if (this.qualityManagementForm.invalid && this.qualityManagementForm.touched) {
       this.qualityManagementForm.markAsDirty();
     }
+    // OnPush: every caller runs outside a template event (deferred setTimeout in saveForm, or the async
+    // QM No duplicate-check subscribe), so submittedInvalid is never painted without this (AB#1804703).
+    this.cd.markForCheck();
   }
 
   /** resetFormArrays - Resets all arrays inside Quality Management event form when the page is refreshed. */

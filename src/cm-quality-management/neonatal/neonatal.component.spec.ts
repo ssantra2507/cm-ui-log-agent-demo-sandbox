@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -43,14 +43,16 @@ import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 
 // ---- Stub child components ----
-@Component({ selector: 'ngx-spinner', template: '', standalone: false })
+@Component({ selector: 'ngx-spinner', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubSpinnerComponent {
   @Input() fullScreen: any;
   @Input() type: any;
   @Input() size: any;
 }
 
-@Component({ selector: 'cm-app-generate-documents', template: '', standalone: false })
+@Component({ selector: 'cm-app-generate-documents', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubGenerateDocumentsComponent {
   @Input() Inquiry: any;
   @Input() moduleInfo: any;
@@ -58,7 +60,8 @@ class StubGenerateDocumentsComponent {
   loadGroupDocument = jasmine.createSpy('loadGroupDocument');
 }
 
-@Component({ selector: 'cm-tab-user-fields', template: '', standalone: false })
+@Component({ selector: 'cm-tab-user-fields', template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ standalone: false })
 class StubUserFieldsComponent {
   @Input() formRawData: any;
   @Input() isInquiry: any;
@@ -278,7 +281,7 @@ describe('NeonatalComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        TabsModule.forRoot(),
+        TabsModule,
         ToastrModule.forRoot(),
       ],
       providers: [
@@ -1315,6 +1318,28 @@ describe('NeonatalComponent', () => {
       expect(mockNeonatalService.setNeonatal).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
+    });
+
+    // Secure-comment $C(4) markers are stripped from the posted ExtScreenData only, not from component state.
+    it('should strip secure-comment markers from the posted ExtScreenData but keep them on the component', () => {
+      const ext = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+      component.extScreenData = ext;
+      (component as any).child = {
+        theForm: { markAsPristine: jasmine.createSpy('mp') },
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue(ext),
+      };
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      const sentExt = mockNeonatalService.setNeonatal.calls.mostRecent().args[0].ExtScreenData as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
     });
 
     it('should pass SaveOnly=0 on save & close', () => {

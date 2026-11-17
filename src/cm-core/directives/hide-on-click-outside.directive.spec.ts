@@ -1,10 +1,11 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { Component, ElementRef, NO_ERRORS_SCHEMA, Renderer2 } from '@angular/core';
+import { Component, ElementRef, NO_ERRORS_SCHEMA, Renderer2, ChangeDetectionStrategy } from '@angular/core';
 import { OutSideClickDirective } from './hide-on-click-outside.directive';
 
 @Component({
   selector: 'app-test',
   template: '<div appOutSideClick (appOutSideClickChange)="onOutsideClick()"></div>',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 class TestComponent {

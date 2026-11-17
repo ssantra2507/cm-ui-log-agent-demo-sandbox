@@ -19,7 +19,7 @@
 .pill-row {
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: clip;
+  text-overflow: ellipsis;
 }
 
 .page-pill.page-pill-wrap-label {
@@ -38,6 +38,14 @@
 .bottom-bar:has(.page-pill.page-pill-wrap-label) {
   height: auto;
   min-height: 38px;
+
+  /* Only the wrapping pill needs to grow — but `.page-pill`'s own height: 100% now resolves against
+     this bar's indefinite auto height, so every sibling pill (not just the wrapping one) collapsed to
+     its content height instead of the usual 38px. Pin the non-wrapping siblings back to a fixed height
+     so the wrap-label pill is the only one that changes size. */
+  .page-pill:not(.page-pill-wrap-label) {
+    height: 38px;
+  }
 }
 
 .page-pill.selected {

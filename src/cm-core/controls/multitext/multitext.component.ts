@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import {
   ControlContainer,
   UntypedFormArray,
@@ -11,7 +11,6 @@ import { hasValue } from '../../classes/utilities';
 /** component declarator for the multi text field */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-multitext',
   viewProviders: [
     {
@@ -20,6 +19,7 @@ import { hasValue } from '../../classes/utilities';
     },
   ],
   templateUrl: './multitext.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./multitext.component.scss'],
 })
 
@@ -144,7 +144,6 @@ export class MultitextComponent implements OnChanges {
   private normalizeParentArray(data: unknown): any[] {
     // Handle array data
     if (Array.isArray(data)) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return data
         .map((item) => {
           if (typeof item === 'object' && item !== null) {
@@ -236,7 +235,6 @@ export class MultitextComponent implements OnChanges {
 
   /** Clean one item */
   clearItem(index) {
-    // eslint-disable-next-line guard-for-in
     const items = this.controlForm.form.get(this.fgName) as UntypedFormArray;
     items.removeAt(index);
     this.fillLastItem();

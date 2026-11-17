@@ -9,6 +9,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { FormPreviewComponent } from './component/form-preview/form-preview.component';
+import { FormPreviewFormComponent } from './component/form-preview-form/form-preview-form.component';
 import { FormPreviewRoutingModule } from './form-preview-routing.module';
 /**
  * Ng module
@@ -22,11 +23,13 @@ import { FormPreviewRoutingModule } from './form-preview-routing.module';
     ReactiveFormsModule,
     CmCoreModule,
     ListboxModule,
-    TooltipModule.forRoot(),
+    TooltipModule,
     TableModule,
     DropdownModule,
+    // standalone - shared with the Form Definition preview modal
+    FormPreviewFormComponent,
   ],
-  exports: [FormPreviewComponent],
+  exports: [FormPreviewComponent, FormPreviewFormComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [CMValidators, Utilities],
 })

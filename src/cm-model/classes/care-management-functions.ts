@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-for-in-array */
 
 import { from } from 'linq-to-typescript';
 import { EnvironmentType, MidasFunctions } from 'projects/cm-midas-api';
@@ -29,6 +28,10 @@ export class PatientLookupOptions {
   InitialLastName?: string;
   /** Pre-fills the First Name search field when the lookup opens. */
   InitialFirstName?: string;
+  /** Full lookup title; replaces the built "Patient lookup - …" title when set. */
+  Title?: string;
+  /** With `Title`: re-titles "<Patient|Encounter|Episode> lookup - <TitleHost>" from the function definition once loaded. */
+  TitleHost?: string;
   /**
    * For ClickAction 'reportEpisodeLookup': lets the lookup report the selected encounter straight back
    * (with no episode) instead of blocking with "No episode available" when the encounter has none.
@@ -42,9 +45,8 @@ export class CMFunction {
     | 'openPatientLookup'
     | 'openEmployeeLookup'
     | 'openFocusStudy'
+    | 'openRdeDefinition'
     | 'openFormDefinitionLookup'
-    | 'openUserFieldDefinitionLookup'
-    | 'openRemoteDataEntryParameterLookup'
     | 'openDefaultRouteFunction'
     | 'openDataVisionNavigator'
     | 'openSmartReport'
@@ -796,9 +798,18 @@ export class CMFunctionsTree {
   // Form Definition
   public static FocusDefinitionDef: CMModuleFunction = {
     IDEdit: MidasFunctions.FD,
-    IDView: 'FDI' as MidasFunctions,
+    // No `IDView`: Focus Definition has **no inquiry function code**. The family is `FD` (definition),
+    // `FDE` (export) and `FDI` (**import**) — `Security/Permissions.cs:179-183`, and `FocusController`
+    // gates its import endpoints with `[RequiredPermissions(MidasFunctions.FDI)]`. `FDI` was being used
+    // here as the read-only code, which put the Import node in the route: `FeatureAccessGuard` reads
+    // `:FunctionCode`, so opening a definition read-only demanded *Import* permission, and the pill's
+    // IndexedDB/session keys were built from a code no lifecycle list knows (`FormDefinitionCodes`),
+    // so the pill's cached record was never refreshed on a pill switch.
+    // Read-only now rides an explicit flag instead — see `Navigation.openReadOnly`.
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/formdefinition/entry',
+    // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
+    // else means "the editor for that definition (or negative slot)". See GetRouteParams below.
+    DefaultRoute: '/formdefinition',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
     GlobalReference: ['MIDPFC'],
@@ -809,6 +820,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
+      // formOID 0 = the listing pill. Its key is the function code alone so the mega menu and the
+      // Favorites rail both resolve the one listing pill regardless of patient/encounter slots.
+      if (!formOID) {
+        return functionCode + '|';
+      }
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
     },
     GetRouteParams: (
@@ -819,14 +835,24 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+      // formOID 0 → the listing route `/formdefinition/<FunctionCode>`.
+      if (!formOID) {
+        return [baseRoute, functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   public static UserFieldDef: CMModuleFunction = {
     IDEdit: MidasFunctions.ESD,
-    IDView: 'ESDI' as MidasFunctions,
+    // No `IDView`: User Fields Definition has **no inquiry function code**. `'ESDI'` used to be cast in
+    // here, but it exists in neither `MidasFunctions` nor the WebAPI's `Security/Permissions.cs`, so a
+    // read-only open put a code no role can hold into the route that `FeatureAccessGuard` gates on.
+    // Read-only rides `Navigation.openReadOnly` instead — the same fix as `FocusDefinitionDef` above.
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/formdefinition/entry',
+    // The base is the module root, not the editor: `formOID === 0` means "the listing", anything
+    // else means "the editor for that definition". An extended screen with no definition yet
+    // (list OID 0) opens on the negative slot `-StandardFileNumber` — never on 0 (CF-024).
+    DefaultRoute: '/formdefinition',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
     GlobalReference: ['MIDPFC'],
@@ -837,6 +863,11 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
+      // formOID 0 = the listing pill. Its key is the function code alone so the mega menu and the
+      // Favorites rail both resolve the one listing pill regardless of patient/encounter slots.
+      if (!formOID) {
+        return functionCode + '|';
+      }
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
     },
     GetRouteParams: (
@@ -847,12 +878,96 @@ export class CMFunctionsTree {
       episodeOID: number,
       formOID: number
     ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+      // formOID 0 → the listing route `/formdefinition/<FunctionCode>`.
+      if (!formOID) {
+        return [baseRoute, functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+  // Remote Data Entry Definition — combined listing (grouped `RDED`, derived at login from RDEDR/RDEDP/RDEEHE).
+  public static RdeDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDED,
+    // No `IDView`: RDE Definition has no inquiry access (task 11.11 Q3); read-only rides the record lock only.
+    FeatureLevel: FeatureLevel.Episode,
+    // `formOID === 0` means "the combined listing", anything else the editor (opened with the per-type code,
+    // or with `RDED` for a new slot until the create modal picks the type). See GetRouteParams below.
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the combined listing route `/formdefinition/rde/RDED`.
+      if (!formOID) {
+        return [baseRoute + '/rde', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+  // Medical Records Definition (engg-task 11.12) — the fourth definition type on the Focus Study shell.
+  // Same shape as `RdeDefinition` above (listing on its own literal segment, editor on `entry/…`).
+  public static MedicalRecordsDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRS,
+    // No `IDView`: legacy has no Medical Records Definition inquiry code (`XMIDIC.gof`); read-only rides
+    // the record lock only, through `Navigation.openReadOnly` (as FD / ESD / RDE*).
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    // The same `^MIDPFC` record lock every Form Designer module takes — and the legacy `MRS` screen too.
+    GlobalReference: ['MIDPFC'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 = the listing pill, keyed by the function code alone (mega menu + Favorites resolve one pill).
+      if (!formOID) {
+        return functionCode + '|';
+      }
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      // formOID 0 → the listing route `/formdefinition/mrs/MRS`.
+      if (!formOID) {
+        return [baseRoute + '/mrs', functionCode];
+      }
+      return [baseRoute + '/entry', functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
-    IDView: 'RDEDRI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -880,7 +995,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionPat: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDP,
-    IDView: 'RDEDPI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -908,7 +1024,8 @@ export class CMFunctionsTree {
   };
   public static RdeDefinitionEmployee: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEEHE,
-    IDView: 'RDEEHEI' as MidasFunctions,
+    // No `IDView`: Remote Data Entry Definition has no inquiry access (task 11.11 Q3). Read-only rides the
+    // record lock only (`LockID === 0`), as Focus Definition does.
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
@@ -972,6 +1089,24 @@ export class CMFunctionsTree {
     // Cache specific nodes (hardcoded) — System-level lock uses lockCheckID = 1.
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CDBM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  // Remote Data Entry Parameters — single-record System-level settings page (no inquiry code, no record lock).
+  public static RdeParameters: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEP,
+    FeatureLevel: FeatureLevel.System,
+    // `/formdefinition` module + the literal `rde-parameters` segment (cm-form-definition-routing.module.ts).
+    // No trailing slash: the pill route is GetRouteParams(...).join('/'), which would otherwise double it.
+    DefaultRoute: '/formdefinition/rde-parameters',
+    // Cache specific nodes (hardcoded). FeatureLevel.System → Navigation checks lockCheck('RDEP', 1), which
+    // nothing ever takes (RDE_Parameters has no LockID) — matches legacy, which has no lock either.
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RDEP],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1215,6 +1350,44 @@ export class CMFunctionsTree {
     DefaultRoute: 'reporting/scheduled-report-maintenance/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.RSMAI],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /** SmarTrack Indicator Definition (legacy `IndicatorRuleDefn.vb`). Landing + per-record editor pills. */
+  public static IndicatorDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDF,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/indicator-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDF],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  /**
+   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
+   * (`GetFormInstance.vb:556-559`). Landing + per-rule editor pills, modelled on `IndicatorDefinition` above.
+   * Placed under System Management → System Management Utilities (D-29).
+   *
+   * No `IDView` (no inquiry code): read-only comes only from lock contention. The `^MIDIC(136)` rule lock is taken
+   * server-side by `SmarTrackDefnGet` (landing Open / editor load), never by the pre-navigation `lockCheck`, which
+   * has no rule OID at launch: `GlobalReference: [STDW]` names no real global and `FeatureLevel.System` pins
+   * `lockCheckID` to 1, so that check is a no-op by construction (the Indicator Definition arrangement).
+   */
+  public static WorklistRuleDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.STDW,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'worklist-rule-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STDW],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1946,40 +2119,6 @@ export class CMFunctionsTree {
     },
   };
 
-  /**
-   * Worklist / Rule Definition (14.4, `STDW`) — legacy `SmarTrackWorklists/WorklistRuleDefn.vb`
-   * (`GetFormInstance.vb:556-559`). Moved from Function > Worklists to System Management > System Management
-   * Utilities (divergence D-46).
-   *
-   * No `IDView` (no inquiry code). The rule lock is taken **server-side** by `SmarTrackDefnGet` on
-   * `^MIDIC(136)` when a rule is opened — never by the pre-navigation `lockCheck`, which has no rule OID to
-   * check at launch (the rule is picked inside the page). `MidFMNumber: 136` is the SmarTrackRules
-   * dictionary; `GlobalReference: ['MIDIC']` names the lock's global.
-   *
-   * `FeatureLevel.System` pins the pre-navigation check's `lockCheckID` to the constant `1` — but because
-   * `GlobalReference` here is the real legacy global `SmarTrackDefnGet` locks on, that is NOT harmless the
-   * way it is for a fictitious reference like `ProcessorStatusMonitor`'s `['MPS']`: whenever any session
-   * genuinely has SmarTrackRules OID 1 open, the constant-1 check would find it locked and, with no
-   * `IDView` to offer as read-only, strand the launch behind "Available in desktop application only".
-   * `navigation.ts`'s `PILL_TAB_SWITCH_FUNCTION_CODE_GROUPS` therefore carries an `STDW` entry with
-   * `skipPreNavigationLockCheck: true` — this page answers contention itself, from its own GET's
-   * `LockMessage`, same as `PatientDataManagement` (CF-024).
-   *
-   * `GetPillKey` returns the function code: one editor pill (`IndicatorProfile` precedent).
-   */
-  public static WorklistRuleDefinition: CMModuleFunction = {
-    IDEdit: MidasFunctions.STDW,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/worklist-rule-definition/',
-    MidFMNumber: 136,
-    GlobalReference: ['MIDIC'],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
 
   /**
    * System Manager -> Monitor Processor Status (legacy SystemManager/ProcessorStatusMonitor.vb,
@@ -1994,6 +2133,45 @@ export class CMFunctionsTree {
     DefaultRoute: '/processor-status-monitor/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.MPS],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  /**
+   * Report Group definition (legacy `SQLReporting/ReporTrackGroupDefn.vb`). System-level definition
+   * screen with no encounter/patient context, so `FeatureLevel.System` and a function-code-only pill
+   * key, exactly like ScheduledReportMaintenance above.
+   */
+  public static ReporTrackGroupDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RTGD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/repor-track-group-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RTGD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+  /**
+   * User Report Definition (legacy `SQLReporting/UserReportDefn.vb`, function code `RPD`).
+   *
+   * `FeatureLevel.System` with a function-code-only pill key, exactly like ReporTrackGroupDefinition
+   * above: a report definition has no encounter or patient context. **One route for both surfaces** —
+   * the landing list and the maintenance form swap in place (D-1) — so `GetRouteParams` appends only the
+   * function code and no OID, and the pill key is stable across the swap.
+   */
+  public static UserReportDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RPD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/user-report-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RPD],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -2034,6 +2212,65 @@ export class CMFunctionsTree {
     DefaultRoute: 'reporting/datavision-smartreport/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.DVR],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Modify Patient Tracking List (`STTL`, legacy `SmarTrackWorklists/PatTrackMod.vb`) — the SmarTrack
+   * utility that maintains the patient membership of a Patient Tracking rule.
+   *
+   * No `IDView`: `PatTrackMod.vb` has no inquiry sibling and no inquiry code exists for `STTL`
+   * (`MainMDI/GetFormInstance.vb` has a single `Case "STTL"`; `Permissions.cs` has no pair), so
+   * `getViewFromEdit('STTL')` must keep returning `''`. Read-only here is NOT a second function code
+   * — it is lock contention on the selected rule, surfaced from the form-load payload.
+   *
+   * `FeatureLevel.System` + `MidFMNumber: 1` pin `Navigation.renavigate`'s `lockCheckID` to the
+   * constant 1, i.e. the pre-navigation lock check always passes. That is CORRECT here, not
+   * tolerated: the record identity (the rule) does not exist until the user picks one in-form, so
+   * there is nothing for a pre-navigation check to check. The real lock is `MIDIC(136,<ruleOID>)`,
+   * allocated by `ModifyPatTrackGet` and delivered as `LockID`/`LockMessage` — which the component
+   * must announce itself (CF-024 mechanism 3).
+   *
+   * `GetPillKey` returns the bare function code, like every other System-level shell, so a pill
+   * restore and a Favorite/mega-menu relaunch resolve to the SAME single pill. That is load-bearing
+   * here, not conventional: the server-side `^TPO` staging scratch is keyed by SessionID alone, so a
+   * second concurrent instance in one session would overwrite the first's staged edits.
+   *
+   * Two-argument `GetRouteParams` deliberately: this form has no patient, encounter or episode, so
+   * there is no OID slot to get wrong.
+   */
+  public static ModifyPatientTrackingList: CMModuleFunction = {
+    IDEdit: MidasFunctions.STTL,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/modify-patient-tracking/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.STTL],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Report & Document Definition (17.13) — legacy `SQLReporting/ReporTrack.vb`.
+   *
+   * Shape copied from `FileStructureExplorer` above, the same `FeatureLevel.System` reporting screen. No
+   * `IDView`: there is no `RPTRKI` inquiry code in `Permissions.cs`, so the screen has ONE mode, and
+   * declaring an inquiry variant would route users into the "Available in desktop application only" path.
+   */
+  public static ReporTrack: CMModuleFunction = {
+    IDEdit: MidasFunctions.RPTRK,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/report-document-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RPTRK],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -2748,53 +2985,69 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
-      ClickAction: 'openFormDefinitionLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Opens the Focus Study Definition listing page in a pill instead of the lookup modal.
+      // `LookupOptions.ReadOnly` is deliberately dropped with the modal: it made the lookup filter
+      // by *inquiry* permissions while sending the user into the *editable* route.
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      // Focus Definition **Import** — a permission node only, deliberately with no `DisplayName`/
+      // `ClickAction`: it gates the listing's Import action, it is not a screen of its own and it is not
+      // (any longer) Focus Definition's read-only twin. Also excluded in `MenuService`'s mega-menu list.
+      FunctionCode: MidasFunctions.FDI,
     },
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
-      ClickAction: 'openUserFieldDefinitionLookup',
-      inDevelopmentStatus: EnvironmentType.Development,
+      // Opens the User Fields Definition listing page in a pill instead of the selector modal
+      // (same move as Focus Definition above). The Favorites rail has an explicit case for it.
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // Combined Remote Data Entry Definition listing. Visibility comes from the grouped `RDED`
+      // (authentication.service `groupAuthFunctions`), so no `AlternateFunctionCodes`.
+      FunctionCode: MidasFunctions.RDED,
+      DisplayName: 'Remote Data Entry Definition',
+      ClickAction: 'openDefaultRouteFunction'
+    },
+    {
+      // Per-type entries stay for existing favorites; the sidebar's `openRdeDefinition` opens the combined listing.
       FunctionCode: MidasFunctions.RDEDR,
       DisplayName: 'RDE Definition - Risk',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
       DisplayName: 'RDE Definition - Patient Relations',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
       DisplayName: 'RDE Definition - Employee Health',
-      ClickAction: 'openFormDefinitionLookup',
+      ClickAction: 'openRdeDefinition',
       LookupOptions: {
         ReadOnly: true,
       },
-      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
+      // Remote Data Entry Parameters page (replaces the retired RDE parameter modal). System level, so it
+      // opens on its DefaultRoute; the Favorites rail has an explicit `openDefaultRouteFunction` case.
       FunctionCode: MidasFunctions.RDEP,
-      DisplayName: 'RDE Parameters',
-      ClickAction: 'openRemoteDataEntryParameterLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
-      inDevelopmentStatus: EnvironmentType.Development,
+      DisplayName: 'Remote Data Entry Parameters',
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      // Medical Records Definition (engg-task 11.12): opens the listing pill, as Focus Definition does.
+      // Legacy menu text verbatim (`GUIMENU.gof`), not the window caption "Medical Records Quality Definition".
+      DisplayName: 'Medical Records Definition',
+      FunctionCode: MidasFunctions.MRS,
+      ClickAction: 'openDefaultRouteFunction',
     },
     {
       DisplayName: 'Review Criteria Assignment',
@@ -2836,6 +3089,18 @@ export class CareManagementFunctions {
       DisplayName: 'Comments Template Definition',
       FunctionCode: MidasFunctions.URET,
       ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'QM Review Templates',
+      FunctionCode: MidasFunctions.QART,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/qm-review-templates'],
+    },
+    {
+      DisplayName: 'Blood Review Templates',
+      FunctionCode: MidasFunctions.BBRT,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/case-management-settings/blood-review-templates'],
     },
     {
       DisplayName: 'Data Scans',
@@ -2882,6 +3147,33 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // CF-023 — without this functionList entry the Favorites rail silently drops the favorite:
+      // the rail's dispatcher looks the ClickAction up here, not in the mega menu.
+      DisplayName: 'Group Definition',
+      FunctionCode: MidasFunctions.RTGD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      // CF-023 — same reason as RTGD above: the Favorites rail's dispatcher resolves a favorite's
+      // ClickAction from THIS list, and its `switch` has no `default:` arm, so a missing entry means the
+      // favorite is silently dropped rather than failing loudly.
+      DisplayName: 'User Report Definition',
+      FunctionCode: MidasFunctions.RPD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Indicator Definition',
+      FunctionCode: MidasFunctions.STDF,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Worklist / Rule Definition (14.4, STDW): required so `isFunctionSupported(STDW)` passes, the mega-menu leaf
+    // resolves its DisplayName, and the Favorites rail dispatches `openDefaultRouteFunction` (CF-023).
+    {
+      DisplayName: 'Worklist / Rule Definition',
+      FunctionCode: MidasFunctions.STDW,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -2915,6 +3207,34 @@ export class CareManagementFunctions {
     {
       DisplayName: 'File Structure Explorer',
       FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      // CF-023 — 17.13. Required even though `sidebar.component.ts`'s `clickEventHandler` now has a
+      // `default:` arm that delegates to `MenuService`: `getFavoriteListDataForItem` resolves the favorite
+      // from THIS list first and returns null when the code is absent, so the favorite is dropped before
+      // any dispatcher runs.
+      //
+      // ENTRY ONLY — no Inquiry entry, because there is no `RPTRKI` code in `Permissions.cs`. Adding one
+      // would route users into the "Available in desktop application only" path.
+      //
+      DisplayName: 'Report & Document Definition',
+      FunctionCode: MidasFunctions.RPTRK,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // ONE entry. Required for three separate things, each failing SILENTLY without it:
+    //   * isFunctionSupported('STTL') (via cmFunctions.isInList) must be true or routeToPage refuses
+    //     to navigate
+    //   * getFavoriteListDataForItem returns null via firstOrDefault, and the Favorite is DROPPED
+    //   * the mega-menu leaf below resolves its DisplayName from here
+    // 'openDefaultRouteFunction' has an explicit case in sidebar.component.ts clickEventHandler, so a
+    // Favorite launches instead of falling through to the default arm's "... is not a valid
+    // function." toast (CF-023).
+    // No AlternateFunctionCodes and no second entry: STTL is the screen's only code, so there is no
+    // Entry/Inquiry pair to register.
+    {
+      DisplayName: 'Modify Patient Tracking List',
+      FunctionCode: MidasFunctions.STTL,
       ClickAction: 'openDefaultRouteFunction',
     },
     // Indicator Profile Definition (DINP). Entry only — there is no Inquiry code. `openDefaultRouteFunction`,
@@ -3139,13 +3459,6 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
       AlternateFunctionCodes: [MidasFunctions.STP],
     },
-    // Worklist / Rule Definition (14.4, STDW) — single code, same three reasons as above. Registered with
-    // the Rule & Indicator Processing rows so both System Management Utilities leaves resolve here.
-    {
-      DisplayName: 'Worklist / Rule Definition',
-      FunctionCode: MidasFunctions.STDW,
-      ClickAction: 'openDefaultRouteFunction',
-    },
     {
       DisplayName: 'Message Board',
       FunctionCode: MidasFunctions.MBALL,
@@ -3255,7 +3568,6 @@ export class CareManagementFunctions {
    * @return An array of view FunctionCodes
    */
   public getViewFunctions(): MidasFunctions[] {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.viewFunctions;
   }
 
@@ -3625,7 +3937,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.FD,
         DisplayName: 'Form Designer',
-        icon: 'si-brush',
+        icon: 'si-pen-square',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.FD,
@@ -3634,16 +3946,21 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.ESD,
           },
           {
-            FunctionCode: MidasFunctions.RDEDR,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEDP,
-          },
-          {
-            FunctionCode: MidasFunctions.RDEEHE,
+            // One combined Remote Data Entry Definition entry replaces the three per-type entries.
+            FunctionCode: MidasFunctions.RDED,
           },
           {
             FunctionCode: MidasFunctions.RDEP,
+          },
+          {
+            FunctionCode: MidasFunctions.QART,
+          },
+          {
+            FunctionCode: MidasFunctions.BBRT,
+          },
+          {
+            // engg-task 11.12 (U2): after RDE Parameters.
+            FunctionCode: MidasFunctions.MRS,
           },
         ],
       },
@@ -3682,7 +3999,18 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.DBM,
         DisplayName: 'Reporting',
         icon: 'si-file-spreadsheet',
+        // STDF so a user with Indicator Definition but no DBM still sees the group.
+        AlternateFunctionCodes: [MidasFunctions.STDF],
         SubMenus: [
+          {
+            FunctionCode: MidasFunctions.STDF,
+          },
+          {
+            // Legacy path: Function > SmarTrack > Indicator Profile Definition
+            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
+            // Directly after Indicator Definition, per the approved Reporting menu order.
+            FunctionCode: MidasFunctions.DINP,
+          },
           {
             FunctionCode: MidasFunctions.DBM,
           },
@@ -3690,27 +4018,16 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.RSMAI,
           },
           {
-            // Legacy path: Function > SmarTrack > Indicator Profile Definition
-            // (module-menu-form-map.csv). No SmarTrack group exists here; nearest fit is this Reporting group.
-            FunctionCode: MidasFunctions.DINP,
+            FunctionCode: MidasFunctions.RTGD,
           },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.URCES,
-        DisplayName: 'HCM Maintenance',
-        icon: 'si-settings',
-        AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
-        SubMenus: [
           {
-            FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [
-              MidasFunctions.URET,
-              MidasFunctions.URMDS,
-              MidasFunctions.URMDS,
-              MidasFunctions.CSA,
-              MidasFunctions.SRF,
-            ],
+            FunctionCode: MidasFunctions.RPD,
+          },
+          {
+            // 17.13 — System Management → Reporting → Report and Document Definition. This is the SM mega
+            // menu (`getMegaMenuSMNavigationMenu`), not `getMegaMenuNavigationMenu`, matching where the
+            // already-migrated RPD / RTGD Reporting screens sit.
+            FunctionCode: MidasFunctions.RPTRK,
           },
         ],
       },
@@ -3868,22 +4185,28 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.MPS,
           },
           /*
-           * Rule & Indicator Processing (14.5) and Worklist / Rule Definition (14.4), after Monitor Processor
-           * Status, in the prototype's order (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is
-           * STPW (not STP) so a user holding both codes — the common case — lands this leaf's default open
-           * on Worklist Rules → Worklists, not Indicator Summaries (per user feedback; `MenuService.
-           * openDefaultRouteFunction` always tries the primary `FunctionCode` first and only falls back to
-           * an alternate when the user lacks it). The leaf carries the STP alternate itself:
-           * `MenuService.traverseCMFunctionForAccess` tests a leaf on its own codes before falling back to
-           * `AlternateFunctionCodes` for visibility, so without it an STP-only user would lose the leaf. The
-           * group node needs no alternate — it is kept while any SubMenu survives.
+           * Rule & Indicator Processing (14.5), after Monitor Processor Status, in the prototype's order
+           * (`SystemManagementMenu.tsx`, capture S-1). `FunctionCode` is STPW (not STP) so a user holding
+           * both codes — the common case — lands this leaf's default open on Worklist Rules → Worklists,
+           * not Indicator Summaries (per user feedback; `MenuService.openDefaultRouteFunction` always tries
+           * the primary `FunctionCode` first and only falls back to an alternate when the user lacks it).
+           * The leaf carries the STP alternate itself: `MenuService.traverseCMFunctionForAccess` tests a
+           * leaf on its own codes before falling back to `AlternateFunctionCodes` for visibility, so
+           * without it an STP-only user would lose the leaf. The group node needs no alternate — it is kept
+           * while any SubMenu survives.
            */
           {
             FunctionCode: MidasFunctions.STPW,
             AlternateFunctionCodes: [MidasFunctions.STP],
           },
+          // Worklist / Rule Definition (14.4), after Rule & Indicator Processing (AB#1707073 placement, D-29).
           {
             FunctionCode: MidasFunctions.STDW,
+          },
+          // Modify Patient Tracking List, relocated from the 'Function' mega menu's Worklist group
+          // (which had STTL as its only child and is removed with this move).
+          {
+            FunctionCode: MidasFunctions.STTL,
           },
         ],
       },
@@ -3923,8 +4246,11 @@ export class CareManagementFunctions {
       if (cmFunction.DisplayName.includes('Quality Management')) {
         cmFunction.DisplayName = cmFunction.DisplayName?.replace('Quality Management', 'Quality Event');
       }
-      // Format Display Name
-      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      // Format Display Name. `RDED` and `RDEP` are exempt: "Entry" is part of the name (Remote Data Entry
+      // Definition / Remote Data Entry Parameters), not an entry/inquiry mode suffix.
+      if (cmFunction.FunctionCode !== MidasFunctions.RDED && cmFunction.FunctionCode !== MidasFunctions.RDEP) {
+        cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
+      }
       // Update LookupTitle, if applicable
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {
@@ -4347,7 +4673,6 @@ RINDD: 0
 ROLEDF: 0
 RPD: 0
 RPP: 0
-RPTRK: 0
 RRDEE: 0
 RRU: 0
 RSKWT: 0
@@ -4376,6 +4701,8 @@ SRU: 0
 SSIFIL: 0
 STDF: 0
 STDR: 0
+STP: 0
+STPW: 0
 STTL: 0
 STW: 0
 SUMP: 0

@@ -104,7 +104,7 @@
               </td>
               <td
                 class="p-criteria editable p-0"
-                [tooltip]="definitionGridData?.get('Criteria')?.value"
+                [tooltip]="$safeNavigationMigration(definitionGridData?.get('Criteria')?.value)"
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -139,11 +139,12 @@
                         class="Criteria form-control"
                         (focusout)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
-                        (focusin)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
+                        (focusin)="getpreviousFieldName($safeNavigationMigration(definitionGridData?.get('Criteria')?.value))"
+                        [attr.data-testid]="testIds.criteria + '-' + index"
                       />
                       @if (definitionGridData?.get('Criteria')?.invalid) {
                       <span class="d-block hasTexError text-invalid">
-                        {{ validationError(definitionGridData?.get('Criteria'), '') }}
+                        {{ validationError($safeNavigationMigration(definitionGridData?.get('Criteria')), '') }}
                       </span>
                       }
                     </ng-template>
@@ -169,7 +170,7 @@
                   'col-response-type-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
                 }"
                 formGroupName="ResponseValidation"
-                [tooltip]="definitionGridData?.get('ResponseValidation')?.get('Name')?.value"
+                [tooltip]="$safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)"
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -208,12 +209,12 @@
                         required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                            ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                            ? $safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
                         (onFocus)="
-                          getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
+                          getpreviousResponseType($safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value))
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
@@ -237,18 +238,18 @@
                         required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                            ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                            ? $safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
                         (onFocus)="
-                          getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
+                          getpreviousResponseType($safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value))
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
                       } @if (definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid) {
                       <span class="d-block hasTexError text-invalid">
-                        {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
+                        {{ validationError($safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')), '') }}
                       </span>
                       }
                     </ng-template>
@@ -262,12 +263,12 @@
                     appendTo="body"
                     [options]="[
                       definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                        ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        ? $safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         : 'Response type'
                     ]"
                     [placeholder]="
                       definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                        ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                        ? $safeNavigationMigration(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         : 'Response type'
                     "
                     [disabled]="true"
@@ -294,6 +295,7 @@
                       isEdited(definitionGridData);
                       updateActiveCheckStatus()
                     "
+                    [attr.data-testid]="testIds.active + '-' + index"
                 /></label>
               </td>
               <td
@@ -303,7 +305,7 @@
                   'col-member-of-width-95': screenModeValue === 'expandFeild',
                   'col-member-of-width': screenModeValue === 'default' || screenModeValue === 'iPadDefault'
                 }"
-                [tooltip]="definitionGridData?.get('MemberOf')?.get('Name')?.value"
+                [tooltip]="$safeNavigationMigration(definitionGridData?.get('MemberOf')?.get('Name')?.value)"
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
@@ -332,7 +334,7 @@
                         (click)="handleRowEdit($event, index, 'memberof', definitionGridData)"
                         [placeholder]="
                           definitionGridData?.get('MemberOf')?.get('Name')?.value
-                            ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                            ? $safeNavigationMigration(definitionGridData?.get('MemberOf')?.get('Name')?.value)
                             : 'Member of'
                         "
                         panelStyleClass="tabFieldsDropDown"
@@ -348,13 +350,13 @@
                     class="form-control p-0 rt_disabled_type"
                     [options]="[
                       definitionGridData?.get('MemberOf')?.get('Name')?.value
-                        ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        ? $safeNavigationMigration(definitionGridData?.get('MemberOf')?.get('Name')?.value)
                         : 'Member of'
                     ]"
                     appendTo="body"
                     [placeholder]="
                       definitionGridData?.get('MemberOf')?.get('Name')?.value
-                        ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                        ? $safeNavigationMigration(definitionGridData?.get('MemberOf')?.get('Name')?.value)
                         : 'Member of'
                     "
                     panelStyleClass="tabFieldsDropDown"
@@ -401,9 +403,10 @@
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
-                  [visible]="definitionGridData?.get('contextVisible')?.value"
+                  [visible]="$safeNavigationMigration(definitionGridData?.get('contextVisible')?.value)"
                   (menuClose)="resetContextMenu(definitionGridData)"
                   (menuOpen)="setDefaultMenuItems(definitionGridData)"
+                  [attr.data-testid]="testIds.symplContextualMenu + '-' + index"
                 ></sympl-contextual-menu>
               </td>
               }
@@ -415,13 +418,14 @@
                   pRipple
                   [pRowToggler]="definitionGridData"
                   (click)="ellipseClick = true"
+                  [attr.data-testid]="testIds.button + '-' + ('btnName' + index)"
                 ></button>
               </td>
               <td class="d-none">
-                <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow></button>
+                <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow [attr.data-testid]="testIds.button2 + '-' + ('btnEdit' + index)"></button>
               </td>
               <td class="d-none">
-                <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow></button>
+                <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow [attr.data-testid]="testIds.button3 + '-' + ('btnEditSave' + index)"></button>
               </td>
             </tr>
             }
@@ -432,6 +436,7 @@
                 [defGridRowData]="definitionGridData"
                 [index]="index"
                 [selectedResponse]="responseObj"
+                [attr.data-testid]="testIds.cmAppResponseTypeSubtabConfig + '-' + index"
               ></cm-app-response-type-subtab-config>
             </div>
           </ng-template>

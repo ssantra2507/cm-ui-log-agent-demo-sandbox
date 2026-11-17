@@ -12,6 +12,7 @@ import {
   viewChild,
   DestroyRef,
   afterNextRender,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   SmarTrackCompileGINDIndicator,
@@ -34,6 +35,7 @@ import { lastValueFrom } from 'rxjs';
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './actions-graph.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './actions-graph.scss',
 })
 export class ActionsGraphComponent implements OnChanges {

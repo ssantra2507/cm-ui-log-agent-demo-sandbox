@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { WorklistColumns } from 'src/cm-core/classes/worklist';
 import { WorklistService, AuthenticationService } from 'src/cm-services/public-api';
@@ -22,9 +22,9 @@ interface colOptions {
 /** component declaration for the Worklist Configuration Screen */
 @Component({
   standalone: false,
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'worklist-config',
   templateUrl: './worklist-config.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./worklist-config.component.scss'],
 })
 

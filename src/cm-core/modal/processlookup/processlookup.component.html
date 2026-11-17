@@ -48,7 +48,7 @@
       <div class="form-icon-wrapper mt-2">
         <cm-staticdropdown
           [optionList]="compStatusOptionList"
-          [value]="lookupForm?.get('completed')?.value"
+          [value]="$safeNavigationMigration(lookupForm?.get('completed')?.value)"
           (dropdownValueChanged)="processLookupSearchBy($event, 'completed')"
         ></cm-staticdropdown>
       </div>
@@ -173,11 +173,11 @@
     let-customFieldName="customFieldName"
     let-options="options"
   >
-    <ng-container [ngSwitch]="getControlType(customField?.Type)">
+    <ng-container [ngSwitch]="getControlType($safeNavigationMigration(customField?.Type))">
       <div
         *ngSwitchCase="'2FRFW'"
         class="px-0 pb-1 align-self-end"
-        [ngClass]="'col-' + getControlWidth(customField?.Type)"
+        [ngClass]="'col-' + getControlWidth($safeNavigationMigration(customField?.Type))"
       >
         <!-- Only DateField fits this case for now. -->
         <div class="row p-0 m-0">
@@ -206,7 +206,7 @@
       <div
         *ngSwitchCase="'2FR'"
         class="px-1 pb-1 align-self-end"
-        [ngClass]="'col-' + getControlWidth(customField?.Type)"
+        [ngClass]="'col-' + getControlWidth($safeNavigationMigration(customField?.Type))"
       >
         <ng-container [ngSwitch]="customField.Type">
           <div *ngSwitchCase="'ElapsedDays'" class="row p-0 m-0">
@@ -330,19 +330,19 @@
           </div>
         </div>
       </div>
-      <div *ngSwitchDefault class="px-1 pb-1" [ngClass]="'col-' + getControlWidth(customField?.Type)">
+      <div *ngSwitchDefault class="px-1 pb-1" [ngClass]="'col-' + getControlWidth($safeNavigationMigration(customField?.Type))">
         <div class="row p-0 m-0">
           <div class="col-4 p-0 my-auto ControlLabel">
             <div class="custom-word-wrap-bw ControlLabel">
               {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
             </div>
           </div>
-          <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
+          <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType($safeNavigationMigration(customField?.Type))">
             <ng-container *ngSwitchCase="'DDL'">
               <cm-staticdropdown
                 [Id]="customFieldName"
                 [optionList]="options"
-                [value]="lookupForm?.controls[customFieldName]?.value"
+                [value]="$safeNavigationMigration(lookupForm?.controls[customFieldName]?.value)"
                 (dropdownValueChanged)="processLookupSearchBy($event, customFieldName)"
               ></cm-staticdropdown>
             </ng-container>
@@ -394,9 +394,10 @@
       [resizableColumns]="true"
       [columns]="results.ColumnHeaders"
       [scrollHeight]="paginationTableHeight + 'px'"
-      [(selection)]="selectedFocus"
+      [selection]="multiSelect ? selectedFocusMulti : selectedFocus"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="ID"
-      selectionMode="single"
+      [selectionMode]="multiSelect ? 'multiple' : 'single'"
       class="pt-3"
       #episodes
     >
@@ -537,8 +538,8 @@
         type="button"
         text="OK"
         class="text-nowrap button-pad float-end"
-        (click)="openFocus(); openingFocus = true"
-        [disabled]="!selectedFocus || openingFocus"
+        (click)="onOkClick()"
+        [disabled]="multiSelect ? !selectedFocusMulti?.length : !selectedFocus || openingFocus"
       ></sympl-primary-button>
     </div>
   </div>

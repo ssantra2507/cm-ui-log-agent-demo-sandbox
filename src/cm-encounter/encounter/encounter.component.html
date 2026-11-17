@@ -85,7 +85,7 @@
                   >
                     @if (!isLoading) {
                     <cm-encounter-encounter-general
-                      [theForm]="theForm?.get('GeneralTab')"
+                      [theForm]="$safeNavigationMigration(theForm?.get('GeneralTab'))"
                       [submittedInvalid]="submittedInvalid"
                       [functionCode]="functionCode"
                       [isLoading]="isLoading"

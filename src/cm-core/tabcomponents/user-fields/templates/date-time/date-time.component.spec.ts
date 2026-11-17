@@ -1,11 +1,47 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormlyDateTimeComponent } from './date-time.component';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
+import { Component, NO_ERRORS_SCHEMA, forwardRef, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ControlValueAccessor,
+  FormControl,
+  FormGroup,
+  NG_VALUE_ACCESSOR,
+  ReactiveFormsModule,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FormlyModule, FormlyFieldConfig } from '@ngx-formly/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
+
+/** Minimal `cm-date`/`cm-time` test doubles providing a ControlValueAccessor so `[formControl]` in
+ *  the real template resolves (the real controls pull in their full UIControlComponent dependency
+ *  chain, which is out of scope for this template-rendering test). */
+@Component({
+  standalone: false,
+  selector: 'cm-date',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmDateComponent), multi: true }],
+})
+class FakeCmDateComponent implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
+
+@Component({
+  standalone: false,
+  selector: 'cm-time',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FakeCmTimeComponent), multi: true }],
+})
+class FakeCmTimeComponent implements ControlValueAccessor {
+  writeValue(): void {}
+  registerOnChange(): void {}
+  registerOnTouched(): void {}
+}
 
 describe('DateTimeComponent', () => {
   let component: FormlyDateTimeComponent;
@@ -474,5 +510,108 @@ describe('DateTimeComponent', () => {
       component.showDateError = false;
       expect(component.checkDateValidation(true)).toBeTrue();
     });
+  });
+});
+
+// AB#1737699: both inline error spans (date sub-control and time sub-control) used to be gated by
+// `!(clikedsaveForm && rulesService.validationDisplayStatus$.value)`, which suppressed every error
+// type (not just required) right after Save, since every Save handler app-wide sets clikedsaveForm
+// and validationDisplayStatus$.value true together. The fix dropped that clause from both spans. A
+// separate top-level describe is used (not nested above) because that suite's TestBed overrides the
+// template with a stub `<div></div>` — these tests need the real one, and dateFC/timeFC (private,
+// created fresh in ngOnInit) are only accessible via `(component as any)` after ngOnInit has run.
+describe('FormlyDateTimeComponent - error message rendering (real template)', () => {
+  let component: FormlyDateTimeComponent;
+  let fixture: ComponentFixture<FormlyDateTimeComponent>;
+  let mockRulesService: any;
+
+  beforeEach(async () => {
+    mockRulesService = {
+      validationDisplayStatus$: new BehaviorSubject(false),
+      formsaveclickedStatus: new BehaviorSubject(false),
+      mandatoryStatusChange$: new Subject<string>().asObservable(),
+      gridNewRowFields: null,
+      context: {
+        ruleControlFields: new Map(),
+        userFields: new Map(),
+        formRawData: { Rules: [] },
+      },
+    };
+
+    await TestBed.configureTestingModule({
+      declarations: [FormlyDateTimeComponent, FakeCmDateComponent, FakeCmTimeComponent],
+      imports: [ReactiveFormsModule, FormlyModule.forRoot()],
+      providers: [CMValidators, { provide: RulesService, useValue: mockRulesService }],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  });
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(FormlyDateTimeComponent);
+    component = fixture.componentInstance;
+
+    const dateTimeControl = new FormControl('');
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const parentGroup = new FormGroup({ testDateTime: dateTimeControl });
+    const fieldProps = { label: 'Test DateTime', required: false, hideRequiredMarker: true };
+
+    component.field = {
+      key: 'testDateTime',
+      formControl: dateTimeControl,
+      templateOptions: fieldProps,
+      props: fieldProps,
+      data: {
+        fieldID: 'testDateTime',
+        fieldType: 'CombinedDateTime',
+        fieldWidth: '300px',
+        promptWidth: 'col-2',
+        field: { Column: 0 },
+        inGrid: false,
+      },
+    } as FormlyFieldConfig;
+    // ngOnInit creates dateFC/timeFC fresh and wires up ngDoCheck's formParent lookup; render once
+    // before forcing errors so the [formControl] directives' initial setUpControl() has already run
+    // (otherwise it recomputes validity and wipes a manually-set error back to null)
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    component.ngOnDestroy();
+    fixture.destroy();
+  });
+
+  it('should render the date error span for a non-required error even after a Save attempt', () => {
+    (component as any).dateFC.setErrors({ dateSyntax: true });
+    component.clikedsaveForm = true;
+    mockRulesService.validationDisplayStatus$.next(true);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeTruthy();
+  });
+
+  it('should render the time error span for a non-required error even after a Save attempt', () => {
+    (component as any).timeFC.setErrors({ invalidTime: true });
+    component.clikedsaveForm = true;
+    mockRulesService.validationDisplayStatus$.next(true);
+    fixture.detectChanges();
+    const spans = fixture.nativeElement.querySelectorAll('.text-invalid');
+    expect(spans.length).toBeGreaterThan(0);
+  });
+
+  it('should NOT render the date error span when the error is required (always excluded here)', () => {
+    (component as any).dateFC.setErrors({ required: true });
+    component.clikedsaveForm = true;
+    mockRulesService.validationDisplayStatus$.next(true);
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
+  });
+
+  it('should not render either error span when the field is inGrid, even if invalid', () => {
+    (component.field as any).data.inGrid = true;
+    (component as any).dateFC.setErrors({ dateSyntax: true });
+    fixture.detectChanges();
+    const span = fixture.nativeElement.querySelector('.text-invalid');
+    expect(span).toBeFalsy();
   });
 });

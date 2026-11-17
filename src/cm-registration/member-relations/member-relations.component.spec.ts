@@ -164,7 +164,7 @@ describe('MemberRelationsComponent', () => {
         'markTraversal',
         'cameFromWorklist',
       ],
-      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, loadAction: null }
+      { pillCloseEvent: new Subject(), accessArray: [], cmItemList: { OpenItems: [] }, pendingCancelPillIndex: null }
     );
     openItemsService.getItem.and.returnValue({ componentKey: '', name: '', route: '' } as never);
     openItemsService.getItemList.and.returnValue([]);
@@ -769,6 +769,25 @@ describe('MemberRelationsComponent', () => {
       component.finishSave();
 
       expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(component.memberRelationsEvent, null, 1);
+    });
+
+    it(`should strip secure-comment markers from the posted ExtScreenData but keep them on the component`, () => {
+      const live = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      };
+      component.extScreenData = live;
+      component.child = stubChild({ userFieldsData: () => live });
+
+      component.finishSave();
+
+      const sentExt = memberRelationsService.setMemberRelations.calls.mostRecent().args[1] as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
     });
 
     it(`should mark the User Fields form pristine after a successful save`, () => {

@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,6 +55,7 @@ export interface DashboardStorageEntity extends PillEntity {
   styleUrls: ['./dashboard.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     AlloyFormsModule,
     HeaderComponent,
@@ -709,7 +711,6 @@ export class DashboardComponent
 
   // Get array of color values used in given palette
   getPaletteColors(themeName: string = ''): unknown {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return getPalette(themeName).simpleSet;
   }
 

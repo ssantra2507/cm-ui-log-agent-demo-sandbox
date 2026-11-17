@@ -11,6 +11,7 @@ import {
   Output,
   ViewEncapsulation,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { AbstractControl, FormArray, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -49,6 +50,7 @@ import { ViewAgencyDetailsComponent } from './view-agency-details/view-agency-de
   imports: [CmCoreModule, CommonModule, PopoverModule],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './general-tab.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './general-tab.component.scss',
 })
 export class GeneralTabComponent

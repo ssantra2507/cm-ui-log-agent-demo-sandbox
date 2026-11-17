@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -50,6 +50,7 @@ interface fieldObject {
     </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [
     `
       .dynamicRadioControl {
@@ -84,7 +85,11 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
   /** Initialization routine for the RADIO GROUP component. It just checks for a pre-selected value and assigns it to a local variable.
    */
   ngOnInit() {
-    if (this.field.templateOptions.selectedValue) {
+    if (this.isInitialValueApplied) {
+      // Re-created after a parent tab was hidden/shown: keep the live value, since templateOptions.selectedValue
+      // is the load-time value and ngModel would push it back into the formControl.
+      this.selectedValue = this.formControl.value;
+    } else if (this.field.templateOptions.selectedValue) {
       this.selectedValue = this.field.templateOptions.selectedValue;
     } else if (this.form.value[this.field.id] || this.form.value[this.field.id] === 0) {
       this.selectedValue = this.field.templateOptions.selectedValue || this.form.value[this.field.id];
@@ -97,6 +102,7 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
     } else {
       this.selectedValue = null;
     }
+    this.markInitialValueApplied();
     this.uid = Date.now();
     /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe(() => {

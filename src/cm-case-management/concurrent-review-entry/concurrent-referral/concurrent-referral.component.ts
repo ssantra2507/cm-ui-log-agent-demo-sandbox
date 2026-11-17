@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, HostListener, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -17,6 +17,7 @@ import { Subscription } from 'rxjs';
   templateUrl: './concurrent-referral.component.html',
   styleUrl: './concurrent-referral.component.scss',
   imports: [CmCoreModule, CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ConcurrentReferralComponent implements OnInit, OnDestroy {
@@ -84,7 +85,6 @@ export class ConcurrentReferralComponent implements OnInit, OnDestroy {
 
     const paDate = this.referralForm?.get('DateToPA')?.value;
     const paTime = this.referralForm?.get('PATime')?.value;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     const dispoDate = this.referralForm?.get('DispositionDate')?.value;
     const dispoTime = this.referralForm?.get('DispositionTime')?.value;
     const dispositionField = this.referralForm?.get('HCMDisposition')?.value?.Name;

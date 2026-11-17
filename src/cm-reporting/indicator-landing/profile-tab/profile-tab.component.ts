@@ -21,7 +21,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ISymplDropdownOption, SymplLabelData } from '@symplr-ux/alloy-components';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { Observable, tap } from 'rxjs';
+import { Observable, take, tap } from 'rxjs';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
@@ -428,11 +428,14 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
       false
     );
 
-    this.modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    const modalRef = this.modalService.show(DictlookupSelectValueComponent, modalOptions);
+    this.modalRef = modalRef;
 
-    this.subSink.sink = this.modalService.onHidden.subscribe(() => {
-      if (this.modalRef?.content?.selectedData) {
-        // Selected data available in this.modalRef.content.selectedData
+    // Listen on this modal's own ref, not the service-wide onHidden stream (which fires for any modal).
+    // take(1) releases the subscription once this modal closes, so repeated opens don't accumulate listeners.
+    this.subSink.sink = modalRef.onHidden?.pipe(take(1)).subscribe(() => {
+      if (modalRef.content?.selectedData) {
+        // Selected data available in modalRef.content.selectedData
       }
     });
   }

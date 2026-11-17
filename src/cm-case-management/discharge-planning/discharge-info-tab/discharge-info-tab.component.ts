@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -23,6 +24,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
   templateUrl: './discharge-info-tab.component.html',
   styleUrl: './discharge-info-tab.component.scss',
   imports: [CmCoreModule, CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DischargeInfoTabComponent

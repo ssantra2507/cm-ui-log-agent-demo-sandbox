@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -39,6 +39,7 @@ import { CMValidators } from '../../classes/validators';
   standalone: false,
   selector: 'cm-core-processlookup',
   templateUrl: './processlookup.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./processlookup.component.scss'],
 })
 /**
@@ -108,6 +109,17 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
   navParams = {};
   /** Boolean if opening the focus */
   openingFocus = false;
+
+  /** When true, the results table lets the caller pick several episodes and return them via
+   *  multiSelectDone instead of navigating into the single selected one — used by report
+   *  criteria pickers (e.g. Focus Summary's Process/Entry Focus ID field). Set via
+   *  BsModalService initialState, same as focusDefn/functioncode above. Existing single-select
+   *  callers are unaffected since this defaults to false. */
+  multiSelect = false;
+  /** Emits the checked rows when the caller closes the dialog with OK in multi-select mode. */
+  multiSelectDone = new EventEmitter<EpisodeLUResultsEpisode[]>();
+  /** Selected rows in multi-select mode (parallel to selectedFocus, which single-select keeps using). */
+  selectedFocusMulti: EpisodeLUResultsEpisode[] = [];
 
   /** fieldMarkupText function to be local so that template can use it */
   fieldMarkupText = fieldMarkupText;
@@ -483,6 +495,26 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     this.focusSearch();
   }
 
+  /** Routes the results table's selection to whichever selection model is active. */
+  onSelectionChange(value: EpisodeLUResultsEpisode | EpisodeLUResultsEpisode[]): void {
+    if (this.multiSelect) {
+      this.selectedFocusMulti = (value as EpisodeLUResultsEpisode[]) ?? [];
+    } else {
+      this.selectedFocus = value as EpisodeLUResultsEpisode;
+    }
+  }
+
+  /** Footer OK button: emits the picked rows in multi-select mode, otherwise navigates as before. */
+  onOkClick(): void {
+    if (this.multiSelect) {
+      this.multiSelectDone.emit(this.selectedFocusMulti);
+      this.close();
+      return;
+    }
+    this.openFocus();
+    this.openingFocus = true;
+  }
+
   /** Open Focus Form */
   openFocus(episodeOID?) {
     this.openingFocus = true;
@@ -544,10 +576,19 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     if (this.lookupForm.value === '') {
       this.dateFromErrorText = this.dateToErrorText = '';
     } else {
-      this.dateFromErrorText = this.lookupForm.get('dateFrom')?.hasError('dateSyntax') ? 'Invalid date' : '';
-      this.dateToErrorText = this.lookupForm.get('dateTo')?.hasError('dateBeforeEvent')
+      const dateFrom = this.lookupForm.get('dateFrom');
+      this.dateFromErrorText = dateFrom?.hasError('yearTooLow')
+        ? 'Date cannot be before 1/1/1800.'
+        : dateFrom?.hasError('dateSyntax')
+        ? 'Invalid date'
+        : '';
+
+      const dateTo = this.lookupForm.get('dateTo');
+      this.dateToErrorText = dateTo?.hasError('dateBeforeEvent')
         ? 'Must be after From date'
-        : this.lookupForm.get('dateTo')?.hasError('dateSyntax')
+        : dateTo?.hasError('yearTooLow')
+        ? 'Date cannot be before 1/1/1800.'
+        : dateTo?.hasError('dateSyntax')
         ? 'Invalid date'
         : '';
     }

@@ -11,6 +11,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   effect,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -62,7 +63,7 @@ import { BehaviorSubject, Subscription, delay, filter, finalize, forkJoin, map, 
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
 import { DocumentService } from 'src/cm-services/core/document.service';
-import { Utilities, isEmpty, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isEmpty, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -134,6 +135,7 @@ export enum TabNames {
   encapsulation: ViewEncapsulation.None,
   templateUrl: './concurrent-review-entry.component.html',
   styleUrl: './concurrent-review-entry.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DatePipe],
 })
 export class ConcurrentReviewEntryComponent
@@ -363,6 +365,7 @@ export class ConcurrentReviewEntryComponent
   }
 
   ngAfterViewInit() {
+    this.checkPendingCancel();
     setTimeout(() => {
       this.registerForSidebarDocument();
       this.sidebarCommentService?.setDocumentSidebarStatus(false);
@@ -410,13 +413,11 @@ export class ConcurrentReviewEntryComponent
   protected assignArrayTemplate(propertyName: string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData?.ConcurrentReviews) {
       if (!this.theData?.ConcurrentReviews[0][propertyName]) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
       // Remove any pre-existing form array data from previously accessed review entries
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
       formArray.clear();
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i <= this.theData[propertyName]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -426,7 +427,6 @@ export class ConcurrentReviewEntryComponent
     if (this.theData) {
       (this.theForm?.get(propertyName) as UntypedFormArray).clear();
       const formArray = this.theForm?.get(propertyName) as UntypedFormArray;
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string]?.length; i++) {
         formArray.push(this.fb.group(propertyTemplate));
       }
@@ -482,6 +482,12 @@ export class ConcurrentReviewEntryComponent
         this.payerInfo = response?.Data?.Payers || [];
         this.seriesExtScreenData = response?.SeriesExtendedScreenData;
         this.episodeExtScreenData = response?.EpisodeExtendedScreenData;
+        // Setup AppVars for Series user fields - assignFields runs before loadTheData completes,
+        // so Series ExtScreenID must be subscribed manually after data loads
+        if (this.theData?.ExtScreenID) {
+          this.userFieldExtraKeys.push(this.theData.ExtScreenID);
+          this.setupAppVarsWithPromise({ ExtScreenID: this.theData.ExtScreenID }, this.theForm).subscribe();
+        }
         this.reviewDate = this.theData?.ConcurrentReviews[0]?.DateOfReview;
         this.status = this.theData?.ConcurrentReviews[0]?.Completed
           ? this.theData?.ConcurrentReviews[0]?.Completed
@@ -755,8 +761,8 @@ export class ConcurrentReviewEntryComponent
     const concurrentData: HCMConcurrentReview = this.buildModelData();
     let postReviewData: HCMConcurrentReviewHCMExtendedScreen = {
       Data: concurrentData,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
       SaveOnly: this.saveOnly,
     };
     this.rulesService.setValidationDisplayStatus(true);
@@ -871,7 +877,12 @@ export class ConcurrentReviewEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
+    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
+    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
       this.concurrentaccesslogID = response;
     });
   }
@@ -985,7 +996,7 @@ export class ConcurrentReviewEntryComponent
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
     this.isAccordionExpanded['seriesDetailsAccordion'] ? '' : this.toggleExpandCollapseBtn('seriesDetailsAccordion');
     this.symplrAccordionState = this.subtabInvalidTabID;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions, @typescript-eslint/dot-notation
+    // eslint-disable-next-line @typescript-eslint/dot-notation
     if (!this.theForm?.valid && !this.isAccordionExpanded['detailsAccordion']) {
       this.toggleExpandCollapseBtn('detailsAccordion');
     }

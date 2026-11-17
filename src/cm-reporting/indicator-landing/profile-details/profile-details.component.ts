@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { formatDate, NgStyle } from '@angular/common';
 import { UntypedFormBuilder } from '@angular/forms';
@@ -80,6 +81,7 @@ import {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './profile-details.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile-details.component.scss',
 })
 export class ProfileDetailsComponent
@@ -363,6 +365,7 @@ export class ProfileDetailsComponent
           this.saveDataToSessionStorage();
           this.dataLoaded.set(true);
           this.spinner.hide();
+          this.checkIndicatorSecurityRestrictions();
         }
       },
       error: () => {
@@ -434,6 +437,7 @@ export class ProfileDetailsComponent
         this.saveDataToSessionStorage();
         this.dataLoaded.set(true);
         this.spinner.hide();
+        this.checkIndicatorSecurityRestrictions();
       },
       error: (error) => {
         console.error('Error loading additional batches:', error);
@@ -448,8 +452,108 @@ export class ProfileDetailsComponent
         this.saveDataToSessionStorage();
         this.dataLoaded.set(true);
         this.spinner.hide();
+        this.checkIndicatorSecurityRestrictions();
       },
     });
+  }
+
+  /**
+   * Legacy RINDView.vb:4236-4273 (FormDataLoad) — after the profile grid finishes loading, check whether
+   * the signed-in user's security hid any indicators from this profile and, if so, offer to show which ones.
+   */
+  private checkIndicatorSecurityRestrictions(): void {
+    const userCode = this.authenticationService.getUser()?.Code;
+    const profileOID = this.payload?.Profile?.OID;
+    if (!userCode || !profileOID) return;
+
+    this.subSink.sink = this.indicatorService.userIndRestrictions(JSON.stringify(userCode)).subscribe({
+      next: (restriction) => {
+        if (restriction !== 'Y') return;
+
+        this.subSink.sink = this.indicatorService
+          .indProfSeclistGet({ UserOID: userCode, ProfileOID: Number(profileOID) })
+          .subscribe({
+            next: (indicatorList) => {
+              const restrictedIndicators = (indicatorList || '').replace(/^,/, '');
+              if (!restrictedIndicators) return;
+              this.showRestrictedIndicatorsWarning(restrictedIndicators, userCode);
+            },
+          });
+      },
+    });
+  }
+
+  private showRestrictedIndicatorsWarning(restrictedIndicators: string, userCode: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message:
+          'Your security is preventing one or more Indicators from displaying.\n\n' +
+          'View list of restricted Indicators now?',
+        iconDisplay: false,
+        responseButtons: [
+          { text: 'Yes', value: 'yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'No', value: 'no', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (modalRef.content.formsaved && modalRef.content.value === 'yes') {
+        this.showRestrictedIndicatorsList(restrictedIndicators, userCode);
+      }
+    });
+  }
+
+  private showRestrictedIndicatorsList(restrictedIndicators: string, userCode: string): void {
+    const indicatorNames = restrictedIndicators.split(',');
+    const introLines = [
+      `Profile: ${this.payload?.Profile?.Name || ''}`,
+      `User: ${userCode}`,
+      '',
+      'The following Indicators have been hidden from the selected Profile due to user and role securities:',
+      '',
+    ];
+    const plainText = [...introLines, ...indicatorNames].join('\n');
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: [...introLines, ...indicatorNames].join('<br>'),
+        iconDisplay: false,
+        responseButtons: [
+          {
+            text: 'Copy as text',
+            value: 'copy',
+            buttonType: MessageButtonType.tertiary,
+            action: MessageAction.action,
+            icon: 'si-text',
+          },
+          { text: 'Close', value: 'close', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = modalRef.content.actionClicked.subscribe((value) => {
+      if (value === 'copy') {
+        this.copyRestrictedIndicatorsAsText(plainText);
+      }
+    });
+  }
+
+  private copyRestrictedIndicatorsAsText(text: string): void {
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.toastService.genericToast('Data copied as text', 'You can now paste it anywhere you need.', 'success');
+      },
+      (err) => {
+        console.error('Failed to copy data:', err);
+        this.toastService.genericToast('Failed to copy data as text', 'Please try again.', 'error');
+      }
+    );
   }
 
   onCommentChange(event: Event): void {
@@ -1335,9 +1439,20 @@ export class ProfileDetailsComponent
       headerRow[col.Label] = col.Label;
     });
 
-    const exportableRows = rows.filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow);
+    // Legacy's Report-Format export keeps every on-screen row, including Label rows (the red
+    // "Display Properties" title line) and the blank spacer rows produced by a profile's "No. of
+    // lines to Skip" setting (AB#1795143) — only sub-heading rows are a presentation-only artifact
+    // with no legacy export equivalent, so only those stay excluded.
+    const exportableRows = rows.filter((r) => !r.isSubHeading);
     const dataRows = exportableRows.map((row) => {
-      const obj: Record<string, string> = { Indicator: row.indicator };
+      // Crosstab variable rows are indented on screen via the `.indicator-child` CSS class
+      // (profile-details.component.html:124) — Excel has no equivalent, and a literal tab
+      // character renders inconsistently (often collapsed/invisible) depending on the viewer,
+      // so 4 literal spaces reproduce the same visual indent in the exported cell instead
+      // (AB#1795143 follow-up).
+      const obj: Record<string, string> = {
+        Indicator: row.isCrossTabChild ? `    ${row.indicator}` : row.indicator,
+      };
       if (this.showFacilityColumn()) {
         obj.Facility = row.facility || '';
       }
@@ -1350,9 +1465,80 @@ export class ProfileDetailsComponent
       return obj;
     });
 
-    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile', [], (worksheet) =>
-      this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows)
+    const preRows = this.buildExcelHeaderLines();
+    const postRows = this.buildExcelFooterLines();
+    const rowOffset = preRows.length + 2; // preRows, then headerRow (row preRows.length + 1), then data rows
+
+    // Worksheet tab name matches legacy's `ExcelApp.WorksheetName = "Profile Export Data"`
+    // (RINDView.vb:1777) — the sheet title is otherwise the Profile Title, not the tab label (AB#1795143).
+    Utilities.exportToExcelFile(
+      [...preRows, headerRow, ...dataRows, ...postRows],
+      this.profileTitle() || 'Profile',
+      [],
+      (worksheet) => this.applyExcelRowFormatting(worksheet as Worksheet, exportableRows, rowOffset),
+      false,
+      'Profile Export Data'
     );
+  }
+
+  /**
+   * Profile Title + Facility summary lines written ahead of the grid, mirroring legacy's
+   * `ExcelHeaderDataSet`/Report-Format header (`RINDView.vb:1783-1804`). The Facility line is
+   * omitted when multiple specific facilities are selected — the grid's own Facility column
+   * already carries that breakdown, same as legacy's `sCol = "C"` branch (AB#1795143).
+   */
+  private buildExcelHeaderLines(): Record<string, string>[] {
+    const lines: Record<string, string>[] = [{ Indicator: `Profile Title: ${this.profileTitle()}` }];
+
+    if (!this.showFacilityColumn()) {
+      const facilities = this.payload?.Facilities;
+      const facilityLine =
+        facilities?.AllFacilities && !facilities?.Facilities?.length
+          ? 'Facility: All Facilities'
+          : `Facility: ${facilities?.Facilities?.[0]?.Name || ''}`;
+      lines.push({ Indicator: facilityLine });
+    }
+
+    lines.push({}); // blank separator row before the grid, matching legacy's nRow += 1
+    return lines;
+  }
+
+  /**
+   * Comments (Notes) and Confidentiality Statement, appended after the grid when visible on
+   * screen — mirrors legacy's visibility-gated append (`RINDView.vb:2283-2298`). Each multi-line
+   * value becomes one row per line, same as legacy's `GetComments` line split.
+   */
+  private buildExcelFooterLines(): Record<string, string>[] {
+    const lines: Record<string, string>[] = [];
+
+    if (this.showNotes() && this.profileComment()) {
+      lines.push({});
+      this.splitTextLines(this.profileComment()).forEach((line) => lines.push({ Indicator: line }));
+    }
+
+    if (this.showConfidentialityStatement()) {
+      lines.push({});
+      this.splitTextLines(this.confidentialityStatement()).forEach((line) => lines.push({ Indicator: line }));
+    }
+
+    return lines;
+  }
+
+  /**
+   * Splits a multi-line field into rows, dropping leading/trailing blank lines so a field whose
+   * stored text starts/ends with a stray newline doesn't add an extra blank row on top of the
+   * separator `buildExcelFooterLines` already inserts between sections (AB#1795143 follow-up).
+   * An intentional blank line *inside* the text (e.g. a paragraph break the user typed) is kept.
+   */
+  private splitTextLines(text: string): string[] {
+    const lines = text.split('\n');
+    while (lines.length && lines[0] === '') {
+      lines.shift();
+    }
+    while (lines.length && lines[lines.length - 1] === '') {
+      lines.pop();
+    }
+    return lines;
   }
 
   /**
@@ -1360,18 +1546,19 @@ export class ProfileDetailsComponent
    * columns) onto the exported workbook — legacy's Export to Excel carries the indicator's Display
    * Properties through, so a row customized there keeps its look in the spreadsheet (AB#1785968 follow-up).
    * ExcelJS font size is already in points, so unlike the on-screen CSS px conversion, `parseFontSize` is
-   * used directly. Row 1 is the header; data rows start at ExcelJS's 1-based row 2.
+   * used directly. `rowOffset` is the ExcelJS 1-based row of the first data row — the Profile Title/Facility
+   * header lines `exportToExcel` now prepends (AB#1795143) push the grid down from the old fixed row 2.
    *
    * `eachCell` is called with `{ includeEmpty: true }` — without it, ExcelJS's default `eachCell` skips
    * any cell whose value is `null`/`undefined` (`row.js: eachCell()`), so a blank value cell (e.g. a column
    * with no value for this indicator) would be left with no font at all, visibly breaking the uniform
    * row-level look `getRowStyle` guarantees on screen.
    */
-  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[]): void {
+  private applyExcelRowFormatting(worksheet: Worksheet, exportableRows: ProfileTableRow[], rowOffset: number): void {
     exportableRows.forEach((row, index) => {
       const flags = parseFontStyle(row.fontStyle);
       const argb = `FF${decodeLegacyColor(row.color).replace('#', '').toUpperCase()}`;
-      worksheet.getRow(index + 2).eachCell({ includeEmpty: true }, (cell) => {
+      worksheet.getRow(index + rowOffset).eachCell({ includeEmpty: true }, (cell) => {
         cell.font = {
           name: row.fontName || DEFAULT_FONT_NAME,
           size: parseFontSize(row.fontSize),

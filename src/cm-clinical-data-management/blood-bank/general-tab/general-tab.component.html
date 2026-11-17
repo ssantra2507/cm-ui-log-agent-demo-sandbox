@@ -62,7 +62,7 @@
         >
           <span class="cm-twisty-icon accordion-icon">
             <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.TransfusionDetails"></sympl-icon>
-            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.TransfusionDetails"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="$safeNavigationMigration(isAccordionExpanded?.TransfusionDetails)"></sympl-icon>
           </span>
           <span class="accordion-header modal-title">Transfusion Details</span>
         </div>
@@ -76,16 +76,16 @@
           <div class="row pt-2">
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Units</label>
-              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsOrdered')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsOrdered"></cm-text>
-              @if (hasError(currentComponent?.get('UnitsOrdered'))) {
-              <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsOrdered')) }}</span>
+              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError($safeNavigationMigration(currentComponent?.get('UnitsOrdered'))) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsOrdered"></cm-text>
+              @if (hasError($safeNavigationMigration(currentComponent?.get('UnitsOrdered')))) {
+              <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(currentComponent?.get('UnitsOrdered'))) }}</span>
               }
             </div>
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Wasted</label>
-              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsWasted')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsWasted"></cm-text>
-              @if (hasError(currentComponent?.get('UnitsWasted'))) {
-              <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsWasted')) }}</span>
+              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError($safeNavigationMigration(currentComponent?.get('UnitsWasted'))) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsWasted"></cm-text>
+              @if (hasError($safeNavigationMigration(currentComponent?.get('UnitsWasted')))) {
+              <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(currentComponent?.get('UnitsWasted'))) }}</span>
               }
             </div>
             <div class="col-md-4 d-flex align-items-end checkbox-cell">
@@ -112,7 +112,7 @@
                 [Isdisabled]="isInquiry ? true : null"
                 [optionList]="justifiedOptions"
                 [showClear]="true"
-                [value]="currentComponent?.get('Justified')?.value"
+                [value]="$safeNavigationMigration(currentComponent?.get('Justified')?.value)"
                 (dropdownValueChanged)="onJustifiedChanged($event)"
                 [attr.data-testid]="testIds.cmStaticdropdown"
               ></cm-staticdropdown>
@@ -177,7 +177,7 @@
               [expandedRowIndex]="reactionsExpandedRow"
               (getExpandedRowIndexFromStore)="onReactionExpandedRowChanged($event)"
               (selectedRowIndex)="onReactionRowSelected($event)"
-              (collapseAttempted)="onChildCollapseAttempted(reactions?.at(selectedReactionIndex))"
+              (collapseAttempted)="onChildCollapseAttempted($safeNavigationMigration(reactions?.at(selectedReactionIndex)))"
               [attr.data-testid]="testIds.cmAppGrid2"
             >
               <label class="heading-xsmall align-middle">Transfusion Reaction Details</label>
@@ -219,7 +219,7 @@
         >
           <span class="cm-twisty-icon accordion-icon">
             <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.TestResults"></sympl-icon>
-            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.TestResults"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="$safeNavigationMigration(isAccordionExpanded?.TestResults)"></sympl-icon>
           </span>
           <span class="accordion-header modal-title">Blood Bank Test Results</span>
         </div>
@@ -237,7 +237,7 @@
               [expandedRowIndex]="testsExpandedRow"
               (getExpandedRowIndexFromStore)="onTestExpandedRowChanged($event)"
               (selectedRowIndex)="onTestRowSelected($event)"
-              (collapseAttempted)="onChildCollapseAttempted(tests?.at(selectedTestIndex))"
+              (collapseAttempted)="onChildCollapseAttempted($safeNavigationMigration(tests?.at(selectedTestIndex)))"
               [attr.data-testid]="testIds.cmAppGrid3"
             >
               <label class="heading-xsmall align-middle">Blood bank test results and findings</label>
@@ -261,7 +261,7 @@
         >
           <span class="cm-twisty-icon accordion-icon">
             <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.ReviewDisposition"></sympl-icon>
-            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.ReviewDisposition"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="$safeNavigationMigration(isAccordionExpanded?.ReviewDisposition)"></sympl-icon>
           </span>
           <span class="accordion-header modal-title">Review &amp; Disposition</span>
         </div>
@@ -279,7 +279,7 @@
               [expandedRowIndex]="reviewsExpandedRow"
               (getExpandedRowIndexFromStore)="onReviewExpandedRowChanged($event)"
               (selectedRowIndex)="onReviewRowSelected($event)"
-              (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
+              (collapseAttempted)="onChildCollapseAttempted($safeNavigationMigration(reviews?.at(selectedReviewIndex)))"
               [attr.data-testid]="testIds.cmAppGrid4"
             >
               <label class="heading-xsmall align-middle">Review outcomes and disposition details</label>
@@ -288,7 +288,7 @@
 
           <!-- Dependent Details Comments — one editor bound to the selected review row (CF-017) -->
           @if (reviews?.length && reviews?.at(selectedReviewIndex)) {
-          <div class="row pt-2" [formGroup]="reviews?.at(selectedReviewIndex)">
+          <div class="row pt-2" [formGroup]="$safeNavigationMigration(reviews?.at(selectedReviewIndex))">
             <div class="col-md-12">
               <cm-comment
                 formControlName="ReviewComments"
@@ -339,11 +339,11 @@
           formControlName="Tracer"
           [readonly]="isInquiry"
           [maxlength]="100"
-          [cmclass]="hasError(theForm?.get('Tracer')) ? 'form-icon-field-invalid' : ''"
+          [cmclass]="hasError($safeNavigationMigration(theForm?.get('Tracer'))) ? 'form-icon-field-invalid' : ''"
           [attr.data-testid]="testIds.tracer"
         ></cm-text>
-        @if (hasError(theForm?.get('Tracer'))) {
-        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+        @if (hasError($safeNavigationMigration(theForm?.get('Tracer')))) {
+        <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(theForm?.get('Tracer'))) }}</span>
         }
       </div>
       }
@@ -368,11 +368,11 @@
             container="body"
             [readonly]="isInquiry"
             [id]="'cm_Component' + index"
-            [cmclass]="hasError(grid?.get('Component')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('Component'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.component + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get('Component'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Component')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('Component')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Component'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -388,9 +388,9 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>No. Transfusion</label>
-          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(grid?.get('UnitsTransfused')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsTransfused + '-' + index"></cm-text>
-          @if (hasError(grid?.get('UnitsTransfused'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('UnitsTransfused')) }}</span>
+          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError($safeNavigationMigration(grid?.get('UnitsTransfused'))) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.unitsTransfused + '-' + index"></cm-text>
+          @if (hasError($safeNavigationMigration(grid?.get('UnitsTransfused')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('UnitsTransfused'))) }}</span>
           }
         </div>
       </div>
@@ -400,11 +400,11 @@
           <cm-date
             formControlName="DateOfTransfusion"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get('DateOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('DateOfTransfusion'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfTransfusion + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('DateOfTransfusion'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTransfusion')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('DateOfTransfusion')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateOfTransfusion'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -412,11 +412,11 @@
           <cm-time
             formControlName="TimeOfTransfusion"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get('TimeOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('TimeOfTransfusion'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.timeOfTransfusion + '-' + index"
           ></cm-time>
-          @if (hasError(grid?.get('TimeOfTransfusion'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('TimeOfTransfusion')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('TimeOfTransfusion')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('TimeOfTransfusion'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4"></div>
@@ -454,18 +454,18 @@
             container="body"
             [readonly]="isInquiry"
             [id]="'cm_Reaction' + index"
-            [cmclass]="hasError(grid?.get('Reaction')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('Reaction'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.reaction + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get('Reaction'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Reaction')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('Reaction')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Reaction'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Unit ID Number</label>
-          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34" [cmclass]="hasError(grid?.get('IDNumber')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.idNumber + '-' + index"></cm-text>
-          @if (hasError(grid?.get('IDNumber'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('IDNumber')) }}</span>
+          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34" [cmclass]="hasError($safeNavigationMigration(grid?.get('IDNumber'))) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.idNumber + '-' + index"></cm-text>
+          @if (hasError($safeNavigationMigration(grid?.get('IDNumber')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('IDNumber'))) }}</span>
           }
         </div>
         <div class="col-md-4 d-flex align-items-end checkbox-cell">
@@ -489,11 +489,11 @@
             formControlName="DateOfTest"
             [readonly]="isInquiry"
             [id]="'cm_DateOfTest' + index"
-            [cmclass]="hasError(grid?.get('DateOfTest')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('DateOfTest'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfTest + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('DateOfTest'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTest')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('DateOfTest')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateOfTest'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -504,18 +504,18 @@
             fieldLabelText="Test"
             container="body"
             [readonly]="isInquiry"
-            [cmclass]="hasError(grid?.get('Test')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('Test'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.test + '-' + index"
           ></cm-dictionary>
-          @if (hasError(grid?.get('Test'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Test')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('Test')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Test'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Result</label>
-          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30" [cmclass]="hasError(grid?.get('Result')) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.result + '-' + index"></cm-text>
-          @if (hasError(grid?.get('Result'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Result')) }}</span>
+          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30" [cmclass]="hasError($safeNavigationMigration(grid?.get('Result'))) ? 'form-icon-field-invalid' : ''" [attr.data-testid]="testIds.result + '-' + index"></cm-text>
+          @if (hasError($safeNavigationMigration(grid?.get('Result')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Result'))) }}</span>
           }
         </div>
       </div>
@@ -536,11 +536,11 @@
             formControlName="DateOfReview"
             [readonly]="isInquiry"
             [id]="'cm_DateOfReview' + index"
-            [cmclass]="hasError(grid?.get('DateOfReview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="hasError($safeNavigationMigration(grid?.get('DateOfReview'))) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.dateOfReview + '-' + index"
           ></cm-date>
-          @if (hasError(grid?.get('DateOfReview'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfReview')) }}</span>
+          @if (hasError($safeNavigationMigration(grid?.get('DateOfReview')))) {
+          <span class="d-block text-invalid">{{ validationError($safeNavigationMigration(grid?.get('DateOfReview'))) }}</span>
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">

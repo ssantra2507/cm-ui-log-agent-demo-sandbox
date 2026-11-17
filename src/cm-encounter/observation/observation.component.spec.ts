@@ -59,6 +59,7 @@ describe('ObservationComponent', () => {
 
     authServiceMock = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+    authServiceMock.loggingOut = false;
 
     helpServiceMock = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     toastServiceMock = jasmine.createSpyObj('ToastNotificationService', ['successToast', 'ErrorToast', 'genericToast']);
@@ -83,6 +84,7 @@ describe('ObservationComponent', () => {
     });
     openItemsServiceMock.accessArray = [];
     openItemsServiceMock.pillCloseEvent = new Subject();
+    openItemsServiceMock.pendingCancelPillIndex = null;
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],
@@ -647,6 +649,25 @@ describe('ObservationComponent', () => {
       (component as any).saveData();
 
       expect(handleErrorSpy).toHaveBeenCalledWith('boom', 'Unable to save the form');
+    });
+
+    // Verifies secure-comment $C(4) markers are stripped from the posted ExtScreenData only, not from component state
+    it('should strip secure-comment markers from the saved ExtScreenData but keep them on the component', () => {
+      observationServiceMock.setObservation.and.returnValue(of(42));
+      component.extScreenData = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+
+      (component as any).saveData();
+
+      const sentExt = observationServiceMock.setObservation.calls.mostRecent().args[1] as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
     });
   });
 

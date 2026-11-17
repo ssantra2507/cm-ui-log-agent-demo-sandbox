@@ -4,6 +4,7 @@ import {
   EventEmitter,
   Output,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -27,6 +28,7 @@ import { GeneralTestIds } from './general.testids';
   // AlloyFormsModule provides BooleanValueAccessorDirective (selector: sympl-check-box) so
   // <sympl-check-box formControlName="CodeArrest"> binds two-way and marks the control dirty.
   imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class EmergencyRoomGeneralComponent extends MidasTabComponent<EmergencyRoom> {

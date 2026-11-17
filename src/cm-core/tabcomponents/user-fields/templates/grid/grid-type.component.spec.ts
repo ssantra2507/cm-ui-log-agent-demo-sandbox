@@ -531,46 +531,50 @@ describe('DatatableTypeComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
-    it('should set bodyHeight when table and fieldHeight exist', () => {
+    it('should set bodyHeight and remove fixed-header from its own table element', () => {
       component.ngOnInit();
       (component.field as any).data.field.FieldHeight = 300;
-      component.table = { bodyComponent: { _bodyHeight: '' } };
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      mockElement.classList.add('fixed-header');
-      document.body.appendChild(mockElement);
+      const tableElement = document.createElement('div');
+      tableElement.classList.add('fixed-header');
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: tableElement };
 
       component.ngAfterViewInit();
 
       expect(component.table.bodyComponent._bodyHeight).toBe('300px');
-      expect(mockElement.classList.contains('fixed-header')).toBeFalse();
-      document.body.removeChild(mockElement);
+      expect(tableElement.classList.contains('fixed-header')).toBeFalse();
     });
 
     it('should use rows when FieldHeight is not set', () => {
       component.ngOnInit();
       (component.field as any).data.field.FieldHeight = undefined;
       (component.field as any).data.rows = 200;
-      component.table = { bodyComponent: { _bodyHeight: '' } };
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      document.body.appendChild(mockElement);
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: document.createElement('div') };
 
       component.ngAfterViewInit();
 
       expect(component.table.bodyComponent._bodyHeight).toBe('200px');
-      document.body.removeChild(mockElement);
     });
 
-    it('should not set bodyHeight when table has no bodyComponent', () => {
+    it('should not throw when the datatable is not rendered (no rows/columns) and no #grid exists', () => {
       component.ngOnInit();
-      component.table = null;
-      const mockElement = document.createElement('div');
-      mockElement.id = 'grid';
-      document.body.appendChild(mockElement);
+      component.table = undefined;
+      expect(document.getElementById('grid')).toBeNull();
 
       expect(() => component.ngAfterViewInit()).not.toThrow();
-      document.body.removeChild(mockElement);
+    });
+
+    it('should not touch another grid on the page that shares id="grid"', () => {
+      component.ngOnInit();
+      const otherGrid = document.createElement('div');
+      otherGrid.id = 'grid';
+      otherGrid.classList.add('fixed-header');
+      document.body.appendChild(otherGrid);
+      component.table = { bodyComponent: { _bodyHeight: '' }, element: document.createElement('div') };
+
+      component.ngAfterViewInit();
+
+      expect(otherGrid.classList.contains('fixed-header')).toBeTrue();
+      document.body.removeChild(otherGrid);
     });
   });
 
@@ -1190,6 +1194,40 @@ describe('DatatableTypeComponent', () => {
       expect(setCurrentRow).toHaveBeenCalledWith(0);
       expect(setCurrentRow).toHaveBeenCalledWith(1);
     }));
+
+    // ── Grid rule row tracking: the blank last row must not steal the current row ──
+
+    it('should not move the current row to the blank last row when addGridRow clears it', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[1]);
+      component.clearItem(fa.controls[1]);
+      tick(100);
+
+      expect(setCurrentRow).not.toHaveBeenCalled();
+    }));
+
+    it('should still move the current row to a non-last row cleared to empty', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[0]);
+      fa.controls[0].get('col1').setValue('');
+      tick(100);
+
+      expect(setCurrentRow).toHaveBeenCalledWith(0);
+    }));
   });
 
   describe('findInvalidControls', () => {
@@ -1214,6 +1252,39 @@ describe('DatatableTypeComponent', () => {
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
       expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
+    });
+
+    // AB#1737699: a CombinedDateTime grid column's actual yearTooHigh validator runs on the
+    // `dt-{key}-date` sub-control, not the parent control itself — the parent never gets the error
+    // directly, so the fallback check must look at the sub-control for CombinedDateTime columns.
+    it('should push YearTooHigh via the CombinedDateTime date sub-control fallback when the parent control has no error of its own', () => {
+      component.ngOnInit();
+      (component as any).to.columns[0].field = { Type: 'CombinedDateTime' };
+      const fa = component.field.formControl as UntypedFormArray;
+      const row = fa.controls[0] as UntypedFormGroup;
+      row.addControl('dt-col1-date', new UntypedFormControl(''));
+      row.markAsDirty();
+      row.controls['col1'].setErrors(null);
+      row.controls['dt-col1-date'].setErrors({ yearTooHigh: true });
+      mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
+      (component as any).gridErrors = [];
+      (component as any).findInvalidControls(row, 0, false);
+      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
+    });
+
+    it('should NOT apply the CombinedDateTime sub-control fallback to a non-CombinedDateTime column', () => {
+      component.ngOnInit();
+      // to.columns[0].field.Type defaults to 'TextSingle' per buildFieldConfig()
+      const fa = component.field.formControl as UntypedFormArray;
+      const row = fa.controls[0] as UntypedFormGroup;
+      row.addControl('dt-col1-date', new UntypedFormControl(''));
+      row.markAsDirty();
+      row.controls['col1'].setErrors(null);
+      row.controls['dt-col1-date'].setErrors({ yearTooHigh: true });
+      mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
+      (component as any).gridErrors = [];
+      (component as any).findInvalidControls(row, 0, false);
+      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeFalse(); // YearTooHigh
     });
 
     it('should push InvalidTime error when control has invalidTime error', () => {

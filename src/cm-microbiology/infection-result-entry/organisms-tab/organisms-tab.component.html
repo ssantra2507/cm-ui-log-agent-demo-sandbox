@@ -35,11 +35,11 @@
               fieldLabelText="Organism"
               formControlName="Organism"
               [readonly]="isInquiry()"
-              [id]="'cm_' + tableData[0]?.formControl + index"
+              [id]="'cm_' + $safeNavigationMigration(tableData[0]?.formControl) + index"
               [cmclass]="grid?.get('Organism')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
             @if (grid?.get('Organism')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Organism')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('Organism'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper">
@@ -50,7 +50,7 @@
               fieldLabelText="Method"
               formControlName="Method"
               [readonly]="isInquiry()"
-              [id]="'cm_' + tableData[1]?.formControl + index"
+              [id]="'cm_' + $safeNavigationMigration(tableData[1]?.formControl) + index"
               cmclass="form-icon-field"
             ></cm-dictionary>
           </div>
@@ -114,11 +114,11 @@
               fieldLabelText="Lab antimicrobial"
               formControlName="LabAntimicrobial"
               [readonly]="isInquiry()"
-              [id]="'cm_' + susceptibilityTableData[0]?.formControl + index"
+              [id]="'cm_' + $safeNavigationMigration(susceptibilityTableData[0]?.formControl) + index"
               [cmclass]="grid?.get('LabAntimicrobial')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
             @if (grid?.get('LabAntimicrobial')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('LabAntimicrobial')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('LabAntimicrobial'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper pr-3">
@@ -126,12 +126,12 @@
             <cm-text
               formControlName="ResultValue"
               [readonly]="isInquiry()"
-              [id]="'cm_' + susceptibilityTableData[1]?.formControl + index"
+              [id]="'cm_' + $safeNavigationMigration(susceptibilityTableData[1]?.formControl) + index"
               [maxlength]="50"
               [cmclass]="grid?.get('ResultValue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-text>
             @if (grid?.get('ResultValue')?.invalid) {
-            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ResultValue')) }}</span>
+            <span class="d-block hasTexError text-invalid">{{ validationError($safeNavigationMigration(grid?.get('ResultValue'))) }}</span>
             }
           </div>
           <div class="form-group col-md form-icon-wrapper">
@@ -142,7 +142,7 @@
               fieldLabelText="Sensitivity"
               formControlName="Resistance"
               [readonly]="isInquiry()"
-              [id]="'cm_' + susceptibilityTableData[2]?.formControl + index"
+              [id]="'cm_' + $safeNavigationMigration(susceptibilityTableData[2]?.formControl) + index"
               cmclass="form-icon-field"
             ></cm-dictionary>
           </div>

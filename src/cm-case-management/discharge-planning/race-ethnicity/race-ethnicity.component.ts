@@ -1,6 +1,5 @@
-/* eslint-disable @typescript-eslint/prefer-for-of */
 
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, dischargeGridStateManagement, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -17,6 +16,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './race-ethnicity.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './race-ethnicity.component.scss',
 })
 export class RaceEthnicityComponent implements OnInit {

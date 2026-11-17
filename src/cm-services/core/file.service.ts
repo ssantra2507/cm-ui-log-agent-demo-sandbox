@@ -40,7 +40,6 @@ export class FileService {
    * @returns File
    */
   public openFile(fileOID: number, fileExtn: string) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.previewFile(fileOID, fileExtn);
   }
 
