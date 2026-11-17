@@ -21,15 +21,52 @@
   width: 1.25rem !important;
 }
 
+// width !important: overrides the template's inline calc(100% + 1px), which on ngx-datatable 25 made the grid
+// 1px wider than the .grid-scroll-group wrapper and showed a second horizontal scrollbar under it
 :host ::ng-deep .ngx-datatable {
-  width: 100%;
+  width: 100% !important;
   overflow: visible;
 }
 
+// ngx-datatable 25 (Angular 22): header and body are subgrids of one .datatable-grid, which is the scroll
+// container. No overflow/width override on the body - as its own scroller, its scrollbar covered the last column.
 :host ::ng-deep .ngx-datatable .datatable-body {
-  overflow-y: auto !important;
   min-height: 75px !important;
-  width: calc(100% - 0.063rem) !important;
+}
+
+// As on v21: horizontal scrollbar always shown (!important: the library's overflow-x: auto is more specific)
+// As on v21, header, body and rows fill the grid's full width when the columns are narrower than it: one last,
+// empty flexible track takes the rest (0 when the columns overflow), as v21's empty header filler cell did
+:host ::ng-deep .ngx-datatable .datatable-grid {
+  overflow-x: scroll !important;
+  grid-template-columns: var(--ngx-datatable-grid-template-columns, auto) minmax(0, 1fr);
+}
+
+// As on v21, grid with a FieldHeight (the template sets --cm-grid-body-height only then, so other grids are not
+// matched): fixed-height body, rows scroll under the sticky header. The body may grow past its row
+// (align-self: start) so its border wraps all rows; .datatable-grid scrolls them.
+:host ::ng-deep .ngx-datatable[style*='--cm-grid-body-height'] {
+  .datatable-grid {
+    grid-template-rows: auto max(var(--cm-grid-body-height), 75px);
+    overflow-y: auto;
+  }
+
+  .datatable-body {
+    align-self: start;
+    min-height: max(var(--cm-grid-body-height), 75px) !important;
+  }
+
+  // vertical scrollbar beside the rows only, as on v21: its track starts below the header, which ngx-datatable
+  // fixes at the template's [headerHeight] (50px) - keep the 50px values here in step with it
+  .datatable-grid::-webkit-scrollbar-track:vertical {
+    margin-top: 50px;
+  }
+
+  // the 50px beside the header takes the header's colour (styles.scss), as v21's header gutter did; the rest
+  // keeps the global scrollbar white
+  .datatable-grid::-webkit-scrollbar:vertical {
+    background: linear-gradient(var(--alloy-comp-color-table-background-subtle) 50px, #fff 50px);
+  }
 }
 
 // multiple grids (e.g. Administration + Components) sit side by side in one User Fields section;
@@ -37,7 +74,9 @@
 // reads thicker/odder next to this app's own scrollbar convention (styles.scss styles the vertical
 // scrollbar at 0.625rem). Matches that thickness here instead — stays fully interactive/visible,
 // just slimmer. WebKit/Blink (Chrome, Edge, Safari) only; Firefox keeps the browser default.
-:host ::ng-deep .ngx-datatable .datatable-body::-webkit-scrollbar:horizontal {
+// Targets .datatable-grid, which scrolls on ngx-datatable 25; the track background keeps the always-shown
+// bar visible when the columns fit (no thumb), as the global scrollbar background is white.
+:host ::ng-deep .ngx-datatable .datatable-grid::-webkit-scrollbar:horizontal {
   height: 0.625rem;
 }
 

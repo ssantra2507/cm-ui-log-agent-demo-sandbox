@@ -69,6 +69,7 @@ enum minWidth {
       class="bootstrap"
       [class.footer-disabled]="fieldData.isInquiry"
       style="width: calc(100% + 1px);"
+      [style.--cm-grid-body-height]="fieldData.field?.FieldHeight ? fieldData.field.FieldHeight + 'px' : null"
       [rows]="formControl.controls"
       [columns]="to.columns"
       [columnMode]="ColumnMode.standard"
