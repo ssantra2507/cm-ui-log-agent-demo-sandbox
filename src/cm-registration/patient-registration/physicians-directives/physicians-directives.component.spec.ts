@@ -462,6 +462,90 @@ describe('RGPhysiciansDirectivesComponent', () => {
         expect(component.clipboard['physician']).toBe(copied);
         expect(copied.get('PrimaryPhysicianFlag').value).toBeTrue();
       });
+
+      it('should not throw when a row lacks the PrimaryPhysicianFlag control', () => {
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        physArr.insert(1, formBuilder.group({ Physicians: [{ OID: 3, Name: 'Dr. C', Code: 'C' }] }));
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+        let pastedValue: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedValue = component.clipboard['physician'].value;
+        });
+
+        expect(() =>
+          component.pastePhysician(2, physArr.at(2), 'physician', component.physiciansTemplate)
+        ).not.toThrow();
+        expect(pastedValue.PrimaryPhysicianFlag).toBeFalse();
+      });
+
+      it('should paste a primary copy as primary onto a blank target when no other row holds primary', () => {
+        // blank target (flag '') is overwritten in place and excluded from the check; no other row is primary
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: false }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.clipboard['physician'] = formBuilder.group({
+          Physicians: [{ OID: 2, Name: 'Dr. B', Code: 'B' }],
+          PrimaryPhysicianFlag: [true],
+        });
+        let pastedValue: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedValue = component.clipboard['physician'].value;
+        });
+
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(pastedValue.PrimaryPhysicianFlag).toBeTrue();
+      });
+
+      it('should count a target row carrying a primary flag, since hasValue treats it as populated', () => {
+        // a flag of true makes hasValue(row) true, so pasteItem inserts after it rather than overwriting it
+        const physArr = buildPhysiciansArray([
+          { OID: 1, Name: 'Dr. A', Code: 'A', Primary: false },
+          { OID: 0, Name: '', Code: '', Primary: true },
+        ]);
+        component.theForm.setControl('Physicians', physArr);
+        component.clipboard['physician'] = formBuilder.group({
+          Physicians: [{ OID: 2, Name: 'Dr. B', Code: 'B' }],
+          PrimaryPhysicianFlag: [true],
+        });
+        let pastedValue: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedValue = component.clipboard['physician'].value;
+        });
+
+        component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate);
+
+        expect(pastedValue.PrimaryPhysicianFlag).toBeFalse();
+      });
+
+      it('should count a populated primary target row, since the paste is inserted after it', () => {
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+        let pastedValue: any;
+        spyOn(component, 'pasteItem').and.callFake(() => {
+          pastedValue = component.clipboard['physician'].value;
+        });
+
+        component.pastePhysician(0, physArr.at(0), 'physician', component.physiciansTemplate);
+
+        expect(pastedValue.PrimaryPhysicianFlag).toBeFalse();
+      });
+
+      it('should restore the original clipboard entry even when pasteItem throws', () => {
+        const physArr = buildPhysiciansArray([{ OID: 1, Name: 'Dr. A', Code: 'A', Primary: true }, blankRow]);
+        component.theForm.setControl('Physicians', physArr);
+        component.copyItem(0, physArr.at(0), 'physician');
+        const copied = component.clipboard['physician'];
+        spyOn(component, 'pasteItem').and.throwError('paste failed');
+
+        expect(() =>
+          component.pastePhysician(1, physArr.at(1), 'physician', component.physiciansTemplate)
+        ).toThrowError('paste failed');
+
+        expect(component.clipboard['physician']).toBe(copied);
+        expect(component.clipboard['physician'].value.PrimaryPhysicianFlag).toBeTrue();
+      });
     });
 
     it('should handle empty Physicians array', () => {

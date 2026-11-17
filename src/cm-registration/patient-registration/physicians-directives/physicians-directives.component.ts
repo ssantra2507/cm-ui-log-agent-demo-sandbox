@@ -169,17 +169,24 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
   pastePhysician(i, item, itemName, physiciansTemplate) {
     const phys = this.theForm.get('Physicians') as UntypedFormArray;
     const copied = this.clipboard[itemName] as AbstractControl;
-    // checked before pasting: a blank target row is never primary, so any hit is another row
-    const primaryHeldElsewhere = phys.controls.some((row) => row.get('PrimaryPhysicianFlag').value === true);
+    // pasteItem overwrites a blank target row in place, so that row's current flag is about to be replaced and must
+    // not count; a populated target row stays (the paste is inserted after it), so its flag does count.
+    const targetOverwritten = !hasValue(item);
+    const primaryHeldElsewhere = phys.controls.some(
+      (row, j) => !(targetOverwritten && j === i) && row.get('PrimaryPhysicianFlag')?.value === true
+    );
     if (primaryHeldElsewhere && copied?.value?.PrimaryPhysicianFlag === true) {
       // Clear the flag on the pasted value up front. Pasting onto a blank row writes into an already-rendered
       // radio; all rows share name="PrimaryPhysicianFlag", so a transient `true` there makes the browser uncheck
       // the original row's radio even though its control stays primary.
       this.clipboard[itemName] = new UntypedFormControl({ ...copied.value, PrimaryPhysicianFlag: false });
     }
-    this.pasteItem(i, item, itemName, physiciansTemplate);
-    // restore the original clipboard reference so later pastes behave as before
-    this.clipboard[itemName] = copied;
+    try {
+      this.pasteItem(i, item, itemName, physiciansTemplate);
+    } finally {
+      // always restore the original clipboard reference, even if pasteItem throws, so later pastes keep the flag
+      this.clipboard[itemName] = copied;
+    }
   }
 
   /**
