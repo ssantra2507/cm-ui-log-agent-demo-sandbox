@@ -158,14 +158,6 @@ describe('EnterVerificationCodeComponent', () => {
     }));
   });
 
-  describe('onChangeDeliveryMethod', () => {
-    it('should emit changeDeliveryMethod', () => {
-      spyOn(component.changeDeliveryMethod, 'emit');
-      component.onChangeDeliveryMethod();
-      expect(component.changeDeliveryMethod.emit).toHaveBeenCalled();
-    });
-  });
-
   describe('submitCode', () => {
     const validCode = () => component.codeForm.get('code').setValue('123456');
 

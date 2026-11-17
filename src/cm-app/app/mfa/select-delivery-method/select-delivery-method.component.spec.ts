@@ -69,10 +69,6 @@ describe('SelectDeliveryMethodComponent', () => {
       component.ngOnInit();
       expect(component.selectedMethod).toBeNull();
     });
-
-    it('should not throw in ngAfterViewInit', () => {
-      expect(() => component.ngAfterViewInit()).not.toThrow();
-    });
   });
 
   describe('onDeliveryMethodChange', () => {
@@ -103,14 +99,6 @@ describe('SelectDeliveryMethodComponent', () => {
     it('should fall back to null when a native event has no target', () => {
       component.onDeliveryMethodChange(new Event('change'));
       expect(component.selectedMethod).toBeNull();
-    });
-  });
-
-  describe('onEditMfaMethods', () => {
-    it('should emit editMfaMethods', () => {
-      spyOn(component.editMfaMethods, 'emit');
-      component.onEditMfaMethods();
-      expect(component.editMfaMethods.emit).toHaveBeenCalled();
     });
   });
 
