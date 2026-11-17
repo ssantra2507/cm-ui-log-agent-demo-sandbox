@@ -288,12 +288,7 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                             }
-                            @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
-                              <div class="text-invalid">Invalid date</div>
-                            }
-                            @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
-                              <div class="text-invalid">Must be before 2700</div>
-                      } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                            @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                       } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                       <ul
@@ -691,12 +686,7 @@
                       isDateFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                           }
-                          @if ((isDateField(field) || isDateRangeField(field)) && isDateBeforeMinimum(field)) {
-                            <div class="text-invalid">Invalid date</div>
-                          }
-                          @if ((isDateField(field) || isDateRangeField(field)) && isDateAfterMaximum(field)) {
-                            <div class="text-invalid">Must be before 2700</div>
-                      } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
+                          @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
                       <div class="text-invalid">Required</div>
                       } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                       <ul

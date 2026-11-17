@@ -125,7 +125,7 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
       isDisplayVaidation = true;
     }
 
-    if (this.fieldData.inGrid && (this.formControl?.errors?.yearTooHigh || this.formControl?.errors?.yearTooLow)) {
+    if (this.fieldData.inGrid) {
       isDisplayVaidation = true;
     }
     return isDisplayVaidation;

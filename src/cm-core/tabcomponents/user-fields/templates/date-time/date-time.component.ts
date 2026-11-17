@@ -35,14 +35,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
           >
           </cm-date>
-          <!-- AB#1737699: no save-click gate here — clikedsaveForm and validationDisplayStatus$.value are
-               set true together by every Save handler, so gating on both suppressed every error type
-               (not just required) right after Save, the exact bug this exclusion was meant to fix. -->
-          @if (dateFC.status === 'INVALID' && !fieldData.inGrid && !dateFC.errors?.required) {
-          <span class="text-invalid">
-            {{ validationError(dateFC, '', false) }}
-          </span>
-          }
+          <!-- No inline error span here: the date-time-field-wrapper (DateTimeWrapperComponent) already
+               renders this control's validation row below the whole field — a second span here would
+               just duplicate that same message. -->
         </div>
         <div
           class="col-3 form-icon-wrapper pe-0 cmtimestyles"
@@ -67,12 +62,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
           >
           </cm-time>
-          <!-- AB#1737699: no save-click gate here — see the matching comment on the date span above. -->
-          @if (timeFC.status === 'INVALID' && !fieldData.inGrid && !timeFC.errors?.required) {
-          <span class="text-invalid">
-            {{ validationError(timeFC, '', false) }}
-          </span>
-          } @if (!fieldData.inGrid) {
+          <!-- No inline error span here either — same reason as the date column above: the
+               date-time-field-wrapper already renders this control's validation row. -->
+          @if (!fieldData.inGrid) {
           <div class="field-icons-overlay ps-3">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
@@ -288,10 +280,6 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
   public checkDateValidation(validationDisplayStatus: boolean): boolean {
     let isDisplayValidation = false;
     if ((validationDisplayStatus || this.dateFC?.value) && this.dateFC?.status === 'INVALID') {
-      isDisplayValidation = true;
-    }
-
-    if (this.fieldData.inGrid && this.dateFC?.errors?.yearTooHigh) {
       isDisplayValidation = true;
     }
 

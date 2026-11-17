@@ -43,8 +43,6 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @if (theForm.get('startMonth')?.hasError('invalidDate')) {
             <span class="text-invalid"> Invalid date </span>
-            } @if (theForm.get('startMonth')?.hasError('yearTooHigh')) {
-            <span class="text-invalid">Must be before 2700</span>
             }
           </div>
         </div>

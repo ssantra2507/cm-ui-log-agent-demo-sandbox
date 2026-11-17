@@ -397,8 +397,6 @@ export class ReportSelectionCriteriaComponent {
   public dateEntryError(controlKey: string): string {
     const control = this.criteriaForm.get(controlKey);
     if (!control?.touched) return '';
-    if (control.hasError('yearTooLow')) return 'Date cannot be before 1/1/1800.';
-    if (control.hasError('yearTooHigh')) return 'Must be before 2700';
     if (control.hasError('dateSyntax')) return 'Invalid date';
     return '';
   }
@@ -1291,11 +1289,8 @@ export class ReportSelectionCriteriaComponent {
     if (required) return required;
     const start = this.readIndicatorMonth(field, 'start', model);
     const end = this.readIndicatorMonth(field, 'end', model);
-    // Year bounds 1800-2699 as the design-time indicator criterion (`indicator-criterion-modal.component.ts:123`).
     const startErrors = this.monthSyntax(new FormControl(start));
     const endErrors = this.monthSyntax(new FormControl(end));
-    if (startErrors && 'yearTooLow' in startErrors) return 'Date cannot be before 1/1/1800.';
-    if (endErrors && 'yearTooLow' in endErrors) return 'Date cannot be before 1/1/1800.';
     if (startErrors || endErrors) return 'Invalid date';
     if (monthValue(start) === null || monthValue(end) === null) return 'Invalid date';
     return this.indicatorRangeOrderError(field, model);
@@ -1465,17 +1460,14 @@ export class ReportSelectionCriteriaComponent {
   }
 
   /**
-   * Month syntax/bounds for an indicator Start/End month, reported under the two keys cm-formly-date
-   * already renders text for (`Utilities.validationError`). `monthYearSyntaxValidator`'s own
-   * `invalidDate` key has no message registered there, so reporting it verbatim would give the field
-   * a red border and no text.
+   * Month syntax for an indicator Start/End month, reported under the key cm-formly-date already
+   * renders text for (`Utilities.validationError`). `monthYearSyntaxValidator`'s own `invalidDate`
+   * key has no message registered there, so reporting it verbatim would give the field a red border
+   * and no text.
    */
   private readonly indicatorMonthSyntax: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
     const errors = this.monthSyntax(control);
-    if (!errors) return null;
-    if ('yearTooHigh' in errors) return { yearTooHigh: true };
-    if ('yearTooLow' in errors) return { dateSyntax: true, yearTooLow: true };
-    return { dateSyntax: true };
+    return errors ? { dateSyntax: true } : null;
   };
 
   /**
@@ -1558,31 +1550,12 @@ export class ReportSelectionCriteriaComponent {
 
   /**
    * Error message for date syntax errors that cm-formly-date never renders itself: it drives its own
-   * message span off the live control, and the validator's low-year branch does not reach that
-   * control (yearTooHigh does, and renders normally). Stays empty whenever the sub-field's live
-   * control is already invalid, so the field's own message is never duplicated.
-   *
-   * Returns "Date cannot be before 1/1/1800." for low-year dates (< 1800) to maintain consistency
-   * with the error message shown in other parts of the application (AB#1795674 consistency requirement).
+   * message span off the live control. Stays empty whenever the sub-field's live control is already
+   * invalid, so the field's own message is never duplicated.
    */
   public dateSyntaxMessage(field: FormlyFieldConfig, model?: Record<string, unknown>): string {
     const invalidFields = this.invalidDateSubFields(field, model).filter((f) => !f.formControl?.invalid);
-    if (invalidFields.length === 0) return '';
-
-    // Check if any invalid field has a year < 1800 by re-running the validator
-    for (const f of invalidFields) {
-      const key = f.key?.toString();
-      const raw = (f.formControl?.value ??
-        (key ? (this.criteriaForm.get(key)?.value ?? (model ?? this.selectionCriteriaModel)[key]) : undefined)) as string;
-      if (raw) {
-        const errors = this.dateSyntax(new FormControl(raw));
-        if (errors && 'yearTooLow' in errors) {
-          return 'Date cannot be before 1/1/1800.';
-        }
-      }
-    }
-
-    return 'Invalid date';
+    return invalidFields.length === 0 ? '' : 'Invalid date';
   }
 
   public addDictEntryFromField(field: FormlyFieldConfig): void {

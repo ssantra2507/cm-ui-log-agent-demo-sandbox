@@ -235,14 +235,16 @@ describe('RipTermGridComponent', () => {
       expect(component.cellError(row, 'start')).toBe(component.requiredMessage);
     });
 
-    it('shows a format error immediately regardless of touched/dirty, worded per kind', () => {
+    // AB#1804925: the kind-based wording split ("Enter a month as MM/YYYY." for month vs. "Invalid
+    // date" for date) was removed — both kinds now show the same flat "Invalid date" message.
+    it('shows the flat "Invalid date" format error immediately regardless of touched/dirty, for both kinds', () => {
       setUp(spec('date'), buildTermArray(cv, 'date', []));
       const dateRow = buildTermRow(cv, 'date', { term: term(1), start: 'not-a-date', end: '01/01/2026', monthsBack: '' });
       expect(component.cellError(dateRow, 'start')).toBe('Invalid date');
 
       setUp(spec('month'), buildTermArray(cv, 'month', []));
       const monthRow = buildTermRow(cv, 'month', { term: term(1), start: 'not-a-date', end: '01/2026', monthsBack: '' });
-      expect(component.cellError(monthRow, 'start')).toBe('Enter a month as MM/YYYY.');
+      expect(component.cellError(monthRow, 'start')).toBe('Invalid date');
     });
 
     it('returns the monthsBack-specific invalid message', () => {
@@ -257,27 +259,28 @@ describe('RipTermGridComponent', () => {
       expect(component.cellError(row, 'start')).toBe('');
     });
 
-    // AB#1787288: the legacy year-range messages take priority over the generic format text, on both
-    // kinds of grid (Worklists/Focus/Patient Tracking use 'date'; Indicator Summaries/Indicator-based
-    // Rules use 'month').
-    it('shows the yearTooHigh message ahead of the generic format text, for both kinds', () => {
+    // AB#1804925: reverted — the legacy year-range messages (yearTooHigh/yearTooLow) were removed
+    // from both `CMValidators` and `cellError()`'s own priority checks. A year outside the legacy
+    // range (too high or too low) now falls through to the same flat "Invalid date" as any other
+    // format failure, on both grid kinds.
+    it('shows the flat "Invalid date" message (not "Must be before 2700") for a year too high, on both kinds', () => {
       setUp(spec('date'), buildTermArray(cv, 'date', []));
       const dateRow = buildTermRow(cv, 'date', { term: term(1), start: '01/01/2700', end: '01/01/2701', monthsBack: '' });
-      expect(component.cellError(dateRow, 'start')).toBe('Must be before 2700');
+      expect(component.cellError(dateRow, 'start')).toBe('Invalid date');
 
       setUp(spec('month'), buildTermArray(cv, 'month', []));
       const monthRow = buildTermRow(cv, 'month', { term: term(1), start: '04/3345', end: '05/2026', monthsBack: '' });
-      expect(component.cellError(monthRow, 'start')).toBe('Must be before 2700');
+      expect(component.cellError(monthRow, 'start')).toBe('Invalid date');
     });
 
-    it('shows the yearTooLow message ahead of the generic format text, for both kinds', () => {
+    it('shows the flat "Invalid date" message (not "Date cannot be before 1/1/1800.") for a year too low, on both kinds', () => {
       setUp(spec('date'), buildTermArray(cv, 'date', []));
       const dateRow = buildTermRow(cv, 'date', { term: term(1), start: '01/01/1799', end: '02/01/1800', monthsBack: '' });
-      expect(component.cellError(dateRow, 'start')).toBe('Date cannot be before 1/1/1800.');
+      expect(component.cellError(dateRow, 'start')).toBe('Invalid date');
 
       setUp(spec('month'), buildTermArray(cv, 'month', []));
       const monthRow = buildTermRow(cv, 'month', { term: term(1), start: '01/1123', end: '02/2026', monthsBack: '' });
-      expect(component.cellError(monthRow, 'start')).toBe('Date cannot be before 1/1/1800.');
+      expect(component.cellError(monthRow, 'start')).toBe('Invalid date');
     });
   });
 

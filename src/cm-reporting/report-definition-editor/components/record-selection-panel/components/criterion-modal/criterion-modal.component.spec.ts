@@ -599,13 +599,15 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.valueError('value1')).toBe('');
       });
 
+      // AB#1804925: a year >= 2700 used to get its own "Must be before 2700" message; that branch
+      // was collapsed into the generic "Invalid date" to match every other date field app-wide.
       it('rejects a date before 1/1/1800 and from 2700 on, under the field', () => {
         component.submitted.set(true);
         component.onDate('value1', '10/14/1700');
         expect(component.valueError('value1')).toBe('Invalid date');
         expect(component.validationError()).toBe('Invalid date');
         component.onDate('value1', '01/01/2700');
-        expect(component.valueError('value1')).toBe('Must be before 2700');
+        expect(component.valueError('value1')).toBe('Invalid date');
         component.onDate('value1', '12/31/2699');
         expect(component.valueError('value1')).toBe('');
         expect(component.validationError()).toBe('');
@@ -641,8 +643,8 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.valueError('value2')).toBe('');
         component.onDate('value2', '01/01/2700');
         expect(component.valueError('value1')).toBe('');
-        expect(component.valueError('value2')).toBe('Must be before 2700');
-        expect(component.validationError()).toBe('Must be before 2700');
+        expect(component.valueError('value2')).toBe('Invalid date');
+        expect(component.validationError()).toBe('Invalid date');
       });
 
       it('a Between posts the two dates low then high', () => {
@@ -684,10 +686,10 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
           expect(component.valueError('value1')).toBe('Invalid date');
         });
 
-        it('shows "Must be before 2700" on tab-out', () => {
+        it('shows the generic "Invalid date" (not "Must be before 2700") on tab-out', () => {
           component.onDate('value1', '01/01/2800');
           component.markBlurred('value1');
-          expect(component.valueError('value1')).toBe('Must be before 2700');
+          expect(component.valueError('value1')).toBe('Invalid date');
         });
 
         it('keeps Required submit-only: an empty tabbed-out value shows nothing until Save', () => {

@@ -1483,7 +1483,9 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.label).toBe('Report Month');
       });
 
-      it('should reject a month outside 1-12 and years outside 1800-2699', () => {
+      // AB#1804925: the year >= 2700 branch used to return its own `yearTooHigh` key; it's now folded
+      // into the same generic `dateSyntax` key as every other rejection, including year < 1800.
+      it('should reject a month outside 1-12 and years outside 1800-2699, all under the generic dateSyntax key', () => {
         const cfg = applyOne(makeField({ fieldType: 'MonthField', label: 'Month' }));
         const field = getFirstField(cfg);
         const control = component['fb'].control('');
@@ -1496,7 +1498,8 @@ describe('StandardReportTabComponent', () => {
         control.setValue('01/1700');
         expect(control.errors?.dateSyntax).toBeTrue();
         control.setValue('01/2700');
-        expect(control.errors?.yearTooHigh).toBeTrue();
+        expect(control.errors).toEqual({ dateSyntax: true });
+        expect(control.errors?.yearTooHigh).toBeUndefined();
         control.setValue('12/2026');
         expect(control.errors).toBeNull();
       });
@@ -3993,11 +3996,14 @@ describe('StandardReportTabComponent', () => {
       }
     });
 
-    it('should return false when control has yearTooHigh error', () => {
+    // AB#1804925: the dead `yearTooHigh` check was dropped from the gate — that key is never
+    // produced anymore (year >= 2700 now sets the generic `dateSyntax` key instead), so a
+    // yearTooHigh-only error no longer blocks on its own.
+    it('should return true for a (now-unreachable) yearTooHigh-only error', () => {
       const ctrl = component.criteriaForm.get('output');
       if (ctrl) {
         ctrl.setErrors({ yearTooHigh: true });
-        expect((component as any).validateDateFields()).toBe(false);
+        expect((component as any).validateDateFields()).toBe(true);
       }
     });
 
@@ -4049,7 +4055,7 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('schedule stops on an invalid From/To date', () => {
-      component.criteriaForm.get('output')?.setErrors({ yearTooHigh: true });
+      component.criteriaForm.get('output')?.setErrors({ dateSyntax: true });
 
       (component as any).scheduleFocusReport();
 

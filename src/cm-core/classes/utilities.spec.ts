@@ -393,30 +393,32 @@ describe('Utilities', () => {
       expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    // AB#1787288: yearTooLow is checked ahead of the generic dateSyntax fallback above, even though a
-    // real too-low-year error carries both keys at once (see CMValidators.dateSyntaxValidator).
-    it('should return yearTooLow message with fieldDisplayName, taking priority over dateSyntax', () => {
+    // AB#1804925: yearTooLow/yearTooHigh messaging was removed entirely — dateSyntax (whenever
+    // present, including a too-low-year error which still carries dateSyntax alongside the now-unused
+    // yearTooLow flag) is the only outcome, and a bare yearTooHigh with no dateSyntax falls through to
+    // the function's final empty-string fallback.
+    it('should return "Invalid date" for dateSyntax even when yearTooLow/fieldDisplayName are also set', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ dateSyntax: true, yearTooLow: true, fieldDisplayName: 'Start Date' });
-      expect(Utilities.validationError(ctrl)).toEqual('Start Date cannot be before 1/1/1800');
+      expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    it('should return yearTooLow message without fieldDisplayName', () => {
+    it('should return "Invalid date" for dateSyntax plus yearTooLow with no fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ dateSyntax: true, yearTooLow: true });
-      expect(Utilities.validationError(ctrl)).toEqual('Date cannot be before 1/1/1800.');
+      expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    it('should return yearTooHigh message with fieldDisplayName', () => {
+    it('should return empty string for a bare yearTooHigh (no dateSyntax) regardless of fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ yearTooHigh: true, fieldDisplayName: 'Date' });
-      expect(Utilities.validationError(ctrl)).toEqual('Date must be before 2700');
+      expect(Utilities.validationError(ctrl)).toEqual('');
     });
 
-    it('should return yearTooHigh message without fieldDisplayName', () => {
+    it('should return empty string for a bare yearTooHigh with no fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ yearTooHigh: true });
-      expect(Utilities.validationError(ctrl)).toEqual('Must be before 2700');
+      expect(Utilities.validationError(ctrl)).toEqual('');
     });
 
     it('should return "Cannot be in the future" for futureDate', () => {
@@ -1742,8 +1744,15 @@ describe('hasRealTimeValidation', () => {
     expect(hasRealTimeValidation(BaseFieldTypes.TimeField)).toBeTrue();
   });
 
+  // AB#1804925: DateField was added so the generic horizontal-field-wrapper defers to
+  // FormlyDateComponent's own inline error span instead of duplicating it.
+  it('should return true for DateField', () => {
+    expect(hasRealTimeValidation(BaseFieldTypes.DateField)).toBeTrue();
+  });
+
   it('should return false for non-real-time field types', () => {
-    expect(hasRealTimeValidation(BaseFieldTypes.DateField)).toBeFalse();
+    expect(hasRealTimeValidation(BaseFieldTypes.CombinedDateTime)).toBeFalse();
+    expect(hasRealTimeValidation(BaseFieldTypes.Categorical)).toBeFalse();
   });
 });
 

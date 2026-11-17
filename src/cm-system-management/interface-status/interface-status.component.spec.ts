@@ -340,4 +340,51 @@ describe('InterfaceStatusComponent', () => {
       expect(mockInterfaceStatusService.getNamespaces).toHaveBeenCalled();
     });
   });
+
+  // AB#1804925: errorText() used to lump `dateSyntax` and `yearTooHigh` into the same "Enter a valid
+  // date." branch; `yearTooHigh` was dropped since that key is never produced anymore — confirms
+  // `dateSyntax` alone still produces the message, and a bare (now-unreachable) `yearTooHigh` does not.
+  describe('errorText', () => {
+    beforeEach(() => {
+      component['theForm'] = component['getReactiveForm']();
+    });
+
+    it('should return "" when the control has no errors', () => {
+      const control = component['theForm'].get('StartDate');
+      control?.markAsTouched();
+      control?.setErrors(null);
+      expect(component.errorText('StartDate')).toBe('');
+    });
+
+    it('should return "" when the control is not touched, even with errors', () => {
+      const control = component['theForm'].get('StartDate');
+      control?.setErrors({ dateSyntax: true });
+      expect(component.errorText('StartDate')).toBe('');
+    });
+
+    it('should return "Enter a valid date." for a dateSyntax error', () => {
+      const control = component['theForm'].get('StartDate');
+      control?.markAsTouched();
+      control?.setErrors({ dateSyntax: true });
+      expect(component.errorText('StartDate')).toBe('Enter a valid date.');
+    });
+
+    it('should return "" (not "Enter a valid date.") for a bare yearTooHigh error', () => {
+      const control = component['theForm'].get('StartDate');
+      control?.markAsTouched();
+      control?.setErrors({ yearTooHigh: true });
+      expect(component.errorText('StartDate')).toBe('');
+    });
+
+    it('should return "Required" when the control has a required error', () => {
+      const control = component['theForm'].get('EndDate');
+      control?.markAsTouched();
+      control?.setValue('');
+      expect(component.errorText('EndDate')).toBe('Required');
+    });
+
+    it('should return "" for an unknown control name', () => {
+      expect(component.errorText('NotARealControl')).toBe('');
+    });
+  });
 });

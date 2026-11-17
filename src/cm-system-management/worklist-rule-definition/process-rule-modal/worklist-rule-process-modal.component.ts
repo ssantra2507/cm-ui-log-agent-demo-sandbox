@@ -78,8 +78,6 @@ export class WorklistRuleProcessModalComponent {
   private readonly cv = inject(CMValidators);
   protected readonly form = new FormGroup(
     {
-      // monthYearSyntaxValidator: invalidDate for a bad format or a year before 1800, yearTooHigh from 2700 —
-      // legacy's month/year range (validate.vb CheckMinDate / MaxMinDateChecks).
       StartMonth: new FormControl<string>('', [Validators.required, this.cv.monthYearSyntaxValidator('Start Month')]),
       EndMonth: new FormControl<string>('', [Validators.required, this.cv.monthYearSyntaxValidator('End Month')]),
       RemoveExistingEntries: new FormControl<boolean>(false, { nonNullable: true }),

@@ -2680,7 +2680,7 @@ export class UserReportProcessComponent
 
       const getDateError = (d: Date, text: string): string | null => {
         if (this.isInvalidOrBeforeMinimum(text)) return 'Invalid date';
-        if (d >= maxDate) return 'Must be before 2700';
+        if (d >= maxDate) return 'Invalid date';
         return null;
       };
 
@@ -2744,8 +2744,7 @@ export class UserReportProcessComponent
       const endSub = rangeConfig.fieldGroup.find(f => f.type === 'cm-formly-date' && f.key?.toString().endsWith('_end'));
 
       const getMonthDateError = (d: Date): string | null => {
-        if (d < minDate) return 'Invalid date';
-        if (d >= maxDate) return 'Must be before 2700';
+        if (d < minDate || d >= maxDate) return 'Invalid date';
         return null;
       };
 
