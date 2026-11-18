@@ -138,6 +138,43 @@ describe('PdfViewerComponent', () => {
       expect(component.fileName).toBe('TestDocument');
     });
 
+    it('should claim sessionID from one-time nonce and delete the entry', () => {
+      // The compile-viewer writes the real sessionID under a throwaway key; pdf-viewer claims+deletes it
+      // so the raw sessionID never survives in the URL after first load
+      setupRoute({ id: '123', name: 'Doc', sessionTokenKey: 'token-key-1' });
+      (component as any).route = mockRoute;
+      spyOn(localStorage, 'getItem').and.callFake((key: string) => key === 'token-key-1' ? '456' : null);
+      const removeItemSpy = spyOn(localStorage, 'removeItem');
+      const fakeBlob = new Blob(['test'], { type: 'application/pdf' });
+      mockDocumentService.getFileByOID.and.returnValue(of(fakeBlob));
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/blob');
+
+      component.ngOnInit();
+
+      expect(component['sessionID']).toBe('456');
+      expect(removeItemSpy).toHaveBeenCalledWith('token-key-1');
+    });
+
+    it('should default sessionID to empty string when not in params', () => {
+      const fakeBlob = new Blob(['test'], { type: 'application/pdf' });
+      mockDocumentService.getFileByOID.and.returnValue(of(fakeBlob));
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/blob');
+
+      component.ngOnInit();
+
+      expect(component['sessionID']).toBe('');
+    });
+
+    it('should register the storage event listener for cross-tab session logout', () => {
+      mockDocumentService.getFileByOID.and.returnValue(of(new Blob(['test'])));
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:http://dummy/blob');
+      const addListenerSpy = spyOn(window, 'addEventListener').and.callThrough();
+
+      component.ngOnInit();
+
+      expect(addListenerSpy).toHaveBeenCalledWith('storage', component['storageListener']);
+    });
+
     describe('when fileId is present', () => {
       it('should call documentService.getFileByOID with fileId', () => {
         const fakeBlob = new Blob(['test'], { type: 'application/pdf' });
@@ -534,6 +571,77 @@ describe('PdfViewerComponent', () => {
         },
         'message-dialog'
       );
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should remove the storage event listener to prevent memory leaks', () => {
+      const removeListenerSpy = spyOn(window, 'removeEventListener');
+      component.ngOnDestroy();
+      expect(removeListenerSpy).toHaveBeenCalledWith('storage', component['storageListener']);
+    });
+
+    it('should unsubscribe all active subscriptions', () => {
+      const unsubscribeSpy = spyOn(component.subSink, 'unsubscribe');
+      component.ngOnDestroy();
+      expect(unsubscribeSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('CROSS-TAB SESSION LOGOUT (storageListener)', () => {
+    beforeEach(() => {
+      component['sessionID'] = '999';
+    });
+
+    it('should ignore storage events with a key other than doc-viewer-session', () => {
+      spyOn(component, 'openMessage');
+      spyOn(component.subSink, 'unsubscribe');
+      component['storageListener'](new StorageEvent('storage', { key: 'some-other-key' }));
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.subSink.unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when sessionID is empty (tab never received a session)', () => {
+      component['sessionID'] = '';
+      spyOn(component, 'openMessage');
+      spyOn(component.subSink, 'unsubscribe');
+      spyOn(localStorage, 'getItem').and.returnValue('999');
+      component['storageListener'](new StorageEvent('storage', { key: 'doc-viewer-session' }));
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.subSink.unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('should do nothing when LOGOUT_SESSION does not match sessionID', () => {
+      spyOn(component, 'openMessage');
+      spyOn(component.subSink, 'unsubscribe');
+      spyOn(localStorage, 'getItem').and.returnValue('111');
+      component['storageListener'](new StorageEvent('storage', { key: 'doc-viewer-session' }));
+      expect(component.openMessage).not.toHaveBeenCalled();
+      expect(component.subSink.unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('should unsubscribe, hide spinner, and show session-expired message when LOGOUT_SESSION matches sessionID', () => {
+      const unsubscribeSpy = spyOn(component.subSink, 'unsubscribe');
+      spyOn(component, 'openMessage');
+      spyOn(localStorage, 'getItem').and.returnValue('999');
+      component['storageListener'](new StorageEvent('storage', { key: 'doc-viewer-session' }));
+      expect(unsubscribeSpy).toHaveBeenCalled();
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        '',
+        'Your session has expired. Please close this tab.',
+        MessageIcon.error,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+        true
+      );
+    });
+
+    it('should not trigger when LOGOUT_SESSION is NaN (malformed storage value)', () => {
+      // parseInt('not-a-number', 10) is NaN; NaN !== 999, so the guard must stay closed
+      spyOn(component, 'openMessage');
+      spyOn(localStorage, 'getItem').and.returnValue('not-a-number');
+      component['storageListener'](new StorageEvent('storage', { key: 'doc-viewer-session' }));
+      expect(component.openMessage).not.toHaveBeenCalled();
     });
   });
 });
