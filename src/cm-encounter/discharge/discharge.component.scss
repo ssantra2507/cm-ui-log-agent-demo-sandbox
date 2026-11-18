@@ -1,6 +1,10 @@
 .lower-btn-row-discharge {
-  padding-right: 0px !important;
+  padding-right: 3.4rem !important;
   background: var(--alloy-alias-color-background-default);
+}
+
+:host-context(body.sidebar-is-open) .lower-btn-row-discharge {
+  padding-right: 2.4rem !important;
 }
 
 .bottom-buttons {

@@ -91,6 +91,9 @@ describe('ModuleComponent', () => {
   let sidebarCommentsService: jasmine.SpyObj<SidebarCommentsService>;
 
   beforeEach(() => {
+    // AB#1778958: the access-log ledger mirrors its open rows into session storage and restores them in a new
+    // instance - clear it so a row one test wrote is not "already open" in the next.
+    sessionStorage.removeItem('AccessLogOpenRows');
     fb = new UntypedFormBuilder();
 
     authenticationService = jasmine.createSpyObj('AuthenticationService', [
@@ -215,6 +218,8 @@ describe('ModuleComponent', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        // the access-log ledger resolves AccessLogService by injector - give it the mock, not the real one
+        { provide: AccessLogService, useValue: accesslogService },
         { provide: DocumentService, useValue: documentService },
         { provide: SidebarCommentsService, useValue: sidebarCommentsService },
       ],
@@ -256,6 +261,7 @@ describe('ModuleComponent', () => {
   });
 
   afterEach(() => {
+    sessionStorage.removeItem('AccessLogOpenRows');
     try {
       component.subSink.unsubscribe();
       component.resetSubSink.unsubscribe();
@@ -900,6 +906,229 @@ describe('ModuleComponent', () => {
     });
   });
 
+  describe('access-log rows ledger (AB#1778958)', () => {
+    let rows: any;
+    const fn = MidasFunctions.RE;
+
+    beforeEach(() => {
+      rows = component['accessLogRows'];
+      spyOn(rows, 'openRow').and.returnValue(of(77));
+      spyOn(rows, 'closeScope');
+      spyOn(rows, 'retagAccessRow').and.returnValue(false);
+      spyOn(rows, 'hasOpenRows').and.returnValue(false);
+      spyOn(rows, 'isTrackedRow').and.returnValue(false);
+      accesslogService.setAccessLogAction.and.callFake(((action: AccessLogAction, _oid: number, log: any) => ({
+        ...log,
+        Action: action,
+      })) as any);
+      accesslogService.addAuditLog.and.returnValue(of(1));
+      authenticationService.isUserLoggedIn.and.returnValue(true);
+      component.functionCode = fn;
+      component.AccessLogID = 0;
+      component.formState = undefined;
+    });
+
+    describe('Access row on open', () => {
+      it('should open the Access row in the pill scope and remember it as the AccessLogID', () => {
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52, PatientOID: 100 });
+
+        expect(rows.openRow).toHaveBeenCalledTimes(1);
+        const [scope, row] = rows.openRow.calls.mostRecent().args;
+        expect(scope).toBe('pill:1');
+        expect(row.EntryLog).toBeTrue();
+        expect(row.Action).toBe(AccessLogAction.Access);
+        expect(component.AccessLogID).toBe(77);
+        expect(component['accessLogIdInLedger']).toBeTrue();
+      });
+
+      it('should write nothing while the data has not loaded yet', () => {
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, undefined);
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, null);
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should write nothing for a new record (its first Save writes the Create)', () => {
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 0 });
+        expect(rows.openRow).not.toHaveBeenCalled();
+
+        component.formState = 'New' as any;
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should add no second Access row on a re-read (row already open, id known, or page closed)', () => {
+        rows.hasOpenRows.and.returnValue(true);
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
+        rows.hasOpenRows.and.returnValue(false);
+
+        component.AccessLogID = 5;
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
+        component.AccessLogID = 0;
+
+        component['accessLogEntryClosed'] = true;
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
+
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should write nothing when the user is not logged in', () => {
+        authenticationService.isUserLoggedIn.and.returnValue(false);
+        component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('save and delete rows', () => {
+      it('should write a Modify as its own open row carrying the record OID, flagged DataSaved', () => {
+        component.accessLogAdd(AccessLogAction.Modify, {} as any, fn, { OID: 52, PatientOID: 100 });
+
+        const [scope, row] = rows.openRow.calls.mostRecent().args;
+        expect(scope).toBe('pill:1');
+        expect(row.Action).toBe(AccessLogAction.Modify);
+        expect(row.EntryLog).toBeTrue();
+        expect(row.DataSaved).toBeTrue();
+        expect(row.OID).toBe(52);
+      });
+
+      it('should not make a save row the AccessLogID', () => {
+        component.accessLogAdd(AccessLogAction.Modify, {} as any, fn, { OID: 52 });
+        expect(component.AccessLogID).toBe(0);
+      });
+
+      it('should let a Delete take over the open Access row instead of writing a new one', () => {
+        component.AccessLogID = 9;
+        rows.retagAccessRow.and.returnValue(true);
+
+        component.accessLogAdd(AccessLogAction.Delete, {} as any, fn, { OID: 52 });
+
+        expect(rows.retagAccessRow).toHaveBeenCalledWith(
+          'pill:1',
+          jasmine.objectContaining({ OID: 9, DataDeletedUsingFunction: true })
+        );
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should write the Delete as its own row when there is no Access row to take over', () => {
+        component.accessLogAdd(AccessLogAction.Delete, {} as any, fn, { OID: 52 });
+        expect(rows.openRow).toHaveBeenCalledTimes(1);
+      });
+
+      it('should close a row as it is written once the page has already closed its rows', () => {
+        component['accessLogEntryClosed'] = true;
+        component.accessLogAdd(AccessLogAction.Modify, {} as any, fn, { OID: 52 });
+        expect(rows.openRow.calls.mostRecent().args[0]).toBeNull();
+      });
+
+      it('should not throw when the row post fails', () => {
+        rows.openRow.and.returnValue(throwError(() => new Error('x')));
+        expect(() => component.accessLogAdd(AccessLogAction.Modify, {} as any, fn, { OID: 52 })).not.toThrow();
+      });
+    });
+
+    describe('close', () => {
+      it('should close every row of the page and write nothing else', () => {
+        component.accessLogAdd(AccessLogAction.Cancel, {} as any, fn, { OID: 52 });
+
+        expect(rows.closeScope).toHaveBeenCalledWith('pill:1');
+        expect(rows.openRow).not.toHaveBeenCalled();
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+        expect(component['accessLogEntryClosed']).toBeTrue();
+      });
+
+      it('should treat a Destroy close event as a close whatever action is passed', () => {
+        component.closeEvent = 'Destroy';
+        component.accessLogAdd(AccessLogAction.Modify, {} as any, fn, { OID: 52 });
+        expect(rows.closeScope).toHaveBeenCalledTimes(1);
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should skip the extra exit when the Access row is in the ledger', () => {
+        component.AccessLogID = 77;
+        rows.isTrackedRow.and.returnValue(true);
+        component.accessLogAdd(AccessLogAction.Cancel, {} as any, fn, { OID: 52 });
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+
+      it('should still post the Access exit for a row the page posted itself outside the ledger', () => {
+        component.AccessLogID = 5;
+        component.accessLogAdd(AccessLogAction.Cancel, {} as any, fn, { OID: 52 });
+
+        expect(rows.closeScope).toHaveBeenCalledWith('pill:1');
+        expect(accesslogService.addAuditLog).toHaveBeenCalledTimes(1);
+        expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+          AccessLogAction.Cancel,
+          5,
+          jasmine.anything()
+        );
+      });
+
+      it('should be safe to close twice - no second exit for the untracked row', () => {
+        component.AccessLogID = 5;
+        component.accessLogAdd(AccessLogAction.Cancel, {} as any, fn, { OID: 52 });
+        accesslogService.addAuditLog.calls.reset();
+
+        component.accessLogAdd(AccessLogAction.Cancel, {} as any, fn, { OID: 52 });
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('isNewAccessLogRecord', () => {
+      it('should be new when formState is New', () => {
+        component.formState = 'New' as any;
+        expect(component['isNewAccessLogRecord']({ OID: 5 }, fn)).toBeTrue();
+      });
+
+      it('should read a registration as new unless it has a PatientOID', () => {
+        expect(component['isNewAccessLogRecord']({ OID: 0, PatientOID: 0 }, MidasFunctions.REG)).toBeTrue();
+        expect(component['isNewAccessLogRecord']({ OID: 0, PatientOID: 8 }, MidasFunctions.REG)).toBeFalse();
+      });
+
+      it('should otherwise be new only when OID is 0', () => {
+        expect(component['isNewAccessLogRecord']({ OID: 0 }, fn)).toBeTrue();
+        expect(component['isNewAccessLogRecord']({ OID: 3 }, fn)).toBeFalse();
+      });
+    });
+
+    describe('accessLogScope', () => {
+      it('should be the footer pill scope', () => {
+        component.footerItemIndex = 4;
+        expect(component['accessLogScope']).toBe('pill:4');
+      });
+
+      it('should give a page with no pill its own stable key', () => {
+        component.footerItemIndex = -1;
+        const key = component['accessLogScope'];
+        expect(key).toMatch(/^page:/);
+        expect(component['accessLogScope']).toBe(key);
+      });
+    });
+
+    describe('postSaveAccessRow / closeAccessRows', () => {
+      it('should post an open DataSaved entry row into the page scope', () => {
+        component['postSaveAccessRow']({ OID: 52 } as any).subscribe();
+        const [scope, row, noAction] = rows.openRow.calls.mostRecent().args;
+        expect(scope).toBe('pill:1');
+        expect(row).toEqual(jasmine.objectContaining({ EntryLog: true, DataSaved: true, OID: 52 }));
+        expect(noAction).toBeFalse();
+      });
+
+      it('should keep an explicit DataSaved false and pass noAction through', () => {
+        component['postSaveAccessRow']({ OID: 52, DataSaved: false } as any, true).subscribe();
+        const [, row, noAction] = rows.openRow.calls.mostRecent().args;
+        expect(row.DataSaved).toBeFalse();
+        expect(noAction).toBeTrue();
+      });
+
+      it('should write with no scope once closeAccessRows has run', () => {
+        component['closeAccessRows']();
+        expect(rows.closeScope).toHaveBeenCalledWith('pill:1');
+
+        component['postSaveAccessRow']({ OID: 52 } as any).subscribe();
+        expect(rows.openRow.calls.mostRecent().args[0]).toBeNull();
+      });
+    });
+  });
+
   describe('closeAccessLog', () => {
     it('should add cancel access log when not already saved', () => {
       component.AccessLogSaved = false;
@@ -1284,6 +1513,18 @@ describe('ModuleComponent', () => {
       expect(openItemsService.setItemIsDirty).toHaveBeenCalledWith(1, true);
     });
 
+    it('should not rewrite the open item when it is already marked dirty', () => {
+      component.theForm.markAsDirty();
+      component.multipleUserfields = null;
+      openItemsService.getItemProp.and.returnValue(true);
+      openItemsService.setItemIsDirty.calls.reset();
+
+      component.ngDoCheck();
+      component.ngDoCheck();
+
+      expect(openItemsService.setItemIsDirty).not.toHaveBeenCalled();
+    });
+
     it('should not set dirty when theForm is pristine', () => {
       component.theForm.markAsPristine();
       component.multipleUserfields = null;
@@ -1362,6 +1603,62 @@ describe('ModuleComponent', () => {
       component.ngOnDestroy();
       expect((component as any).unsubscribeBaseSubscriptions).toHaveBeenCalled();
       expect((component as any).baseSubSink['_subs'].length).toBe(0);
+    });
+
+    // AB#1804621 - the constructor registers `storageListener` on window. Subclasses that redeclare
+    // `storageListener` as their own arrow field replace it afterwards, so ngOnDestroy must also remove the
+    // exact function the constructor registered, or window keeps the destroyed form alive.
+    // Listeners are invoked directly rather than via window.dispatchEvent: other specs in this file leave
+    // ModuleComponent instances undestroyed, and a real window event would reach their listeners too.
+    describe('base storage listener (AB#1804621)', () => {
+      const docUpdated = new StorageEvent('storage', { key: 'doc-updated' });
+
+      it('should keep a reference to the listener registered in the constructor', () => {
+        expect((component as any).registeredBaseStorageListener).toBeDefined();
+        expect((component as any).registeredBaseStorageListener).toBe(component.storageListener);
+      });
+
+      it('should remove both the current and the constructor-registered listener', () => {
+        const registered = (component as any).registeredBaseStorageListener;
+        component.storageListener = () => undefined; // what a subclass field redeclaration does
+        spyOn(window, 'removeEventListener').and.callThrough();
+
+        component.ngOnDestroy();
+
+        expect(window.removeEventListener).toHaveBeenCalledWith('storage', registered);
+        expect(window.removeEventListener).toHaveBeenCalledWith('storage', component.storageListener);
+      });
+
+      it('should remove the constructor-registered listener even when storageListener was redeclared', () => {
+        const registered = (component as any).registeredBaseStorageListener;
+        component.storageListener = () => undefined; // subclass override replaces the field
+        const removed: EventListenerOrEventListenerObject[] = [];
+        spyOn(window, 'removeEventListener').and.callFake((type: string, fn: EventListenerOrEventListenerObject) => {
+          if (type === 'storage') removed.push(fn);
+        });
+
+        component.ngOnDestroy();
+
+        expect(removed).toContain(registered);
+        expect(registered).not.toBe(component.storageListener);
+      });
+
+      it('should still refresh the document count on doc-updated (registered listener behaviour unchanged)', () => {
+        spyOn(component, 'countOfList').and.callFake(() => undefined);
+
+        (component as any).registeredBaseStorageListener(docUpdated);
+
+        expect(component.countOfList).toHaveBeenCalled();
+        expect(coreService.listOfDocument.set).toHaveBeenCalledWith(true);
+      });
+
+      it('should ignore storage events with other keys', () => {
+        spyOn(component, 'countOfList').and.callFake(() => undefined);
+
+        (component as any).registeredBaseStorageListener(new StorageEvent('storage', { key: 'something-else' }));
+
+        expect(component.countOfList).not.toHaveBeenCalled();
+      });
     });
 
     it('should hide attachModalRef if set', () => {
@@ -1895,13 +2192,27 @@ describe('ModuleComponent', () => {
 
     it('should set action to Create for REG with no OID and not Save close event', () => {
       component.functionCode = MidasFunctions.REG;
+      component.closeEvent = null;
+      // a registration that already has a PatientOID is logged as Access instead - this is the brand-new patient
+      const theData = { OID: 0, PatientOID: 0 } as TestIDEntity;
+
+      component.accessLogAdd(AccessLogAction.Modify, component.accessLog, MidasFunctions.REG, theData);
+
+      expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.AccessLogID,
+        jasmine.anything()
+      );
+    });
+
+    it('should only close the page rows (no row of its own) for REG on a Cancel close event', () => {
+      component.functionCode = MidasFunctions.REG;
       component.closeEvent = 'Cancel';
       const theData = { OID: 0, PatientOID: 100 } as TestIDEntity;
 
       component.accessLogAdd(AccessLogAction.Access, component.accessLog, MidasFunctions.REG, theData);
 
-      // closeEvent is Cancel/Destroy so action becomes Cancel
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      expect(accesslogService.setAccessLogAction).not.toHaveBeenCalled();
     });
 
     it('should set action to Create for EE with OID 0 and Save close event', () => {
@@ -1910,9 +2221,13 @@ describe('ModuleComponent', () => {
       component.accessLog = { Action: AccessLogAction.Access } as any;
       const theData = { OID: 0, PatientOID: 100 } as TestIDEntity;
 
-      component.accessLogAdd(AccessLogAction.Access, component.accessLog, MidasFunctions.EE, theData);
+      component.accessLogAdd(AccessLogAction.Modify, component.accessLog, MidasFunctions.EE, theData);
 
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.AccessLogID,
+        jasmine.anything()
+      );
     });
 
     it('should set Access action for REG with PatientOID and not already saved', () => {
@@ -1932,9 +2247,13 @@ describe('ModuleComponent', () => {
       component.closeEvent = null;
       const theData = { OID: 1, PatientOID: 100 } as TestIDEntity;
 
-      component.accessLogAdd(AccessLogAction.Access, component.accessLog, 'URC' as any, theData);
+      component.accessLogAdd(AccessLogAction.Modify, component.accessLog, 'URC' as any, theData);
 
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.AccessLogID,
+        jasmine.anything()
+      );
     });
 
     it('should set action to Cancel for Destroy closeEvent', () => {
@@ -1943,7 +2262,8 @@ describe('ModuleComponent', () => {
 
       component.accessLogAdd(AccessLogAction.Access, component.accessLog, 'RE' as any, theData);
 
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      // a Destroy close only closes the page rows - it writes no row of its own
+      expect(accesslogService.setAccessLogAction).not.toHaveBeenCalled();
     });
 
     it('should handle DC function code with Create action when no EndDate', () => {
@@ -2061,9 +2381,13 @@ describe('ModuleComponent', () => {
       component.closeEvent = null;
       const theData = { OID: 1, PatientOID: 100 } as TestIDEntity;
 
-      component.accessLogAdd(AccessLogAction.Access, component.accessLog, 'URE' as any, theData);
+      component.accessLogAdd(AccessLogAction.Modify, component.accessLog, 'URE' as any, theData);
 
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.AccessLogID,
+        jasmine.anything()
+      );
     });
 
     it('should handle URAD with formState New', () => {
@@ -2072,9 +2396,13 @@ describe('ModuleComponent', () => {
       component.closeEvent = null;
       const theData = { OID: 1, PatientOID: 100 } as TestIDEntity;
 
-      component.accessLogAdd(AccessLogAction.Access, component.accessLog, 'URAD' as any, theData);
+      component.accessLogAdd(AccessLogAction.Modify, component.accessLog, 'URAD' as any, theData);
 
-      expect(accesslogService.setAccessLogAction).toHaveBeenCalled();
+      expect(accesslogService.setAccessLogAction).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.AccessLogID,
+        jasmine.anything()
+      );
     });
   });
 
@@ -3437,9 +3765,9 @@ describe('ModuleComponent', () => {
       component.closeEvent = null;
       const theData = { OID: 1, PatientOID: 100 } as TestIDEntity;
 
-      component.accessLogAdd('Access' as any, component.accessLog, 'RE' as any, theData);
-
-      expect(console.error).toHaveBeenCalledWith('Error adding audit log', jasmine.anything());
+      // the failure is reported by the ledger, not the page - the page just must not throw or keep a bogus id
+      expect(() => component.accessLogAdd('Access' as any, component.accessLog, 'RE' as any, theData)).not.toThrow();
+      expect(component.AccessLogID).toBeFalsy();
     });
   });
 

@@ -5,6 +5,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   Input,
   OnInit,
   ViewChild,
@@ -20,7 +21,7 @@ import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors } 
 import { ActivatedRoute } from '@angular/router';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components/dist/types/model/SymplDropdownOption.model';
-import { DxDataGridComponent } from 'devextreme-angular';
+import { DxDataGridComponent } from 'devextreme-angular/ui/data-grid';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import {
@@ -233,6 +234,8 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly ngZone = inject(NgZone);
 
   /**
    * The "Cannot Save Form" toast raised when a row-creating action is refused. Injected rather than
@@ -528,6 +531,7 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     // Hydration can finish before the grid exists, in which case both restores above deferred to here.
     this.restoreSelection();
     this.containDropdownWheel();
+    this.forwardIframeWheelToGrid();
     this.repaintGrid();
   }
 
@@ -576,6 +580,94 @@ export class FieldsTabV2Component extends MidasTabPushComponent<unknown> impleme
     };
     el.addEventListener('wheel', onWheel, { capture: true, passive: true });
     this.destroyRef.onDestroy(() => el.removeEventListener('wheel', onWheel, { capture: true }));
+  }
+
+  /**
+   * Keep the wheel scrolling the grid while the pointer is over a spell-check iframe in a Customizations panel.
+   *
+   * `cm-comment` (the Instructions / Prompt / Comments tabs) swaps its textarea for a Keyoti spell-check
+   * `<iframe>`. On Windows desktops DevExtreme does not scroll the grid natively: `scrolling.useNative: 'auto'`
+   * resolves to its simulated scroller, which moves the grid from a JS `wheel` listener. A wheel over an iframe
+   * fires in the iframe's own document and never reaches that listener, so the grid stops scrolling under the
+   * pointer. That is what you see on the Instructions tab, the tab a panel opens on.
+   *
+   * Each iframe that appears in the grid gets a listener in its own window. A wheel the iframe's content cannot
+   * use itself (it has no overflow, or is already at the edge in that direction) is passed on to the grid's
+   * scrollable, but only while that scrollable is simulated (`useNative === false`); a native one already
+   * receives the chained scroll from the browser. Runs outside Angular: scrolling needs no change detection.
+   */
+  private forwardIframeWheelToGrid(): void {
+    const el = this.host?.nativeElement as HTMLElement | undefined;
+    if (!el || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    const wired = new WeakSet<HTMLIFrameElement>();
+    const lineHeight = 40;
+
+    const canScrollInside = (doc: Document, deltaY: number): boolean =>
+      [doc.scrollingElement, doc.body].some((node) => {
+        if (!node || node.scrollHeight <= node.clientHeight) {
+          return false;
+        }
+        return deltaY < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1;
+      });
+
+    // One shared handler, and it reads the window's *current* document per event. A load can keep the same
+    // Window (same-origin navigation from the initial about:blank) while replacing its document. Re-adding the
+    // same function to the same target is a no-op, so re-wiring on load never stacks listeners. Reading the
+    // document from `currentTarget` means no listener holds on to a detached document (which reports no
+    // overflow and would forward a wheel the new content should have scrolled).
+    const onIframeWheel = (event: WheelEvent): void => {
+      const doc = (event.currentTarget as Window | null)?.document;
+      if (!doc || !event.deltaY || event.ctrlKey || canScrollInside(doc, event.deltaY)) {
+        return;
+      }
+      // Only the simulated scroller misses iframe wheels. With native scrolling (macOS, touch devices) the
+      // browser already chains the iframe's leftover scroll to the grid, so forwarding would scroll it twice.
+      const scrollable = this.grid?.instance?.getScrollable?.();
+      if (!scrollable || scrollable.option('useNative') !== false) {
+        return;
+      }
+      const scale = event.deltaMode === 1 ? lineHeight : event.deltaMode === 2 ? el.clientHeight : 1;
+      scrollable.scrollBy({ top: event.deltaY * scale });
+    };
+
+    const wireWindow = (iframe: HTMLIFrameElement): void => {
+      let win: Window | null = null;
+      try {
+        win = iframe.contentWindow;
+      } catch {
+        return; // Cross-origin: nothing we can listen to.
+      }
+      win?.addEventListener('wheel', onIframeWheel, { passive: true });
+    };
+
+    const wire = (iframe: HTMLIFrameElement): void => {
+      if (wired.has(iframe)) {
+        return;
+      }
+      wired.add(iframe);
+      wireWindow(iframe);
+      // A load may hand the iframe a new Window (listeners lost) or keep the old one; either way this is safe.
+      iframe.addEventListener('load', () => wireWindow(iframe));
+    };
+
+    const scan = (node: Node): void => {
+      if (node instanceof HTMLIFrameElement) {
+        wire(node);
+      } else if (node instanceof HTMLElement) {
+        node.querySelectorAll('iframe').forEach(wire);
+      }
+    };
+
+    this.ngZone.runOutsideAngular(() => {
+      scan(el);
+      const observer = new MutationObserver((mutations) =>
+        mutations.forEach((mutation) => mutation.addedNodes.forEach(scan))
+      );
+      observer.observe(el, { childList: true, subtree: true });
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
   public onGridInitialized(event: { component?: { option?: (name: string, value: unknown) => void } }): void {

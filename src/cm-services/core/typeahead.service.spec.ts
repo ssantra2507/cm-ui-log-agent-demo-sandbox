@@ -25,6 +25,15 @@ describe('TypeaheadService', () => {
       expect(service.scrollSubject).toBeTruthy();
       expect(typeof service.scrollSubject.next).toBe('function');
     });
+
+    it('should replay only the latest scroll event to a new subscriber', () => {
+      service.scrollSubject.next();
+      service.scrollSubject.next();
+      service.scrollSubject.next();
+      let replayed = 0;
+      service.scrollSubject.subscribe(() => replayed++).unsubscribe();
+      expect(replayed).toBe(1);
+    });
   });
 
   // ─── updateTypeAheadPosition ──────────────────────────────────────────────

@@ -116,6 +116,9 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
 
   private accessLogId = 0;
 
+  /** AB#1778958: the page is gone - an entry id that lands later is closed at once. */
+  private accessLogDestroyed = false;
+
   /** Legacy's exit log carries `DataSaved = true` once Compute has succeeded (`ModuleBaseForm.FormClose`). */
   private computeSucceeded = false;
 
@@ -176,6 +179,7 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
 
     // Every exit path (footer Close, pill ✕, navigating to another pill, app close) converges here.
     this.destroyRef.onDestroy(() => {
+      this.accessLogDestroyed = true;
       this.logExit();
       this.saveDataToSessionStorage();
     });
@@ -271,17 +275,19 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
 
-    this.accessLogService
-      .addAuditLog(accessLog)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (logId: number) => {
-          this.accessLogId = logId;
-        },
-        error: (err) => {
-          console.error('Failed to create entry access log:', err);
-        },
-      });
+    // AB#1778958: not tied to the destroy signal - a quick close cancelled it after the row was written, so its id
+    // (and exit) was lost; an id that lands after teardown is closed at once
+    this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (logId: number) => {
+        this.accessLogId = logId;
+        if (this.accessLogDestroyed) {
+          this.logExit();
+        }
+      },
+      error: (err) => {
+        console.error('Failed to create entry access log:', err);
+      },
+    });
   }
 
   /**
@@ -304,6 +310,7 @@ export class NhsnRecomputationComponent extends OpenComponent<NhsnRecomputationS
     accessLog.DataSaved = this.computeSucceeded;
     accessLog.EntryLog = false;
     accessLog.OID = this.accessLogId;
+    this.accessLogId = 0;
     accessLog.GenericID = this.functionCode;
     accessLog.EncounterOID = 0;
     accessLog.PatientOID = 0;

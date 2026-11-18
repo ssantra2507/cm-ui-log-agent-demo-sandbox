@@ -832,6 +832,8 @@ export class IndicatorDefinitionEditorComponent
     this.releaseAutoCode();
     this.indicatorAccessLog.close(this.accessSession, false);
     this.accessSession = null;
+    // AB#1778958: the session row is closed above - the base class must not post a second exit on AccessLogID
+    this.accessLogEntryClosed = true;
     super.cleanupPage(lockOID ?? 0);
   }
 

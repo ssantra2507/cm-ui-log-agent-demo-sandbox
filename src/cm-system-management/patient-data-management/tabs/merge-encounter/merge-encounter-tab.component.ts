@@ -19,7 +19,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subscription } from 'rxjs';
 import { filter, skip, take } from 'rxjs/operators';
 
-import { AccessLogAction, MidasFunctions, PatMergeInfo, PatLUResultsEncounter, ValueList } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, MidasFunctions, PatMergeInfo, PatLUResultsEncounter, ValueList } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -370,6 +370,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * the same trap the sibling's `ngOnDestroy` documents.
    */
   override ngOnDestroy(): void {
+    this.closeEntryAccess();
     this.releaseMergeLock();
     this.lookupResultSubscription?.unsubscribe();
     this.mrnSubscription?.unsubscribe();
@@ -420,6 +421,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    * `applyPatientPick`'s own reset of every downstream field on a re-pick.
    */
   private performClearPatient(): void {
+    this.closeEntryAccess();
     this.releaseMergeLock();
     this.applyState(emptyMergeEncounterState());
     this.emitState();
@@ -1274,6 +1276,24 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
    */
   private entryAccessLogId = 0;
 
+  /** AB#1778958: the keeper-pick entry row as posted - the shape its Access exit is built from. */
+  private entryAccessLog: AccessLog | null = null;
+
+  /** closeEntryAccess - closes the keeper-pick entry row (Access / Data Saved No) when it is left without a
+   * merge: a re-pick, Clear, or leaving the tab (AB#1778958). */
+  private closeEntryAccess(): void {
+    const entryID = this.entryAccessLogId;
+    const entryLog = this.entryAccessLog;
+    this.entryAccessLogId = 0;
+    this.entryAccessLog = null;
+    if (!(entryID > 0) || !entryLog || !(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
+      return;
+    }
+    this.accessLogService
+      .addAuditLog({ ...entryLog, Action: AccessLogAction.Access, DataSaved: false, EntryLog: false, OID: entryID })
+      .subscribe({ error: (err) => console.error('Error adding exit access log', err) });
+  }
+
   /**
    * Entry access log — fired on the **keeper pick** (`ButtonEncounter_Click` :1933-1948).
    * Pattern matches Move Encounter's `logModify` exactly: direct `setAccessLogAction` +
@@ -1286,6 +1306,8 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     if (!(this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn)) {
       return;
     }
+    // AB#1778958: a re-pick closes the previous keeper's row first, or it kept a blank Date/Time Out
+    this.closeEntryAccess();
     const accessLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, 0, GetDefaultAccessLog());
     accessLog.FunctionCode = MidasFunctions.MG;
     accessLog.EncounterOID = keeperEncounterOID;
@@ -1298,6 +1320,7 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
       return;
     }
 
+    this.entryAccessLog = accessLog;
     this.accessLogService.addAuditLog(accessLog).subscribe({
       next: (id) => {
         this.entryAccessLogId = id;
@@ -1326,9 +1349,13 @@ export class MergeEncounterTabComponent extends MidasTabComponent<MergeEncounter
     // Both encounters belong to the same patient — unlike Move Encounter where the two differ.
     accessLog.IncorrectPatientOID = patientOID;
     accessLog.PatientEncMerge = 'E';
-    accessLog.EntryLog = false;
-    // Link to the Entry row via the stored AccessLogID (legacy `Me.AccessLogID`, :1404).
-    accessLog.OID = this.entryAccessLogId;
+    // Link to the Entry row via the stored AccessLogID (legacy `Me.AccessLogID`, :1404). AB#1778958: with no
+    // entry row (its id never arrived) the merge is its own row, closed by AccessLogService as it is written.
+    const entryID = this.entryAccessLogId;
+    accessLog.EntryLog = !(entryID > 0);
+    accessLog.OID = entryID > 0 ? entryID : 0;
+    this.entryAccessLogId = 0;
+    this.entryAccessLog = null;
 
     if (accessLog.Action === null) {
       return;

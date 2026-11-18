@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Observable, Subject } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
-import { AuthResult, AuthService } from 'projects/cm-midas-api';
+import { AuthResult } from 'projects/cm-midas-api';
 import { ELAService } from 'projects/cm-midas-api';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,14 +15,12 @@ import { MfaRegistrationComponent } from 'src/cm-app/app/mfa/mfa-registration/mf
 import { MfaRegistrationCompleteComponent } from 'src/cm-app/app/mfa/mfa-registration-complete/mfa-registration-complete.component';
 import { MFA_CODE_EXPIRY_SECONDS, MFA_CODE_VALIDITY_MINUTES } from 'src/cm-app/app/mfa/mfa.constants';
 import { AuthenticationService } from '../public-api';
-import { isValidEmail } from './email-validation';
 
 /** Orchestrates the multi-step MFA flow: delivery-method selection → OTP entry. */
 @Injectable({ providedIn: 'root' })
 export class MfaFlowService {
   private modalService = inject(BsModalService);
   private authenticationService = inject(AuthenticationService);
-  private authService = inject(AuthService);
   private elaService = inject(ELAService);
 
   // State carried across the MFA steps — in memory only, cleared on page refresh.
@@ -102,14 +100,7 @@ export class MfaFlowService {
     );
     modalOptions.ignoreBackdropClick = true;
 
-    let verificationRef: BsModalRef;
-    try {
-      verificationRef = this.modalService.show(EnterVerificationCodeComponent, modalOptions);
-    } catch (e) {
-      console.error('[MFA-SVC] EVC: show() THREW —', e);
-      return;
-    }
-
+    const verificationRef = this.modalService.show(EnterVerificationCodeComponent, modalOptions);
     const evcContent = verificationRef.content as EnterVerificationCodeComponent;
 
     if (evcContent) {
@@ -117,16 +108,10 @@ export class MfaFlowService {
       evcContent.expirySeconds = MFA_CODE_EXPIRY_SECONDS;
       evcContent.mfaRequestId = mfaRequestId;
       evcContent.challengeToken = this.challengeToken;
-    } else {
-      console.error('[MFA-SVC] EVC: evcContent is null — subscriptions will NOT fire (resendCode, loginComplete, etc.)');
     }
 
     evcContent?.cancelRequested.pipe(take(1)).subscribe(() => {
       this.hideAndThen(verificationRef, () => this.openSignInCancelled(result$));
-    });
-
-    evcContent?.changeDeliveryMethod.pipe(take(1)).subscribe(() => {
-      this.hideAndThen(verificationRef, () => this.openDeliveryMethod(loginResult, result$));
     });
 
     evcContent?.resendCode.pipe(take(1)).subscribe(() => {
@@ -223,11 +208,6 @@ export class MfaFlowService {
       this.openDeliveryMethod(loginResult, result$);
     });
 
-    // "Change delivery method" — service hides the modal (component does not)
-    expiredRef.content.changeDeliveryMethod.pipe(take(1)).subscribe(() => {
-      this.hideAndThen(expiredRef, () => this.openDeliveryMethod(loginResult, result$));
-    });
-
     expiredRef.content.cancelRequested.pipe(take(1)).subscribe(() => {
       this.hideAndThen(expiredRef, () => this.openSignInCancelled(result$));
     });
@@ -254,10 +234,8 @@ export class MfaFlowService {
   private openRegistration(loginResult: AuthResult, result$: Subject<any>, emailOverride?: string, loginUsername: string = ''): void {
     const email = emailOverride ?? loginResult.Email ?? '';
     const userID = loginUsername;
-    // only an email that was already valid at login is locked; one the user just typed stays editable
-    const emailLocked = isValidEmail(loginResult.Email);
     const modalOptions = Utilities.getModalOptions<MfaRegistrationComponent>(
-      { email, userID, emailLocked },
+      { email, userID },
       'mfa-registration-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -265,7 +243,6 @@ export class MfaFlowService {
     if (registrationRef.content) {
       registrationRef.content.email = email;
       registrationRef.content.userID = userID;
-      registrationRef.content.emailLocked = emailLocked;
     }
     registrationRef.content.saved.pipe(take(1)).subscribe((savedEmail: string) => {
       this.hideAndThen(registrationRef, () => this.openRegistrationComplete(loginResult, savedEmail, this.maskEmail(savedEmail), result$, loginUsername));
@@ -284,10 +261,9 @@ export class MfaFlowService {
     loginUsername: string = ''
   ): void {
     const userKey = contactValue;
-    const editDisabled = isValidEmail(loginResult.Email);
 
     const modalOptions = Utilities.getModalOptions<MfaRegistrationCompleteComponent>(
-      { email: maskedEmail, userKey, contactValue, editDisabled },
+      { email: maskedEmail, userKey, contactValue },
       'mfa-registration-complete-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
@@ -296,7 +272,6 @@ export class MfaFlowService {
       completeRef.content.email = maskedEmail;
       completeRef.content.userKey = userKey;
       completeRef.content.contactValue = contactValue;
-      completeRef.content.editDisabled = editDisabled;
     }
 
     completeRef.content.editRequested.pipe(take(1)).subscribe(() => {
@@ -314,27 +289,6 @@ export class MfaFlowService {
       this.hideAndThen(completeRef, () => this.openSignInCancelled(result$));
     });
   }
-
-  /** Exchange the challenge token + validated OTP request ID for the full auth token. */
-  /*private completeMfaLogin(result$: Subject<any>): void {
-    this.authService.completeMfaLogin(this.challengeToken, this.currentMfaRequestId)
-      .pipe(take(1))
-      .subscribe({
-        next: (authResult) => {
-          if (authResult?.Token && authResult?.User) {
-            this.authenticationService.setUserToken(authResult);
-            result$.next(authResult.User as MidasUser);
-          } else {
-            result$.next(null);
-          }
-          result$.complete();
-        },
-        error: () => {
-          result$.next(null);
-          result$.complete();
-        },
-      });
-  }*/
 
   /** Hides a modal and calls `next` only after the hide animation completes. */
   private hideAndThen(ref: BsModalRef, next: () => void): void {

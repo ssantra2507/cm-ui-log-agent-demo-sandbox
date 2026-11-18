@@ -37,6 +37,8 @@ import {
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
+  DictionaryService as ApiDictionaryService,
   RiskService,
 } from 'projects/cm-midas-api';
 import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
@@ -101,6 +103,8 @@ describe('PatientlookupComponent', () => {
         ApiHCMService,
         ApiInfectionControlService,
         ApiQMService,
+        ApiNeonatalService,
+        ApiDictionaryService,
         RiskService,
         Utilities,
       ],

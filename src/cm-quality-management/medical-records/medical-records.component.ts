@@ -972,6 +972,9 @@ export class MedicalRecordsComponent
     this.stampPatientIdentity();
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
+    // AB#1778958: its own entry row, open until the page closes (closed with the page's other rows) - never an exit
+    // against the record OID
+    this.accessLog.EntryLog = true;
     this.accessLog.OID = this.recordOID() || null;
     this.accessLog.PatientOID = this.medicalRecords?.PatientOID;
     this.accessLog.EncounterOID = this.medicalRecords?.EncounterOID;
@@ -981,7 +984,7 @@ export class MedicalRecordsComponent
     this.formState = 'Modify';
     // Not on subSink: Save & close navigates away in the same tick, and the destroy-time unsubscribe
     // would cancel this POST in flight.
-    this.accesslogService.addAuditLog(this.accessLog).subscribe({
+    this.postSaveAccessRow(this.accessLog).subscribe({
       // The data save succeeded; an audit failure must not make the save appear to fail.
       error: () => {},
     });

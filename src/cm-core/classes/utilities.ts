@@ -315,26 +315,8 @@ export class Utilities {
       return 'Please enter valid data';
     }
 
-    // AB#1787288: checked ahead of the generic `dateSyntax` fallback below, since `yearTooLow` is set
-    // alongside `dateSyntax` (never instead of it) — existing callers that only check `dateSyntax` are
-    // unaffected; this gives the specific legacy message precedence where it's checked.
-    // Kept through the Feature_Integration merge: the SmarTrack condition builder relies on it, and
-    // AB#1795674's duplicate is already fixed by removing the extra "Invalid date" span in
-    // report-selection-criteria, so the schedule panel still shows a single message.
-    if (field?.errors?.yearTooLow) {
-      return field.errors?.fieldDisplayName
-        ? `${field.errors?.fieldDisplayName} cannot be before 1/1/1800`
-        : 'Date cannot be before 1/1/1800.';
-    }
-
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
-    }
-
-    if (field?.errors?.yearTooHigh) {
-      return field.errors?.fieldDisplayName
-        ? `${field.errors?.fieldDisplayName} must be before 2700`
-        : 'Must be before 2700';
     }
 
     if (field.hasError('futureDate')) {
@@ -1447,6 +1429,38 @@ export class Utilities {
     }
     formControl.updateValueAndValidity();
   }
+
+  /**
+   * On a freshly-mounted (never-visited) User Fields tab, Save can navigate there before
+   * markRequired() has had a chance to attach Validators.required, so formControl.status can
+   * still read 'VALID' on the first Save (AB#1727122). model.isMandatory is the same Map
+   * markRequired() itself reads - checking it directly here bypasses that attachment race. When
+   * the control is still 'VALID', force-flips it invalid once so the wrapper's "This field is
+   * required" text (which reads formControl.errors.required) stays in sync with the red border.
+   * @param formControl the field's own FormControl
+   * @param model the field's model (same reference markRequired() reads model.isMandatory from)
+   * @param fieldID the field's FieldID
+   * @param inGrid whether the field is inside a grid row (grid fields are excluded, same as markRequired())
+   * @param clikedsaveForm whether this field's own save-click subscription has fired
+   * @param submitDisplayStatus the validationDisplayStatus$ signal passed in from the template
+   * @returns true when the field is mandatory and currently empty
+   */
+  public static checkMandatoryAndEmpty(
+    formControl: AbstractControl,
+    model,
+    fieldID: string,
+    inGrid: boolean,
+    clikedsaveForm: boolean,
+    submitDisplayStatus: boolean
+  ): boolean {
+    const isMandatoryAndEmpty = clikedsaveForm && !inGrid && !!model?.isMandatory?.get(fieldID) && !formControl?.value;
+
+    if (submitDisplayStatus && isMandatoryAndEmpty && formControl?.status === 'VALID') {
+      formControl.setErrors({ required: true });
+    }
+
+    return isMandatoryAndEmpty;
+  }
 }
 
 /**
@@ -1719,7 +1733,8 @@ export function hasRealTimeValidation(fieldType: string): boolean {
   return (
     fieldType === BaseFieldTypes.TextSingle ||
     fieldType === BaseFieldTypes.Numeric ||
-    fieldType === BaseFieldTypes.TimeField
+    fieldType === BaseFieldTypes.TimeField ||
+    fieldType === BaseFieldTypes.DateField
   );
 }
 

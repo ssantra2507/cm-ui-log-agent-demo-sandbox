@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, ChangeDetectionStrategy, CUSTOM_ELEMENTS_SCHEMA, signal, computed, OnDestroy, ElementRef, ViewChild, inject, input, output, effect, untracked, Output, EventEmitter } from '@angular/core';
-import { DxSchedulerModule, DxSchedulerComponent, DxTemplateModule } from 'devextreme-angular';
+import { DxSchedulerModule, DxSchedulerComponent } from 'devextreme-angular/ui/scheduler';
+import { DxTemplateModule } from 'devextreme-angular/core';
 import { AppointmentClickEvent, AppointmentDblClickEvent, CellClickEvent, ContentReadyEvent } from 'devextreme/ui/scheduler';
 import { animationFrameScheduler } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';

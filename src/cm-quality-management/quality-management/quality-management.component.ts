@@ -1407,8 +1407,13 @@ export class QualityManagementComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {});
   }
 
   /** onInterQualReviewSaved posts a Modify audit-log entry for the InterQual review round trip.
@@ -1555,6 +1560,9 @@ export class QualityManagementComponent
     if (this.qualityManagementForm.invalid && this.qualityManagementForm.touched) {
       this.qualityManagementForm.markAsDirty();
     }
+    // OnPush: every caller runs outside a template event (deferred setTimeout in saveForm, or the async
+    // QM No duplicate-check subscribe), so submittedInvalid is never painted without this (AB#1804703).
+    this.cd.markForCheck();
   }
 
   /** resetFormArrays - Resets all arrays inside Quality Management event form when the page is refreshed. */

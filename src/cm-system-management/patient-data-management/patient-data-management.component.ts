@@ -1109,7 +1109,9 @@ export class PatientDataManagementComponent
     let accessLog: AccessLog;
     const existingId = this.tabAccessLogIds.get(tab.id);
 
-    if (tab.id === PatientDataManagementTabId.SuspectDuplicate) {
+    // AB#1778958: a close (Cancel) exits the tab's own Access row
+    const isExit = action === AccessLogAction.Cancel;
+    if (tab.id === PatientDataManagementTabId.SuspectDuplicate && !isExit) {
       // AB#1771383: this exact field set — no more, no less — is confirmed live to produce exactly
       // one Access row for SDUP, matching legacy's own AccessLog payload. Built as its own literal
       // rather than `GetDefaultAccessLog()` + deletions, since that shared builder's shape (meant for
@@ -1176,8 +1178,8 @@ export class PatientDataManagementComponent
       accessLog.EmployeeOID = 0;
       accessLog.IncorrectPatientOID = 0;
       accessLog.NonPatientName = null;
-      accessLog.EntryLog = true;
-      accessLog.OID = 0;
+      accessLog.EntryLog = !isExit;
+      accessLog.OID = isExit ? existingId : 0;
       // PatientEncMerge = 'E'/'P' tells the server to display "MERGE (Encounter)"/"MERGE (Patient)"
       // in the Function column of the access log report. Legacy sets this on every access log entry
       // for the PatEncMerge form. Empty string when not a merge tab.
@@ -1192,7 +1194,7 @@ export class PatientDataManagementComponent
 
     this.accesslogService.addAuditLog(accessLog).subscribe({
       next: (response) => {
-        if (!existingId) {
+        if (!existingId && !isExit) {
           this.tabAccessLogIds.set(tab.id, response);
           if (!this.AccessLogID) {
             this.AccessLogID = response;
@@ -1346,7 +1348,22 @@ export class PatientDataManagementComponent
    *
    * Reached from every exit path: Cancel, pill close, and route discard.
    */
+  /** AB#1778958: tab ids are not kept with the pill, so every tab's Access row other than AccessLogID (which the
+   * pill keeps and the base class closes) is closed when the page goes away - a pill switch included. */
+  override ngOnDestroy(): void {
+    this.closeTabAccessRows();
+    super.ngOnDestroy();
+  }
+
+  private closeTabAccessRows(): void {
+    this.allTabs
+      .filter((tab) => this.tabAccessLogIds.get(tab.id) > 0 && this.tabAccessLogIds.get(tab.id) !== this.AccessLogID)
+      .forEach((tab) => this.logTabAccessLog(tab, AccessLogAction.Cancel));
+    this.tabAccessLogIds.clear();
+  }
+
   override cleanupPage(lockOID?: number): void {
+    this.closeTabAccessRows();
     this.releaseHeldLock(lockOID);
     this.releaseHeldFacilityChangeLock();
     this.releaseHeldEncounterMergeLock();

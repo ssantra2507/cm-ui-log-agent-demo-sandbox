@@ -1657,10 +1657,13 @@ export class InfectionCtrlComponent
           // Access Log: audit only after the save has succeeded and the real OID is known.
           this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
           this.accessLog.DataSaved = true;
+          // AB#1778958: its own entry row, open until the page closes (closed with the page's other rows) - never an exit
+          // against the record OID
+          this.accessLog.EntryLog = true;
           this.accessLog.OID = this.theData?.OID ?? null;
           this.AccessLogSaved = true;
           this.formState = 'Modify';
-          this.accesslogService.addAuditLog(this.accessLog).subscribe({
+          this.postSaveAccessRow(this.accessLog).subscribe({
             error: () => {
               // The data save succeeded; an audit failure must not make the save appear to fail.
             },

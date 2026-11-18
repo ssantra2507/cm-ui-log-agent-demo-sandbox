@@ -297,9 +297,17 @@ describe('IndicatorCriterionModalComponent (legacy ReporTrackIndCriterion.vb)', 
     });
 
     describe('month errors', () => {
-      it('shows "Must be before 2700" live for a year too high', () => {
+      // AB#1804925: yearTooLow/yearTooHigh-specific messages were removed from fieldError() — a
+      // year too high (or too low) now falls through to the same generic "Invalid date" as any
+      // other malformed month value.
+      it('shows "Invalid date" (not "Must be before 2700") live for a year too high', () => {
         component.startMonth.setValue('01/2800');
-        expect(component.fieldError('start')).toBe('Must be before 2700');
+        expect(component.fieldError('start')).toBe('Invalid date');
+      });
+
+      it('shows "Invalid date" live for a year too low', () => {
+        component.startMonth.setValue('01/1700');
+        expect(component.fieldError('start')).toBe('Invalid date');
       });
 
       it('shows "Invalid date" live for an impossible month', () => {

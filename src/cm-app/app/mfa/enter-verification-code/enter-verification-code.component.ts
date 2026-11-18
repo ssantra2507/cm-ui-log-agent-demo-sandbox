@@ -45,8 +45,6 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
   @Input() invalidCode = false;
   /** emitted when the user asks for the code to be resent */
   @Output() resendCode = new EventEmitter<void>();
-  /** emitted when the user wants to pick a different delivery method */
-  @Output() changeDeliveryMethod = new EventEmitter<void>();
   /** emitted when the countdown reaches zero — caller should open the code-expired dialog */
   @Output() codeExpired = new EventEmitter<void>();
   /** emitted when the user clicks "Cancel" — caller handles showing the sign-in-cancelled dialog */
@@ -128,11 +126,6 @@ export class EnterVerificationCodeComponent extends CleanUpComponent implements 
     this.startResendCooldown();
     this.resendCode.emit();
     this.startCountdown();
-  }
-
-  /** notifies the caller the user wants to pick a different delivery method */
-  public onChangeDeliveryMethod(): void {
-    this.changeDeliveryMethod.emit();
   }
 
   /** validates OTP, then calls CompleteMfaLogin while keeping the modal open */

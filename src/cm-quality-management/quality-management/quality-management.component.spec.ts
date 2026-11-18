@@ -1110,6 +1110,46 @@ describe('QualityManagementComponent', () => {
       component.processInvalidSave();
       expect(component.qualityManagementForm.dirty).toBeTrue();
     });
+
+    // AB#1804703 — OnPush view must be marked for check, otherwise the inline errors only render
+    // after the next in-form click.
+    it('should mark the OnPush view for check after the base sets submittedInvalid', () => {
+      const order: string[] = [];
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave').and.callFake(() => {
+        order.push('super');
+        component.submittedInvalid = true;
+      });
+      spyOn((component as any).cd, 'markForCheck').and.callFake(() => order.push('markForCheck'));
+      component.processInvalidSave();
+      expect(order).toEqual(['super', 'markForCheck']);
+    });
+
+    it('should mark for check even when the form is invalid but untouched', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave');
+      const markSpy = spyOn((component as any).cd, 'markForCheck');
+      component.qualityManagementForm.get('DateOfReference')?.setValue('');
+      component.qualityManagementForm.markAsUntouched();
+      component.qualityManagementForm.markAsPristine();
+      component.processInvalidSave();
+      expect(markSpy).toHaveBeenCalled();
+      expect(component.qualityManagementForm.dirty).toBeFalse();
+    });
+
+    it('should paint Reference Date / QM No required errors after a deferred Save & Close (AB#1804703)', fakeAsync(() => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'processInvalidSave').and.callFake(
+        () => (component.submittedInvalid = true)
+      );
+      const markSpy = spyOn((component as any).cd, 'markForCheck');
+      component.saveForm({ savedStatus: false } as any);
+      expect(markSpy).not.toHaveBeenCalled(); // validation is deferred to the next tick
+      tick(0);
+      tick(0);
+      expect(component.qualityManagementForm.get('DateOfReference')?.hasError('required')).toBeTrue();
+      expect(component.qualityManagementForm.get('QMNo')?.hasError('required')).toBeTrue();
+      expect(component.submittedInvalid).toBeTrue();
+      expect(markSpy).toHaveBeenCalled();
+      expect(mockQMService.setQualityManagement).not.toHaveBeenCalled();
+    }));
   });
 
   // === deleteEntry ===

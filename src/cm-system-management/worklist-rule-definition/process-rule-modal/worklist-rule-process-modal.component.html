@@ -31,12 +31,8 @@
       ></cm-date>
       @if (form.get('StartMonth')?.hasError('required') && submitted()) {
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Required</span>
-      } @else if (form.get('StartMonth')?.hasError('yearTooLow')) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Date cannot be before 1/1/1800.</span>
       } @else if (form.get('StartMonth')?.hasError('invalidDate')) {
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Invalid date</span>
-      } @else if (form.get('StartMonth')?.hasError('yearTooHigh')) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.startMonthError">Must be before 2700</span>
       }
     </div>
     <div class="col-6 pe-0 form-icon-wrapper">
@@ -55,12 +51,8 @@
       }
       @if (form.get('EndMonth')?.hasError('required') && submitted()) {
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Required</span>
-      } @else if (form.get('EndMonth')?.hasError('yearTooLow')) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Date cannot be before 1/1/1800.</span>
       } @else if (form.get('EndMonth')?.hasError('invalidDate')) {
         <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Invalid date</span>
-      } @else if (form.get('EndMonth')?.hasError('yearTooHigh')) {
-        <span class="text-invalid pt-1" [attr.data-testid]="testIds.endMonthError">Must be before 2700</span>
       }
     </div>
 

@@ -1378,8 +1378,13 @@ export class RegistrationComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {});
   }
 
   /** isAlreadyExistingUNVID is a sync call that will update the UNVIDAlreadyExists asynchronously.  */

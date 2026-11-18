@@ -257,6 +257,24 @@ describe('AppealTabComponent', () => {
     });
   });
 
+  // AB#1804621 - inlineError is a root BehaviorSubject; release the subscription on destroy.
+  describe('ngOnDestroy (AB#1804621)', () => {
+    it('should release the inlineError subscription and ignore later emissions', () => {
+      component.isTabSelected = true;
+      component.currentIndex = 0;
+      const formArray = createAppealFormArray();
+      component.theAppealForm = formArray as unknown as FormGroup;
+      component.ngAfterViewInit();
+      const before = inlineErrorSubject.observers.length;
+
+      component.ngOnDestroy();
+      inlineErrorSubject.next(true);
+
+      expect(inlineErrorSubject.observers.length).toBe(before - 1);
+      expect(formArray.at(0).get('AppealStatusComments').errors).toBeNull();
+    });
+  });
+
   describe('ngAfterViewInit', () => {
     it('should set errors when inlineError emits true and form is VALID', () => {
       component.isTabSelected = true;

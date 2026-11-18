@@ -598,8 +598,10 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
       GetDefaultAccessLog()
     );
     accessLog.FunctionCode = MidasFunctions.PTDEL;
-    accessLog.OID = this.entryAccessLogID;
-    accessLog.EntryLog = false;
+    // AB#1778958: the clear is its own row, closed as soon as it is written. It exited the shell's tab row, which the
+    // shell closes again on close (two exits on one row), and with OID 0 after a pill restore.
+    accessLog.OID = 0;
+    accessLog.EntryLog = true;
     accessLog.DataSaved = false;
     accessLog.PatientOID = patientOID;
     accessLog.EncounterOID = 0;
@@ -609,6 +611,11 @@ export class RecordDeleteTabComponent extends MidasTabComponent<RecordDeleteStat
     }
 
     this.accessLogService.addAuditLog(accessLog).subscribe({
+      next: (logID: number) => {
+        if (logID > 0) {
+          this.accessLogService.addAuditLog({ ...accessLog, EntryLog: false, OID: logID }).subscribe();
+        }
+      },
       error: (err) => console.error('Error adding clear-patient audit log', err),
     });
   }

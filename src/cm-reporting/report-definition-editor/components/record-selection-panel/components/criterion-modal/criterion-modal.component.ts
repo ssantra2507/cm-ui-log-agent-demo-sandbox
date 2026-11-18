@@ -624,7 +624,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
       return 'Invalid date';
     }
     if (date >= MAX_DATE) {
-      return 'Must be before 2700';
+      return 'Invalid date';
     }
     if (target === 'list' || !this.isRange()) {
       return '';

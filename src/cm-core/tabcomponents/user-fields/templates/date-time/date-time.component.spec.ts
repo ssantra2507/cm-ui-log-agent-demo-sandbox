@@ -348,10 +348,21 @@ describe('DateTimeComponent', () => {
       expect(component.checkDateValidation(false)).toBeFalse();
     });
 
-    it('should return true when inGrid and yearTooHigh error exists', () => {
+    // AB#1804925: the dedicated `inGrid && yearTooHigh` early-display gate was removed (that error
+    // key is never produced anymore) — a yearTooHigh-only error with no value and no
+    // validationDisplayStatus no longer forces the row true on its own.
+    it('should return false when inGrid and a (now-unreachable) yearTooHigh error exists with no value/display status', () => {
       (component.field as any).data.inGrid = true;
       component.ngOnInit();
       (component as any).dateFC.setErrors({ yearTooHigh: true });
+      expect(component.checkDateValidation(false)).toBeFalse();
+    });
+
+    it('should still return true when inGrid and dateFC is INVALID with a value', () => {
+      (component.field as any).data.inGrid = true;
+      component.ngOnInit();
+      (component as any).dateFC.setValue('bad');
+      (component as any).dateFC.setErrors({ dateSyntax: true });
       expect(component.checkDateValidation(false)).toBeTrue();
     });
 
@@ -513,10 +524,11 @@ describe('DateTimeComponent', () => {
   });
 });
 
-// AB#1737699: both inline error spans (date sub-control and time sub-control) used to be gated by
-// `!(clikedsaveForm && rulesService.validationDisplayStatus$.value)`, which suppressed every error
-// type (not just required) right after Save, since every Save handler app-wide sets clikedsaveForm
-// and validationDisplayStatus$.value true together. The fix dropped that clause from both spans. A
+// AB#1804925: both inline error spans (date sub-control and time sub-control) were removed outright —
+// they duplicated the validation row `DateTimeWrapperComponent` (the `date-time-field-wrapper`) already
+// renders below the whole field for both sub-controls, which produced two "Invalid date" lines for the
+// same error (see the RCA screenshot). This suite now asserts the component renders NO inline
+// `.text-invalid` span of its own under any condition, confirming the duplicate is gone for good. A
 // separate top-level describe is used (not nested above) because that suite's TestBed overrides the
 // template with a stub `<div></div>` — these tests need the real one, and dateFC/timeFC (private,
 // created fresh in ngOnInit) are only accessible via `(component as any)` after ngOnInit has run.
@@ -580,25 +592,25 @@ describe('FormlyDateTimeComponent - error message rendering (real template)', ()
     fixture.destroy();
   });
 
-  it('should render the date error span for a non-required error even after a Save attempt', () => {
+  it('should NOT render its own date error span for a non-required error, even after a Save attempt', () => {
     (component as any).dateFC.setErrors({ dateSyntax: true });
     component.clikedsaveForm = true;
     mockRulesService.validationDisplayStatus$.next(true);
     fixture.detectChanges();
     const span = fixture.nativeElement.querySelector('.text-invalid');
-    expect(span).toBeTruthy();
+    expect(span).toBeFalsy();
   });
 
-  it('should render the time error span for a non-required error even after a Save attempt', () => {
+  it('should NOT render its own time error span for a non-required error, even after a Save attempt', () => {
     (component as any).timeFC.setErrors({ invalidTime: true });
     component.clikedsaveForm = true;
     mockRulesService.validationDisplayStatus$.next(true);
     fixture.detectChanges();
     const spans = fixture.nativeElement.querySelectorAll('.text-invalid');
-    expect(spans.length).toBeGreaterThan(0);
+    expect(spans.length).toBe(0);
   });
 
-  it('should NOT render the date error span when the error is required (always excluded here)', () => {
+  it('should NOT render a date error span when the error is required', () => {
     (component as any).dateFC.setErrors({ required: true });
     component.clikedsaveForm = true;
     mockRulesService.validationDisplayStatus$.next(true);

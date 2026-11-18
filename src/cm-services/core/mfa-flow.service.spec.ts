@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject, of, throwError } from 'rxjs';
-import { AuthResult, AuthService, ELAService } from 'projects/cm-midas-api';
+import { AuthResult, ELAService } from 'projects/cm-midas-api';
 import { SelectDeliveryMethodComponent } from 'src/cm-app/app/mfa/select-delivery-method/select-delivery-method.component';
 import { EnterVerificationCodeComponent } from 'src/cm-app/app/mfa/enter-verification-code/enter-verification-code.component';
 import { NewVerificationCodeComponent } from 'src/cm-app/app/mfa/new-verification-code/new-verification-code.component';
@@ -18,12 +18,11 @@ describe('MfaFlowService', () => {
   let service: MfaFlowService;
   let hidden$: Subject<void>;
   let shown: { component: any; ref: any }[];
-  let showMode: 'normal' | 'throw' | 'nullContent';
+  let showMode: 'normal' | 'nullContent';
   let results: (AuthResult | null)[];
   let completed: boolean;
 
   const mockAuthenticationService = { setUserToken: jasmine.createSpy('setUserToken') };
-  const mockAuthService = { completeMfaLogin: jasmine.createSpy('completeMfaLogin') };
   const mockElaService = { generateOtp: jasmine.createSpy('generateOtp') };
   const mockModalService = {
     show: jasmine.createSpy('show'),
@@ -48,7 +47,6 @@ describe('MfaFlowService', () => {
     if (component === EnterVerificationCodeComponent) {
       return {
         cancelRequested: new Subject<void>(),
-        changeDeliveryMethod: new Subject<void>(),
         resendCode: new Subject<void>(),
         codeExpired: new Subject<void>(),
         loginComplete: new Subject<AuthResult | null>(),
@@ -65,7 +63,6 @@ describe('MfaFlowService', () => {
     if (component === CodeExpiredComponent) {
       return {
         resendCode: new Subject<void>(),
-        changeDeliveryMethod: new Subject<void>(),
         cancelRequested: new Subject<void>(),
       };
     }
@@ -111,9 +108,6 @@ describe('MfaFlowService', () => {
     mockModalService.onHidden = hidden$.asObservable();
     mockModalService.show.calls.reset();
     mockModalService.show.and.callFake((component: any) => {
-      if (showMode === 'throw') {
-        throw new Error('show failed');
-      }
       const ref = {
         content: showMode === 'nullContent' ? null : contentFor(component),
         hide: jasmine.createSpy('hide').and.callFake(() => hidden$.next()),
@@ -122,7 +116,6 @@ describe('MfaFlowService', () => {
       return ref;
     });
     mockAuthenticationService.setUserToken.calls.reset();
-    mockAuthService.completeMfaLogin.calls.reset();
     mockElaService.generateOtp.calls.reset();
     // reset the return value too, so a test that doesn't set one never inherits another test's (or undefined)
     mockElaService.generateOtp.and.returnValue(of({ mfaRequestId: 'req-default' }));
@@ -131,7 +124,6 @@ describe('MfaFlowService', () => {
       providers: [
         { provide: BsModalService, useValue: mockModalService },
         { provide: AuthenticationService, useValue: mockAuthenticationService },
-        { provide: AuthService, useValue: mockAuthService },
         { provide: ELAService, useValue: mockElaService },
       ],
     });
@@ -248,41 +240,20 @@ describe('MfaFlowService', () => {
   });
 
   describe('verification code step', () => {
-    it('should log and stop when the dialog fails to open', () => {
-      spyOn(console, 'error');
-      start();
-      const content = last(SelectDeliveryMethodComponent).content;
-      content.formSaved = true;
-      content.formClosed = true;
-      content.mfaRequestId = 'req-1';
-      showMode = 'throw';
-      hidden$.next();
-      expect(console.error).toHaveBeenCalled();
-      expect(count(EnterVerificationCodeComponent)).toBe(0);
-    });
-
-    it('should log when the dialog has no content', () => {
-      spyOn(console, 'error');
+    it('should not throw when the dialog has no content', () => {
       start();
       const content = last(SelectDeliveryMethodComponent).content;
       content.formSaved = true;
       content.formClosed = true;
       content.mfaRequestId = 'req-1';
       showMode = 'nullContent';
-      hidden$.next();
-      expect(console.error).toHaveBeenCalled();
+      expect(() => hidden$.next()).not.toThrow();
     });
 
     it('should show the sign-in-cancelled dialog when cancelled', () => {
       goToEnterCode();
       last(EnterVerificationCodeComponent).content.cancelRequested.next();
       expect(count(SignInCancelledComponent)).toBe(1);
-    });
-
-    it('should return to the delivery method dialog when the method is changed', () => {
-      goToEnterCode();
-      last(EnterVerificationCodeComponent).content.changeDeliveryMethod.next();
-      expect(count(SelectDeliveryMethodComponent)).toBe(2);
     });
 
     it('should open the code expired dialog when the code expires', () => {
@@ -411,12 +382,6 @@ describe('MfaFlowService', () => {
       expect(count(SelectDeliveryMethodComponent)).toBe(2);
     });
 
-    it('should hide itself and reopen the delivery method dialog when the method is changed', () => {
-      last(CodeExpiredComponent).content.changeDeliveryMethod.next();
-      expect(last(CodeExpiredComponent).hide).toHaveBeenCalled();
-      expect(count(SelectDeliveryMethodComponent)).toBe(2);
-    });
-
     it('should show the sign-in-cancelled dialog when cancelled', () => {
       last(CodeExpiredComponent).content.cancelRequested.next();
       expect(last(CodeExpiredComponent).hide).toHaveBeenCalled();
@@ -447,18 +412,6 @@ describe('MfaFlowService', () => {
       expect(content.userID).toBe('');
     });
 
-    it('should lock the email when the login email is valid', () => {
-      startRegistration(loginResult, 'user1');
-      expect(last(MfaRegistrationComponent).content.emailLocked).toBeTrue();
-    });
-
-    it('should not lock the email when the login email is empty or invalid', () => {
-      startRegistration({ ...loginResult, Email: '' } as AuthResult, 'user1');
-      expect(last(MfaRegistrationComponent).content.emailLocked).toBeFalse();
-      startRegistration({ ...loginResult, Email: 'not-an-email' } as AuthResult, 'user1');
-      expect(last(MfaRegistrationComponent).content.emailLocked).toBeFalse();
-    });
-
     it('should throw when the dialog has no content to subscribe to', () => {
       showMode = 'nullContent';
       expect(() => startRegistration()).toThrow();
@@ -478,15 +431,10 @@ describe('MfaFlowService', () => {
         last(MfaRegistrationComponent).content.saved.next('jane@example.com');
       });
 
-      it('should keep Edit enabled on the complete dialog', () => {
-        expect(last(MfaRegistrationCompleteComponent).content.editDisabled).toBeFalse();
-      });
-
-      it('should reopen registration editable, with the saved email and user id', () => {
+      it('should reopen registration with the saved email and user id', () => {
         last(MfaRegistrationCompleteComponent).content.editRequested.next();
         const content = last(MfaRegistrationComponent).content;
         expect(content.email).toBe('jane@example.com');
-        expect(content.emailLocked).toBeFalse();
         expect(content.userID).toBe('user1');
       });
     });
@@ -502,10 +450,6 @@ describe('MfaFlowService', () => {
         expect(content.email).toBe('j***@example.com');
         expect(content.userKey).toBe('jane@example.com');
         expect(content.contactValue).toBe('jane@example.com');
-      });
-
-      it('should disable Edit when the login email was valid', () => {
-        expect(last(MfaRegistrationCompleteComponent).content.editDisabled).toBeTrue();
       });
 
       it('should keep the user id when edit is requested', () => {

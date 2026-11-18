@@ -15,7 +15,6 @@
             [cmclass]="
               (theForm.get('startMonth')?.hasError('required') && submittedIPForm) ||
               theForm.get('startMonth')?.hasError('invalidDate') ||
-              theForm.get('startMonth')?.hasError('yearTooHigh') ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
                 ? 'form-icon-field-invalid'
@@ -27,8 +26,6 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @if (theForm.get('startMonth')?.hasError('invalidDate')) {
             <span class="text-invalid"> Invalid Date </span>
-            } @if (theForm.get('startMonth')?.hasError('yearTooHigh')) {
-            <span class="text-invalid">Must be before 2700</span>
             }
           </div>
         </div>
@@ -44,7 +41,6 @@
             [cmclass]="
               (theForm.get('endMonth')?.hasError('required') && submittedIPForm) ||
               theForm.get('endMonth')?.hasError('invalidDate') ||
-              theForm.get('endMonth')?.hasError('yearTooHigh') ||
               ((theForm?.hasError('invalidMonthRange') || theForm?.hasError('maxRangeExceededWithComparison')) &&
                 (submittedIPForm || (theForm.get('startMonth')?.value && theForm.get('endMonth')?.value)))
                 ? 'form-icon-field-invalid'
@@ -56,8 +52,6 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             } @else if (theForm.get('endMonth')?.hasError('invalidDate') ) {
             <span class="text-invalid"> Invalid date </span>
-            } @else if (theForm.get('endMonth')?.hasError('yearTooHigh') ) {
-            <span class="text-invalid">Must be before 2700</span>
             } @else if (theForm?.hasError('invalidMonthRange') && ( (theForm.get('startMonth')?.value &&
             theForm.get('endMonth')?.value))) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">

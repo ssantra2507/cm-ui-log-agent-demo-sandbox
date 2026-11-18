@@ -170,7 +170,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     count = 0;
     for (let i0 = 0; i0 < fileList.length; i0++) {
       const file: File = fileList[i0];
-      if (file.size > 25000000) {
+      if (file.size > 100000000) {
         message = `${file.name} cannot be uploaded.`;
         messages = messages + linebreak + message;
         linebreak = '<br/>';

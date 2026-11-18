@@ -2326,13 +2326,17 @@ export class ReportDefinitionEditorComponent
     };
     const storageKey = `report-compile-data-${report.Name}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(request));
+    // Store the sessionID under a one-time nonce key so it never appears in the URL.
+    // The compile-viewer claims and deletes this entry on first load — the key is useless after that.
+    const sessionTokenKey = `compile-session-${Date.now()}`;
+    localStorage.setItem(sessionTokenKey, user?.SessionID?.toString() ?? '');
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const params = new URLSearchParams({
       name: report.Name ?? '',
       output,
       kind: 'definition',
       userId: user?.OID?.toString() ?? '',
-      sessionID: user?.SessionID?.toString() ?? '',
+      sessionTokenKey,
       storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
@@ -2715,6 +2719,7 @@ export class ReportDefinitionEditorComponent
           if (!result?.Saved) {
             this.saving.set(false);
             this.spinner.hide();
+            this.afterAccessLogSaveFailed();
             // The setter's own message, verbatim; dirty is NOT cleared.
             this.toastService.ErrorToast('Unable to save the report', result?.Message || `${payload.Name} has NOT been saved.`);
             return;
@@ -2724,6 +2729,7 @@ export class ReportDefinitionEditorComponent
         error: (error: unknown) => {
           this.saving.set(false);
           this.spinner.hide();
+          this.afterAccessLogSaveFailed();
           this.toastService.ErrorToast(
             'Unable to save the report',
             ReportDefinitionEditorComponent.serverText(error, `${payload.Name} has NOT been saved.`)

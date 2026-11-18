@@ -8,6 +8,7 @@ import { SessionStorageService } from '../core/session-storage.service';
 import { CMComponent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { of } from 'rxjs';
+import { AccessLogRowsService } from '../core/accesslog-rows.service';
 
 describe('OpenitemsService', () => {
   let service: OpenitemsService;
@@ -614,6 +615,33 @@ describe('OpenitemsService', () => {
       service.removeItem(99);
       expect(service.notifyPillEvent.emit).not.toHaveBeenCalled();
     });
+
+    it('should close the access-log rows of the pill being hidden (AB#1778958)', () => {
+      const rows = TestBed.inject(AccessLogRowsService);
+      spyOn(rows, 'closePillScope');
+      service.initializeItemList();
+      service.cmItemList.OpenItems = [createMockItem({ id: 0 }), createMockItem({ id: 1 })];
+      service.removeItem(1);
+      expect(rows.closePillScope).toHaveBeenCalledOnceWith(1);
+    });
+
+    it('should close the rows of pill index 0 too (falsy but valid)', () => {
+      const rows = TestBed.inject(AccessLogRowsService);
+      spyOn(rows, 'closePillScope');
+      service.initializeItemList();
+      service.cmItemList.OpenItems = [createMockItem({ id: 0 })];
+      service.removeItem(0);
+      expect(rows.closePillScope).toHaveBeenCalledOnceWith(0);
+    });
+
+    it('should not close any access-log rows when the index does not exist', () => {
+      const rows = TestBed.inject(AccessLogRowsService);
+      spyOn(rows, 'closePillScope');
+      service.initializeItemList();
+      service.cmItemList.OpenItems = [createMockItem({ id: 0 })];
+      service.removeItem(99);
+      expect(rows.closePillScope).not.toHaveBeenCalled();
+    });
   });
 
   // ──────────────────────────────────────────
@@ -674,6 +702,19 @@ describe('OpenitemsService', () => {
     it('setItemIsDirty should set isDirty property', () => {
       service.setItemIsDirty(0, true);
       expect(service.cmItemList.OpenItems[0].isDirty).toBeTrue();
+    });
+
+    it('setItemIsDirty should not re-store open items when the value is unchanged', () => {
+      service.setItemIsDirty(0, true);
+      sessionStorageMock.setItem.calls.reset();
+
+      service.setItemIsDirty(0, true);
+      service.setItemIsDirty(0, true);
+      expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
+
+      service.setItemIsDirty(0, false);
+      expect(service.cmItemList.OpenItems[0].isDirty).toBeFalse();
+      expect(sessionStorageMock.setItem).toHaveBeenCalled();
     });
 
     it('setItemBlockClose should set blockClose property', () => {
@@ -909,6 +950,19 @@ describe('OpenitemsService', () => {
       expect(sessionStorageMock.removeItem).toHaveBeenCalledWith('OpenItems|0');
       expect(sessionStorageMock.removeItem).toHaveBeenCalledWith('OpenItems|1');
       expect(Utilities.sendBeacon).toHaveBeenCalledWith('http://test/purge', 'test-token');
+    });
+
+    it('should close the access-log rows of every open page (AB#1778958)', () => {
+      const rows = TestBed.inject(AccessLogRowsService);
+      spyOn(rows, 'closeAllScopes');
+      service.initializeItemList();
+      service.midasUserCode = 'USER1';
+      service.cmItemList.OpenItems = [createMockItem({ id: 0 })];
+      spyOn(Utilities, 'sendBeacon');
+
+      service.removeAllItems();
+
+      expect(rows.closeAllScopes).toHaveBeenCalledTimes(1);
     });
 
     it('should not call sendBeacon when ApiToken is missing', () => {

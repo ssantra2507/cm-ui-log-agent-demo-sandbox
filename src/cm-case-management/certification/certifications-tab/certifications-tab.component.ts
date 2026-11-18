@@ -8,11 +8,14 @@ import {
   Input,
   OnChanges,
   OnInit,
+  OnDestroy,
   Output,
   ViewChild,
   ViewEncapsulation,
   Renderer2,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  inject,
+  NgZone,
 } from '@angular/core';
 import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AbstractControl, FormArray, FormGroup, UntypedFormBuilder, Validators } from '@angular/forms';
@@ -35,7 +38,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
-import { debounceTime, delay, filter, of, tap } from 'rxjs';
+import { debounceTime, delay, filter, of, Subject, Subscription, tap } from 'rxjs';
 import { RulesService } from 'src/cm-services/core/rules.service';
 
 @Component({
@@ -48,7 +51,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './certifications-tab.component.scss',
 })
-export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnInit {
+export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnInit, OnDestroy {
   @Input() theForm: FormGroup;
   @Input() isInquiry: boolean;
   @Input() disableFields: boolean;
@@ -69,6 +72,10 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
   public securePayerComments: boolean = true;
   public commentOverride: boolean = false;
   protected subSink = new SubSink();
+  private readonly ngZone = inject(NgZone);
+  private readonly scrollListener = (event: Event) => this.scroll(event);
+  private readonly tableScroll$ = new Subject<void>();
+  private tableScrollSub: Subscription;
   public contextMenuList: Array<{}> = [];
   public includeCertEndDate: boolean;
   unitsRemaining: number;
@@ -127,7 +134,8 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
     window.addEventListener('orientationchange', this.onOrientationChange);
     this.onOrientationChange();
     this.getSecureComments();
-    window.addEventListener('scroll', this.scroll.bind(this), true);
+    // Outside the zone: this capture listener sees every scroll in the app (see scroll()).
+    this.ngZone.runOutsideAngular(() => window.addEventListener('scroll', this.scrollListener, true));
     this.asterisksMessage = constantRDE?.asterisksMessage;
     this.subSink.sink = this.ruleService.formsaveclickedStatus.subscribe((data: boolean) => {
       if (data) {
@@ -545,17 +553,29 @@ export class CertificationsTabComponent implements AfterViewInit, OnChanges, OnI
    */
   scroll(event) {
     if (event?.target?.className === 'p-datatable-wrapper') {
-      of({})
+      // One shared debounced stream; the previous `of({}).pipe(debounceTime(200))` was created per
+      // event, so it never debounced anything.
+      this.tableScrollSub ??= this.tableScroll$
         .pipe(debounceTime(200))
-        .subscribe(() => {
-          const currentElement = this.elementRef.nativeElement.querySelector(
-            '#contextMenuSelector_' + this.currentIndex
-          );
-          if (currentElement?.lastChild) {
-            currentElement.lastChild.visible = false;
-          }
-        });
+        .subscribe(() => this.ngZone.run(() => this.hideContextMenuOnScroll()));
+      this.tableScroll$.next();
     }
+  }
+
+  private hideContextMenuOnScroll(): void {
+    const currentElement = this.elementRef.nativeElement.querySelector('#contextMenuSelector_' + this.currentIndex);
+    if (currentElement?.lastChild) {
+      currentElement.lastChild.visible = false;
+    }
+  }
+
+  /** Releases the window listeners and subscriptions; none of them were released before. `subSink` holds the
+   *  root `commonProperties.inlineError` subscription, which otherwise kept the host form alive (AB#1804621). */
+  ngOnDestroy(): void {
+    window.removeEventListener('scroll', this.scrollListener, true);
+    window.removeEventListener('orientationchange', this.onOrientationChange);
+    this.tableScrollSub?.unsubscribe();
+    this.subSink.unsubscribe();
   }
   public scrollToTop() {
     setTimeout(

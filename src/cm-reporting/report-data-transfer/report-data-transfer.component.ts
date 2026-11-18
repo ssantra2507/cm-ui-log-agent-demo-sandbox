@@ -158,6 +158,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       if (isFreshRedirect) {
         // Consume the flag immediately so it doesn't affect future tab switches
         sessionStorage.removeItem('ReportDataTransferFreshRedirect');
+        // AB#1805991: this counts as the first load too - without it, returning via the pill (which carries no
+        // router state, so no fresh-redirect flag) hit the direct-open branch below and wiped the saved state.
+        sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
         // Clear any previously saved embedded state
         sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
 
@@ -640,7 +643,12 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     compileLog.FunctionCode = this.functionCode as MidasFunctions;
     compileLog.ReportName = selectedIndicator?.Name || '';
 
-    this.accessLogService.addAuditLog(compileLog).subscribe();
+    // AB#1778958: close the compile row as soon as it is written, or it kept a blank Date/Time Out
+    this.accessLogService.addAuditLog(compileLog).subscribe((logID: number) => {
+      if (logID > 0) {
+        this.accessLogService.addAuditLog({ ...compileLog, EntryLog: false, OID: logID }).subscribe();
+      }
+    });
   }
 
   /** Clears all form fields in place (both the embedded Report Data Transfer tab and the

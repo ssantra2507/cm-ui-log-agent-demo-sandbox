@@ -534,9 +534,7 @@ export class CMValidators {
    * @returns a JSON object with the validation error ({pattern: true}) or null
    */
   monthYearValidator() {
-    return (
-      control: AbstractControl
-    ): { invalidMonthYear: boolean; yearTooLow?: boolean } | { yearTooHigh: boolean } | null => {
+    return (control: AbstractControl): { invalidMonthYear: boolean } | null => {
       if (!control) {
         return null;
       }
@@ -546,32 +544,20 @@ export class CMValidators {
       if (control.value === '') {
         return null;
       }
+      let ok = false;
       let current = '';
       if (control.value) {
         current = control.value;
       }
-      // AB#1787288: accept any 4-digit year syntactically (the old regex only matched 19xx/20xx, which
-      // rejected legitimate legacy years like 1850 or 2200), then apply the same [1800, 2700) legacy
-      // business rule `dateSyntaxValidator()` already enforces for full dates below.
-      const match = RegExp('^(1[0-2]|0[1-9]|[0-9])[/]([0-9]{4}|0(?!0)[0-9]|[1-9][0-9])$').exec(current);
-      if (!match) {
-        return { invalidMonthYear: true };
+      if (RegExp('^(1[0-2]|0[1-9]|[0-9])[/](20[0-9]{2}|19[0-9]{2}|0(?!0)[0-9]|[1-9][0-9])$').test(current)) {
+        ok = true;
       }
-      const year = this.yearAdjust(Number(match[2]));
-      if (year >= 2700) {
-        return { yearTooHigh: true };
-      }
-      if (year < 1800) {
-        return { invalidMonthYear: true, yearTooLow: true };
-      }
-      return null;
+      return ok ? null : { invalidMonthYear: true };
     };
   }
 
   monthYearSyntaxValidator(fieldDisplayName?: string) {
-    return (
-      control: AbstractControl
-    ): { invalidDate?: boolean; yearTooLow?: boolean; yearTooHigh?: boolean; fieldDisplayName?: string } | null => {
+    return (control: AbstractControl): { invalidDate?: boolean; fieldDisplayName?: string } | null => {
       if (!control?.value) {
         return null;
       }
@@ -589,13 +575,7 @@ export class CMValidators {
       const month = +monthStr;
       const year = +yearStr;
 
-      if (year >= 2700) {
-        return { yearTooHigh: true, fieldDisplayName };
-      }
-      if (year < 1800) {
-        return { invalidDate: true, yearTooLow: true, fieldDisplayName };
-      }
-      if (month < 1 || month > 12) {
+      if (month < 1 || month > 12 || year < 1800 || year >= 2700) {
         return { invalidDate: true, fieldDisplayName };
       }
 
@@ -607,12 +587,7 @@ export class CMValidators {
    * @returns a JSON object with the validation error ({dateSyntax: true}) or null
    */
   dateSyntaxValidator(fieldDisplayName?: string) {
-    return (
-      control: AbstractControl
-    ):
-      | { dateSyntax: boolean; yearTooLow?: boolean; fieldDisplayName?: string }
-      | { yearTooHigh: boolean; fieldDisplayName?: string }
-      | null => {
+    return (control: AbstractControl): { dateSyntax: boolean; fieldDisplayName?: string } | null => {
       if (!control) {
         return null;
       }
@@ -685,16 +660,11 @@ export class CMValidators {
         if (month < 1 || month > 12) {
           ok = false;
         }
-        // AB#1787288: `yearTooLow` is additive alongside the existing `dateSyntax` key (never replaces
-        // it), so every pre-existing `hasError('dateSyntax')` consumer app-wide keeps working unchanged;
-        // only a caller that also checks the new key gets the more specific message.
         if (year < 1800) {
-          return { dateSyntax: true, yearTooLow: true, fieldDisplayName };
+          ok = false;
         }
         if (year >= 2700) {
           ok = false;
-          // errorMsg = 'Must be before 2700';
-          return { yearTooHigh: true };
         }
         if (ok) {
           if (day < 1 || day > max[month - 1]) {
@@ -757,32 +727,55 @@ export class CMValidators {
 
   /**User field no duplicate validator for multi dictionary */
   userFieldsNoDuplicateValidator(keyValue: string) {
-    // If multi select dictionary has duplicate entries it is invalid
+    // If multi select dictionary has duplicate entries it is invalid.
+    // Pure on purpose: Angular assigns this validator's result to the control's errors right after it runs, so
+    // calling `setErrors()` from inside it (as `checkDuplicateMultiSelectValue` does) changed nothing but
+    // re-propagated status through every ancestor group on every validation pass, which on a 1000-field
+    // form was the largest single cost of rendering it.
     return (control: AbstractControl, field: FormlyFieldConfig): { duplicates: boolean } | null => {
-      const result = this.checkDuplicateMultiSelectValue(control, field, keyValue);
-      return result;
+      const fieldID = field?.templateOptions?.fieldID;
+      // During validation the parent's `value` still holds the previous value (a group refreshes after its
+      // children), so read the control directly when it is the field's own control.
+      const fieldValue = control?.parent?.get(fieldID) === control ? control.value : control?.parent?.value[fieldID];
+      return this.hasDuplicateMultiSelectValue(fieldValue, keyValue) ? { duplicates: true } : null;
     };
   }
 
+  /**
+   * Whether a multi-select dictionary value holds the same OID more than once.
+   * @param fieldValue - the multi-select rows
+   * @param keyValue - the row property holding the dictionary item
+   * @returns true when a duplicate OID is found
+   */
+  hasDuplicateMultiSelectValue(fieldValue, keyValue: string): boolean {
+    if (!fieldValue || !(fieldValue.length > 0)) {
+      return false;
+    }
+    const seen = new Set<unknown>();
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < fieldValue.length; i++) {
+      const oid = fieldValue[i]?.[keyValue]?.OID;
+      if (oid !== undefined) {
+        if (seen.has(String(oid))) {
+          return true;
+        }
+        seen.add(String(oid));
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Explicit (outside-validation) duplicate check that also writes the result onto the field's control,
+   * keeping any other errors it has. Used by `formly-select`'s `onChange`.
+   */
   checkDuplicateMultiSelectValue(control, field, keyValue) {
     let fieldValue = control?.parent?.value[field?.templateOptions?.fieldID];
     if (fieldValue && fieldValue.length > 0) {
-      let compare = ',';
-      let dFound = false;
       let existingError = { ...field.formControl.errors };
       //delete the duplicates error, to handle formcontrol.valid statement
       delete existingError?.duplicates;
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < fieldValue.length; i++) {
-        if (fieldValue[i][keyValue]?.OID !== undefined) {
-          if (compare.indexOf(',' + fieldValue[i][keyValue]?.OID + ',') > -1) {
-            dFound = true;
-            break;
-          } else {
-            compare = compare.concat(fieldValue[i][keyValue]?.OID, ',');
-          }
-        }
-      }
+      const dFound = this.hasDuplicateMultiSelectValue(fieldValue, keyValue);
       if (dFound) {
         field.formControl.setErrors({ ...existingError, duplicates: true });
       } else {

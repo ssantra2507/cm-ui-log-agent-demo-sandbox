@@ -909,7 +909,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     log.FunctionCode = functionCode;
     log.FocusName = name ?? '';
     log.Application = AccessLogApplication.Web;
-    this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
+    // AB#1778958: not on subSink - a quick pill close cancelled it before AccessLogService could close the row
+    this.accesslogService.addAuditLog(log).subscribe({
       error: (err) => console.error('Error adding audit log', err),
     });
   }
@@ -1042,7 +1043,8 @@ export class FocusStudyDefinitionListComponent extends OpenComponent<FocusStudyD
     log.FunctionCode = functionCode;
     log.FocusName = name ?? '';
     log.Application = AccessLogApplication.Web;
-    this.subSink.sink = this.accesslogService.addAuditLog(log).subscribe({
+    // AB#1778958: not on subSink - a quick pill close cancelled it before AccessLogService could close the row
+    this.accesslogService.addAuditLog(log).subscribe({
       error: (err) => console.error('Error adding audit log', err),
     });
   }

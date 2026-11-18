@@ -426,11 +426,12 @@ export class MedicalHistoryComponent
     rows?.forEach((row, i) => formArray.push(this[name](row, i) as FormGroup));
   }
 
-  /** Access log on open: Create when the patient has no Medical History at all, else Access - matching
-   *  `MedHxEntry.vb:814-818`. `PMHI` writes no log at all, matching `MedHxInquiry`. */
+  /** Access log on open - Access for an existing Medical History. AB#1778958: a patient with no Medical History yet
+   *  (New) writes no row on open; its first save writes the Create. `PMHI` writes no log at all, matching
+   *  `MedHxInquiry`. formState is set first so the base class's new-record check sees it. */
   private logEntryAccess(): void {
-    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     this.formState = this.getFormNewState();
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
   }
 
   /** True when the screen was launched with the inquiry function code. Distinct from `isInquiryMode`,
@@ -729,13 +730,16 @@ export class MedicalHistoryComponent
   private logSaveModify(): Observable<number> {
     this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
     this.accessLog.DataSaved = true;
+    // AB#1778958: its own entry row, open until the page closes (closed with the page's other rows) - never an exit
+    // against the record OID
+    this.accessLog.EntryLog = true;
     this.accessLog.OID = this.theData?.OID ?? null;
     if (this.formState === 'New' && this.getFormNewState() === 'New') {
       this.formState = 'New';
       return of(null);
     }
     this.formState = 'Modify';
-    return this.accesslogService.addAuditLog(this.accessLog);
+    return this.postSaveAccessRow(this.accessLog);
   }
 
   /**Get Form New State */

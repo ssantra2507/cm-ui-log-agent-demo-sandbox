@@ -334,6 +334,48 @@ export class RulesService {
    */
   public setContext(context: ContextInterface): void {
     this.context = context;
+    if (context) {
+      // Most recent claim last, so `releaseContext` can hand the context back to whoever held it before.
+      this.liveContexts = this.liveContexts.filter((ref) => {
+        const live = ref.deref();
+        return live !== undefined && live !== context;
+      });
+      this.liveContexts.push(new WeakRef(context));
+    }
+  }
+
+  /**
+   * Every context that has claimed this service and not yet released it, oldest first.
+   *
+   * Held as `WeakRef`s so this list can never be what keeps an owner alive. `cm-tab-user-fields` releases
+   * itself in `ngOnDestroy`, but an owner that claimed and never released (none today: `setContext` has a
+   * single caller) would otherwise be pinned by this root service, which is the leak `releaseContext` exists
+   * to fix. Such an entry drops out once its owner is collected.
+   */
+  private liveContexts: WeakRef<ContextInterface>[] = [];
+
+  /**
+   * Releases a context whose owner is being destroyed.
+   *
+   * This service is `providedIn: 'root'`, so a `context` left pointing at a destroyed `cm-tab-user-fields`
+   * keeps that component — its whole form, model and raw data — reachable for the life of the app. For a
+   * 1000-field Form Definition preview that was tens of MB per close, held until another surface happened
+   * to claim the context.
+   *
+   * When the released owner holds the context, it goes back to the most recent owner still alive (another
+   * user-fields on screen behind a modal, say), so that surface keeps working without having to re-claim;
+   * with no live owner left it is `null`, which every claim site already treats as "re-claim on next use"
+   * (`formRawData?.Name !== context?.formRawData?.Name`).
+   * @param context - the context whose owner is going away
+   */
+  public releaseContext(context: ContextInterface): void {
+    this.liveContexts = this.liveContexts.filter((ref) => {
+      const live = ref.deref();
+      return live !== undefined && live !== context;
+    });
+    if (this.context === context) {
+      this.context = this.liveContexts[this.liveContexts.length - 1]?.deref() ?? null;
+    }
   }
   /**
    * Set Grid Curent Row
@@ -931,6 +973,14 @@ export class RulesService {
           case BaseFieldTypes.YesNoUnknown:
           case BaseFieldTypes.YesNoNABlank:
           case BaseFieldTypes.YesNoUnknownBlank: {
+            // A plain screen checkbox (e.g. Priority) bound via AppVar emits a real boolean,
+            // but YesNo conditions compare against the legacy 'Y'/'N' UserEntered values.
+            if (typeof value === 'boolean') {
+              value = value ? 'Y' : 'N';
+            }
+            if (typeof checkValue === 'boolean') {
+              checkValue = checkValue ? 'Y' : 'N';
+            }
             //This is a grid-based value, have 'label' and 'value' fields
             if (value?.value !== null && value?.value !== undefined) {
               value = value?.value;

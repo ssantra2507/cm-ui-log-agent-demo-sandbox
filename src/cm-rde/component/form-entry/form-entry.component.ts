@@ -244,6 +244,13 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
+    // AB#1778958: leaving without saving exits the form's entry row (Access / Data Saved No); a save hands the row
+    // to the server with the RDE save (postRDEUserForm), which closes it
+    if (this.accessLogID > 0 && !this.formSaved) {
+      this.accessLogService
+        .addAuditLog(this.accessLogService.setAccessLogAction(AccessLogAction.Cancel, this.accessLogID, { ...this.accessLog }))
+        .subscribe({ error: (err) => console.log(err) });
+    }
     super.ngOnDestroy();
   }
 

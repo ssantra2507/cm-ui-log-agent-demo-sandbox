@@ -2834,11 +2834,11 @@ describe('FormDefinitionComponent', () => {
 
   // ====== audit rows ==========================================================================
   //
-  // One row per save, each posted as its OWN entry log and closed straight away by an exit log that
-  // points at it. Posted against this page's `AccessLogID` with `EntryLog=false` instead, Cache
+  // One row per save, posted as its OWN finished entry log (EntryLog + DataSaved). `AccessLogService.addAuditLog`
+  // closes such a row itself as it is written (AB#1778958), so the component posts it once; the service spec
+  // covers the exit. Posted against this page's `AccessLogID` with `EntryLog=false` instead, Cache
   // rewrites the entry row's associated-log pointer rather than appending, so a second save
-  // overwrote the first. Without the exit the report shows the row with a blank Date/Time Out
-  // (`MPR63P1.MAC:114-138`).
+  // overwrote the first (`MPR63P1.MAC:114-138`).
   describe('audit rows', () => {
     let accessLogAdd: jasmine.Spy;
     let addAuditLog: jasmine.Spy;
@@ -2852,9 +2852,8 @@ describe('FormDefinitionComponent', () => {
       spyOn(component['authenticationService'], 'isUserLoggedIn').and.returnValue(true);
     });
 
-    /** The first and second `addAuditLog` posts: a save's entry row and its exit. */
+    /** The one `addAuditLog` post a save makes: its own finished entry row. */
     const firstPost = () => addAuditLog.calls.argsFor(0)[0];
-    const secondPost = () => addAuditLog.calls.argsFor(1)[0];
 
     // ── Save & Close (saveDefinition) ────────────────────────────────────────────────────────
     describe('Save & Close', () => {
@@ -2868,22 +2867,16 @@ describe('FormDefinitionComponent', () => {
         component['saveAnCancelStatus'] = false;
       });
 
-      it('posts Modify as its own entry row for an existing definition, then closes it', () => {
+      it('posts Modify as its own finished entry row for an existing definition (closed by AccessLogService)', () => {
         component.formOID = 1;
-        addAuditLog.and.returnValues(of(555) as any, of(556) as any);
         spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
 
         component.saveDefinition();
 
-        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
         expect(firstPost().Action).toBe(AccessLogAction.Modify);
         expect(firstPost().EntryLog).toBe(true);
         expect(firstPost().DataSaved).toBe(true);
-        // Data Saved Yes on the exit too: the report reads Action and Data Saved off the exit row.
-        expect(secondPost().Action).toBe(AccessLogAction.Modify);
-        expect(secondPost().EntryLog).toBe(false);
-        expect(secondPost().DataSaved).toBe(true);
-        expect(secondPost().OID).toBe(555);
       });
 
       it('posts Create as its own entry row for a new definition', () => {
@@ -2893,8 +2886,9 @@ describe('FormDefinitionComponent', () => {
 
         component.saveDefinition();
 
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
         expect(firstPost().Action).toBe(AccessLogAction.Create);
-        expect(secondPost().Action).toBe(AccessLogAction.Create);
+        expect(firstPost().EntryLog).toBe(true);
       });
 
       /**
@@ -2902,14 +2896,14 @@ describe('FormDefinitionComponent', () => {
        * from the response handler carrying the real OID and `EntryLog=false`. Cache took that OID as
        * an `^MPLOG` subscript and rewrote piece 15 of an unrelated row.
        */
-      it('posts nothing beyond the entry/exit pair, and nothing through accessLogAdd', () => {
+      it('posts nothing beyond the one finished row, and nothing through accessLogAdd', () => {
         component.formOID = -2;
         component.theData.OID = 0;
         spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1234));
 
         component.saveDefinition();
 
-        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
         expect(accessLogAdd).not.toHaveBeenCalled();
       });
 
@@ -2922,34 +2916,20 @@ describe('FormDefinitionComponent', () => {
         expect(addAuditLog).toHaveBeenCalledBefore(setRdeUserFormData);
       });
 
-      it('posts no exit when the entry row comes back without an id', () => {
-        component.formOID = 1;
-        addAuditLog.and.returnValue(of(0) as any);
-        spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
-
-        component.saveDefinition();
-
-        expect(addAuditLog).toHaveBeenCalledTimes(1);
-      });
-
       /**
-       * Save & Close can navigate away before the entry row's id comes back. The chain is held by no
-       * `subSink`, so the teardown's `subSink.unsubscribe()` leaves it running and the exit still goes out.
+       * Save & Close can navigate away before the row's id comes back. The post is held by no `subSink`, so
+       * the teardown's `subSink.unsubscribe()` leaves it (and the service's exit) running.
        */
-      it('still posts the exit when the entry id arrives after the page is torn down', () => {
+      it('does not hold the audit post on subSink, so a Save & Close teardown cannot cancel it', () => {
         component.formOID = 1;
         const entryResponse = new Subject<number>();
-        addAuditLog.and.returnValues(entryResponse as any, of(556) as any);
+        addAuditLog.and.returnValue(entryResponse as any);
         spyOn(formDefinitionService, 'setRdeUserFormData').and.returnValue(of(1));
 
         component.saveDefinition();
         component['subSink'].unsubscribe();
-        entryResponse.next(555);
-        entryResponse.complete();
 
-        expect(addAuditLog).toHaveBeenCalledTimes(2);
-        expect(secondPost().EntryLog).toBe(false);
-        expect(secondPost().OID).toBe(555);
+        expect(entryResponse.observed).toBeTrue();
       });
     });
 
@@ -2968,16 +2948,15 @@ describe('FormDefinitionComponent', () => {
         spyOn(component as any, 'rewriteURL');
       });
 
-      it('posts Modify as its own entry row once the pill holds a server OID, then closes it', () => {
+      it('posts Modify as its own finished entry row once the pill holds a server OID', () => {
         component.formOID = 100;
 
         component['saveAndContinueMessage']({ OID: 100 });
 
-        expect(addAuditLog).toHaveBeenCalledTimes(2);
+        expect(addAuditLog).toHaveBeenCalledTimes(1);
         expect(firstPost().Action).toBe(AccessLogAction.Modify);
         expect(firstPost().EntryLog).toBe(true);
-        expect(secondPost().EntryLog).toBe(false);
-        expect(secondPost().OID).toBe(1);
+        expect(firstPost().DataSaved).toBe(true);
       });
 
       /**

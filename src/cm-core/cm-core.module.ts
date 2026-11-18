@@ -196,7 +196,6 @@ import { IndicatordetailsComponent } from './modal/dictlookup/indicatordetails/i
       validationMessages: [
         { name: 'required', message: 'This field is required' },
         { name: 'dateSyntax', message: 'Invalid date' },
-        { name: 'yearTooHigh', message: 'Must be before 2700' },
         { name: 'invalidCacheCharacters', message: CMValidators.noInvalidCacheCharactersErrMsg },
         { name: 'invalidTime', message: 'Invalid Time.' },
         { name: 'invalidNumber', message: 'Enter a number' },
