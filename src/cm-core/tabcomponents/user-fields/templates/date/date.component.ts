@@ -129,9 +129,6 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
       isDisplayVaidation = true;
     }
 
-    if (this.fieldData.inGrid) {
-      isDisplayVaidation = true;
-    }
     return isDisplayVaidation;
   }
 }

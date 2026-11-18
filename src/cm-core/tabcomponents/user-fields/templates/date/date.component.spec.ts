@@ -176,16 +176,17 @@ describe('FormlyDateComponent', () => {
       expect(component.checkDateValidation(false)).toBeFalse();
     });
 
-    it('should return true when inGrid, regardless of error state', () => {
+    it('should return true when inGrid and formControl has a value and is INVALID', () => {
       (component.field as any).data.inGrid = true;
-      component.formControl.setErrors({ yearTooHigh: true });
+      component.formControl.setValue('bad');
+      component.formControl.setErrors({ dateSyntax: true });
       expect(component.checkDateValidation(false)).toBeTrue();
     });
 
-    it('should return true when inGrid even with no errors at all', () => {
+    it('should return false when inGrid, not mandatory, and empty (AB#1804925 regression)', () => {
       (component.field as any).data.inGrid = true;
       component.formControl.setErrors(null);
-      expect(component.checkDateValidation(false)).toBeTrue();
+      expect(component.checkDateValidation(false)).toBeFalse();
     });
 
     it('should return false when not inGrid and formControl is valid with no validation display', () => {
