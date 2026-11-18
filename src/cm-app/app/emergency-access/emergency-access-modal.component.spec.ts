@@ -234,6 +234,8 @@ describe('EmergencyAccessModalComponent', () => {
       (component as unknown as { reasonFieldRef: { nativeElement: HTMLElement } }).reasonFieldRef = {
         nativeElement: wrapper,
       };
+      // avoid rendering the real view (its cm-comment pulls in providers this spec's TestBed doesn't set up)
+      spyOn((component as unknown as { cdr: { detectChanges: () => void } }).cdr, 'detectChanges');
     });
 
     afterEach(() => {
