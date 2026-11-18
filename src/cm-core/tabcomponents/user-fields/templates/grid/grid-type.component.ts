@@ -17,7 +17,6 @@ import { SubSink } from 'subsink';
 
 enum GridErrorType {
   Required,
-  YearTooHigh,
   NotTouched,
   InvalidTime,
   InvalidCacheCharacters,
@@ -316,9 +315,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         switch (this.gridErrors[0].type) {
           case GridErrorType.Required:
             message = `${this.gridErrors[0].column} is required when the row has data.`;
-            break;
-          case GridErrorType.YearTooHigh:
-            message = `${this.gridErrors[0].column} must be before 2700`;
             break;
           case GridErrorType.NotTouched:
             message = 'Enter at least one value';
@@ -958,12 +954,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (!this.checkInvalidControl(formGroup.controls[key]) && this.checkMandatoryField(key, fgIndex)) {
           formGroup.controls[key].setErrors({ required: true });
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
-        }
-        if (
-          formGroup.controls[key]?.errors?.yearTooHigh ||
-          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
-        ) {
-          this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
         }
         if (
           formGroup.controls[key]?.errors?.invalidTime ||

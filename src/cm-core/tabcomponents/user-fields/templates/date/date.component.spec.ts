@@ -176,14 +176,20 @@ describe('FormlyDateComponent', () => {
       expect(component.checkDateValidation(false)).toBeFalse();
     });
 
-    it('should return true when inGrid and yearTooHigh error exists', () => {
+    it('should return true when inGrid, regardless of error state', () => {
       (component.field as any).data.inGrid = true;
       component.formControl.setErrors({ yearTooHigh: true });
       expect(component.checkDateValidation(false)).toBeTrue();
     });
 
-    it('should return false when inGrid but no yearTooHigh error', () => {
+    it('should return true when inGrid even with no errors at all', () => {
       (component.field as any).data.inGrid = true;
+      component.formControl.setErrors(null);
+      expect(component.checkDateValidation(false)).toBeTrue();
+    });
+
+    it('should return false when not inGrid and formControl is valid with no validation display', () => {
+      (component.field as any).data.inGrid = false;
       component.formControl.setErrors(null);
       expect(component.checkDateValidation(false)).toBeFalse();
     });

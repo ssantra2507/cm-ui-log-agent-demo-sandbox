@@ -577,17 +577,11 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
       this.dateFromErrorText = this.dateToErrorText = '';
     } else {
       const dateFrom = this.lookupForm.get('dateFrom');
-      this.dateFromErrorText = dateFrom?.hasError('yearTooLow')
-        ? 'Date cannot be before 1/1/1800.'
-        : dateFrom?.hasError('dateSyntax')
-        ? 'Invalid date'
-        : '';
+      this.dateFromErrorText = dateFrom?.hasError('dateSyntax') ? 'Invalid date' : '';
 
       const dateTo = this.lookupForm.get('dateTo');
       this.dateToErrorText = dateTo?.hasError('dateBeforeEvent')
         ? 'Must be after From date'
-        : dateTo?.hasError('yearTooLow')
-        ? 'Date cannot be before 1/1/1800.'
         : dateTo?.hasError('dateSyntax')
         ? 'Invalid date'
         : '';

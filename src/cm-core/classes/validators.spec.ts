@@ -626,43 +626,31 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl(''))).toBeNull();
     });
 
-    // AB#1787288: the format regex now accepts any 4-digit year (not just 19xx/20xx) — a legacy-valid
-    // year outside that old window must pass as long as it's within [1800, 2700).
-    it('should accept 4-digit years outside the old 19xx/20xx-only regex window', () => {
+    // AB#1804925: reverted to the pre-AB#1787288 shape — the regex only ever matched a 19xx/20xx
+    // full year (no yearTooLow/yearTooHigh distinction, no year outside that window).
+    it('should accept full years only within 19xx/20xx', () => {
       const validator = cmv.monthYearValidator();
-      expect(validator(new UntypedFormControl('01/1850'))).toBeNull();
-      expect(validator(new UntypedFormControl('01/2200'))).toBeNull();
+      expect(validator(new UntypedFormControl('01/1999'))).toBeNull();
+      expect(validator(new UntypedFormControl('12/2099'))).toBeNull();
     });
 
-    // AB#1787288: the 2-digit shorthand year (adjusted via yearAdjust) must still resolve inside range.
+    it('should reject a 4-digit year outside the 19xx/20xx window', () => {
+      const validator = cmv.monthYearValidator();
+      expect(validator(new UntypedFormControl('01/1850'))).toEqual({ invalidMonthYear: true });
+      expect(validator(new UntypedFormControl('01/2200'))).toEqual({ invalidMonthYear: true });
+      expect(validator(new UntypedFormControl('01/1799'))).toEqual({ invalidMonthYear: true });
+      expect(validator(new UntypedFormControl('01/2700'))).toEqual({ invalidMonthYear: true });
+    });
+
     it('should accept the 2-digit shorthand year', () => {
       const validator = cmv.monthYearValidator();
       expect(validator(new UntypedFormControl('01/26'))).toBeNull();
     });
 
-    it('should accept the legacy lower boundary year 1800', () => {
+    it('should no longer carry yearTooLow/yearTooHigh on any result', () => {
       const validator = cmv.monthYearValidator();
-      expect(validator(new UntypedFormControl('01/1800'))).toBeNull();
-    });
-
-    it('should accept the legacy upper boundary year 2699', () => {
-      const validator = cmv.monthYearValidator();
-      expect(validator(new UntypedFormControl('12/2699'))).toBeNull();
-    });
-
-    // AB#1787288: year >= 2700 is a distinct, specific error from a plain format failure.
-    it('should return yearTooHigh for year >= 2700', () => {
-      const validator = cmv.monthYearValidator();
-      expect(validator(new UntypedFormControl('01/2700'))).toEqual({ yearTooHigh: true });
-      expect(validator(new UntypedFormControl('01/3345'))).toEqual({ yearTooHigh: true });
-    });
-
-    // AB#1787288: year < 1800 carries both the existing generic key and the new yearTooLow flag,
-    // distinguishing it from a plain unparseable format failure.
-    it('should return invalidMonthYear with yearTooLow for year < 1800', () => {
-      const validator = cmv.monthYearValidator();
-      expect(validator(new UntypedFormControl('01/1799'))).toEqual({ invalidMonthYear: true, yearTooLow: true });
-      expect(validator(new UntypedFormControl('01/1123'))).toEqual({ invalidMonthYear: true, yearTooLow: true });
+      expect(validator(new UntypedFormControl('01/1700'))).toEqual({ invalidMonthYear: true });
+      expect(validator(new UntypedFormControl('01/3345'))).toEqual({ invalidMonthYear: true });
     });
   });
 
@@ -677,9 +665,11 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('abc'))).toEqual({ invalidDate: true, fieldDisplayName: 'Date' });
     });
 
-    it('should return yearTooHigh for year >= 2700', () => {
+    // AB#1804925: year >= 2700 is folded into the single generic `invalidDate` key — no more
+    // dedicated `yearTooHigh` key/message.
+    it('should return invalidDate (not yearTooHigh) for year >= 2700', () => {
       const validator = cmv.monthYearSyntaxValidator('Date');
-      expect(validator(new UntypedFormControl('01/2700'))).toEqual({ yearTooHigh: true, fieldDisplayName: 'Date' });
+      expect(validator(new UntypedFormControl('01/2700'))).toEqual({ invalidDate: true, fieldDisplayName: 'Date' });
     });
 
     it('should return invalidDate for month < 1 or > 12', () => {
@@ -688,9 +678,18 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('00/2020'))).toEqual({ invalidDate: true, fieldDisplayName: undefined });
     });
 
-    it('should return invalidDate for year < 1800', () => {
+    // AB#1804925: restored after a sweep mistakenly deleted this bound entirely (regressing to
+    // silently accepting any year) instead of folding it into the generic `invalidDate` key.
+    it('should return invalidDate (not yearTooLow) for year < 1800', () => {
       const validator = cmv.monthYearSyntaxValidator();
       expect(validator(new UntypedFormControl('01/1799'))).toEqual({ invalidDate: true, fieldDisplayName: undefined });
+      expect(validator(new UntypedFormControl('01/1700'))).toEqual({ invalidDate: true, fieldDisplayName: undefined });
+    });
+
+    it('should accept the legacy boundary years 1800 and 2699', () => {
+      const validator = cmv.monthYearSyntaxValidator();
+      expect(validator(new UntypedFormControl('01/1800'))).toBeNull();
+      expect(validator(new UntypedFormControl('12/2699'))).toBeNull();
     });
 
     it('should return null for empty value', () => {
@@ -731,9 +730,11 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl('0001'))).toEqual({ dateSyntax: true, fieldDisplayName: undefined });
     });
 
-    it('should return yearTooHigh for year >= 2700', () => {
+    // AB#1804925: year >= 2700 is folded into the single generic `dateSyntax` key — no more
+    // dedicated `yearTooHigh` key/message.
+    it('should return dateSyntax (not yearTooHigh) for year >= 2700', () => {
       const validator = cmv.dateSyntaxValidator();
-      expect(validator(new UntypedFormControl('01/01/2700'))).toEqual({ yearTooHigh: true });
+      expect(validator(new UntypedFormControl('01/01/2700'))).toEqual({ dateSyntax: true });
     });
 
     it('should return dateSyntax for invalid month', () => {
@@ -761,24 +762,17 @@ describe('CMValidators', () => {
       expect(validator(new UntypedFormControl(undefined))).toBeNull();
     });
 
-    // AB#1787288: a year < 1800 now also carries the additive `yearTooLow` flag alongside the
-    // pre-existing `dateSyntax` key (never replacing it — see validators.ts:684-687).
-    it('should return dateSyntax and yearTooLow for year < 1800', () => {
+    // AB#1804925: reverted — year < 1800 is just the generic `dateSyntax` key, no `yearTooLow` flag.
+    // The final fallback return never carries `fieldDisplayName` (unlike the earlier early-return
+    // branches), so the display name passed to the validator has no effect on this result.
+    it('should return bare dateSyntax (not yearTooLow, no fieldDisplayName) for year < 1800', () => {
       const validator = cmv.dateSyntaxValidator();
-      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({
-        dateSyntax: true,
-        yearTooLow: true,
-        fieldDisplayName: undefined,
-      });
+      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({ dateSyntax: true });
     });
 
-    it('should include fieldDisplayName alongside yearTooLow when provided', () => {
+    it('should still return bare dateSyntax for year < 1800 even when a fieldDisplayName is provided', () => {
       const validator = cmv.dateSyntaxValidator('Start Date');
-      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({
-        dateSyntax: true,
-        yearTooLow: true,
-        fieldDisplayName: 'Start Date',
-      });
+      expect(validator(new UntypedFormControl('01/01/1700'))).toEqual({ dateSyntax: true });
     });
 
     it('should accept the legacy lower boundary year 1800', () => {
@@ -2080,11 +2074,12 @@ describe('CMValidators', () => {
       expect(result).toBeNull();
     });
 
-    it('should return yearTooHigh for year >= 2700 in mm/dd/yyyy format', () => {
+    // AB#1804925: reverted — folded into the generic `dateSyntax` key, no `yearTooHigh` flag.
+    it('should return dateSyntax (not yearTooHigh) for year >= 2700 in mm/dd/yyyy format', () => {
       const validator = cmv.dateSyntaxValidator();
       const ctrl = new UntypedFormControl('01/01/2700');
       const result = validator(ctrl);
-      expect(result).toEqual({ yearTooHigh: true });
+      expect(result).toEqual({ dateSyntax: true });
     });
 
     it('should return dateSyntax for invalid month in mm/dd/yyyy', () => {
@@ -2101,12 +2096,13 @@ describe('CMValidators', () => {
       expect(result).toEqual({ dateSyntax: true });
     });
 
-    // AB#1787288: updated to match the additive yearTooLow flag (validators.ts:684-687).
-    it('should return dateSyntax and yearTooLow for year < 1800', () => {
+    // AB#1804925: reverted — year < 1800 is just the generic `dateSyntax` key, no `yearTooLow` flag,
+    // and no `fieldDisplayName` on this fallback return path.
+    it('should return bare dateSyntax (not yearTooLow) for year < 1800', () => {
       const validator = cmv.dateSyntaxValidator();
       const ctrl = new UntypedFormControl('01/01/1799');
       const result = validator(ctrl);
-      expect(result).toEqual({ dateSyntax: true, yearTooLow: true, fieldDisplayName: undefined });
+      expect(result).toEqual({ dateSyntax: true });
     });
 
     it('should handle leap year feb 29', () => {

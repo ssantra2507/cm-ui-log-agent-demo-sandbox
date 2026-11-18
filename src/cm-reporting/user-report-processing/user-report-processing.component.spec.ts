@@ -11699,6 +11699,61 @@ describe('UserReportProcessComponent', () => {
       fcStart.setValue('2024-01-01');
       expect(fcStart.errors).toBeNull();
     });
+
+    // AB#1804925: a year >= MAX_DATE (2700) used to get its own "Must be before 2700" message;
+    // getDateError() now folds it into the same generic "Invalid date" as a below-minimum/unparseable
+    // date.
+    it('should set "Invalid date" (not "Must be before 2700") when the date is at/after MAX_DATE', () => {
+      const fcStart = new FormControl('');
+      const fcEnd = new FormControl('');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fcStart.setValue('2700-01-01');
+      expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+    });
+
+    describe('indicator month range (getMonthDateError)', () => {
+      const setup = () => {
+        const fcStart = new FormControl('');
+        const fcEnd = new FormControl('');
+        const startSub: any = { type: 'cm-formly-date', key: '500_start', formControl: fcStart };
+        const endSub: any = { type: 'cm-formly-date', key: '500_end', formControl: fcEnd };
+        const fields: any[] = [{ data: { rangeConfig: { fieldGroup: [startSub, endSub] } } }];
+        component['applyMinDateValidatorsToRangeFields'](fields);
+        startSub.hooks.onInit(startSub);
+        endSub.hooks.onInit(endSub);
+        return { fcStart, fcEnd };
+      };
+
+      // AB#1804925: getMonthDateError() collapsed its separate `d < minDate` / `d >= maxDate` branches
+      // (previously "Invalid date" / "Must be before 2700") into one generic "Invalid date" outcome.
+      it('should set "Invalid date" for a month/year below the minimum', () => {
+        const { fcStart } = setup();
+        fcStart.setValue('01/1700');
+        expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+      });
+
+      it('should set "Invalid date" (not "Must be before 2700") for a month/year at/after the maximum', () => {
+        const { fcStart } = setup();
+        fcStart.setValue('01/2700');
+        expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+      });
+
+      it('should clear errors for a month/year within range', () => {
+        const { fcStart } = setup();
+        fcStart.setValue('01/2026');
+        expect(fcStart.errors).toBeNull();
+      });
+
+      it('should set "Invalid date" for an unparseable month/year', () => {
+        const { fcStart } = setup();
+        fcStart.setValue('13/2026');
+        expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+      });
+    });
   });
 
   // The legacy SchedReportsService rebuilds a StdReport from these Answers by FieldID and
