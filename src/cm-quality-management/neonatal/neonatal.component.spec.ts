@@ -1681,8 +1681,10 @@ describe('NeonatalComponent', () => {
       (component as any).child = { theForm: { invalid: true } };
       (component as any).checkInvalidSave();
       expect(component.isInvalidUF).toBeTrue();
-      // The enum KEY string, which is what isTabValid('UserFields') compares against - not '1'.
-      expect((component as any).addInvalidTab).toHaveBeenCalledWith(
+      // Must NOT pre-seed invalidTabAndFields with the literal string 'UserFields' as a field name -
+      // that breaks processInvalidSave's tab-index resolution on every save after the first (regression
+      // repro: Save silently stayed on the active tab instead of navigating to User Fields).
+      expect((component as any).addInvalidTab).not.toHaveBeenCalledWith(
         NeonatalTabs[NeonatalTabs.UserFields],
         'UserFields'
       );

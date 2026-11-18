@@ -1494,6 +1494,69 @@ describe('Utilities', () => {
       expect(() => Utilities.markRequired(ctrl, null, 'field1')).not.toThrow();
     });
   });
+
+  describe('checkMandatoryAndEmpty', () => {
+    it('should return true and force the control invalid when mandatory, empty, submitted and save-clicked', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeTrue();
+      expect(ctrl.status).toEqual('INVALID');
+      expect(ctrl.errors?.required).toBeTrue();
+    });
+
+    it('should not touch the control when Save has not been clicked yet (clikedsaveForm false)', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, false, true);
+      expect(result).toBeFalse();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should not force the control invalid when submitDisplayStatus is false', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, false);
+      expect(result).toBeTrue();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should not re-run setErrors once the control is already INVALID (one-shot guard)', () => {
+      const ctrl = new FormControl('', Validators.required);
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const setErrorsSpy = spyOn(ctrl, 'setErrors').and.callThrough();
+      Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(setErrorsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should return false for a field inside a grid row even when mandatory and empty', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', true, true, true);
+      expect(result).toBeFalse();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should return false when the control already has a value', () => {
+      const ctrl = new FormControl('2026-01-01');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeFalse();
+    });
+
+    it('should return false when the field is not flagged mandatory', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', false]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeFalse();
+    });
+
+    it('should handle a null model without throwing', () => {
+      const ctrl = new FormControl('');
+      expect(() => Utilities.checkMandatoryAndEmpty(ctrl, null, 'field1', false, true, true)).not.toThrow();
+      expect(Utilities.checkMandatoryAndEmpty(ctrl, null, 'field1', false, true, true)).toBeFalse();
+    });
+  });
 });
 
 describe('isEmpty', () => {
