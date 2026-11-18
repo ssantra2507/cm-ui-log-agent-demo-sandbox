@@ -218,16 +218,7 @@ export class RipTermGridComponent {
     if (cell === 'monthsBack') {
       return this.monthsBackInvalid;
     }
-    // AB#1787288: the legacy-specific messages take priority over the generic format text below, for
-    // every grid in Worklist Rules (Worklists/Focus/Patient Tracking: `kind: 'date'`, Indicator-based
-    // Rules and Indicator Summaries: `kind: 'month'`) — exactly one message renders per cell.
-    if (control.hasError('yearTooHigh')) {
-      return 'Must be before 2700';
-    }
-    if (control.hasError('yearTooLow')) {
-      return 'Date cannot be before 1/1/1800.';
-    }
-    return this.spec().kind === 'month' ? 'Enter a month as MM/YYYY.' : 'Invalid date';
+    return 'Invalid date';
   }
 
   cellClass(row: TermRowGroup, cell: DateCell | 'monthsBack'): string {

@@ -1226,7 +1226,7 @@ export class InterfaceStatusComponent
     if (control.errors.invalidCacheCharacters) {
       return CMValidators.noInvalidCacheCharactersErrMsg(control.errors.invalidCacheCharacters as string);
     }
-    if (control.errors.dateSyntax || control.errors.yearTooHigh) {
+    if (control.errors.dateSyntax) {
       return 'Enter a valid date.';
     }
     if (control.errors.futureDate) {

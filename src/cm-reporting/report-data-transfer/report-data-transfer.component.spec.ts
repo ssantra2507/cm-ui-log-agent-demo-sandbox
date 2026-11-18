@@ -431,6 +431,103 @@ describe('ReportDataTransferComponent', () => {
     });
   });
 
+  // ─── Bug 1805991: DataVision launch → leave → pill return keeps the data ──
+
+  describe('ngOnInit() embedded — DataVision launch then pill return (Bug 1805991)', () => {
+    /** Mounts a fresh embedded instance, the way Indicator Landing re-renders the tab on pill return. */
+    function mountEmbedded(node?: DatavisionNode): ComponentFixture<ReportDataTransferComponent> {
+      const f = TestBed.createComponent(ReportDataTransferComponent);
+      f.componentInstance.embedded = true;
+      f.componentInstance.selectedNode = node;
+      f.detectChanges();
+      return f;
+    }
+
+    /** First mount from a DataVision redirect, user fills the form, then leaves (Home). */
+    function launchFromDataVisionFillAndLeave(): void {
+      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+      component.embedded = true;
+      component.selectedNode = mockRateNode;
+      fixture.detectChanges();
+      component.reportForm.patchValue({ startMonth: '01/2026', endMonth: '06/2026', allFacilitiesCheckBox: true });
+      fixture.destroy();
+    }
+
+    it('marks the first load done on a DataVision redirect and consumes the redirect flag', () => {
+      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+      component.embedded = true;
+      component.selectedNode = mockRateNode;
+      fixture.detectChanges();
+
+      expect(sessionStorage.getItem('ReportDataTransferDirectOpen')).toBe('0');
+      expect(sessionStorage.getItem('ReportDataTransferFreshRedirect')).toBeNull();
+    });
+
+    it('saves the entered data when leaving the pill', () => {
+      launchFromDataVisionFillAndLeave();
+
+      const saved = JSON.parse(sessionStorage.getItem('ReportDataTransferEmbedded'));
+      expect(saved.startMonth).toBe('01/2026');
+      expect(saved.endMonth).toBe('06/2026');
+      expect(saved.indicator.OID).toBe(42);
+    });
+
+    it('restores all entered data and keeps the indicator locked on pill return (no router state)', () => {
+      launchFromDataVisionFillAndLeave();
+
+      // pill return: Indicator Landing sets no FreshRedirect flag, and no node is passed
+      const returned = mountEmbedded();
+
+      const form = returned.componentInstance.reportForm;
+      expect(form.get('startMonth')?.value).toBe('01/2026');
+      expect(form.get('endMonth')?.value).toBe('06/2026');
+      expect(form.get('allFacilitiesCheckBox')?.value).toBeTrue();
+      expect(form.get('indicator')?.value?.OID).toBe(42);
+      expect(returned.componentInstance.isIndicatorReadonly()).toBeTrue();
+      expect(sessionStorage.getItem('ReportDataTransferEmbedded')).not.toBeNull();
+      returned.destroy();
+    });
+
+    it('starts fresh again on a second DataVision launch, even after a restore', () => {
+      launchFromDataVisionFillAndLeave();
+      mountEmbedded().destroy();
+
+      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+      const relaunched = mountEmbedded({ ...mockRateNode, Indicator: { ...mockRateNode.Indicator, OID: 77 } });
+
+      const form = relaunched.componentInstance.reportForm;
+      expect(form.get('startMonth')?.value).toBeFalsy();
+      expect(form.get('endMonth')?.value).toBeFalsy();
+      expect(form.get('indicator')?.value?.OID).toBe(77);
+      relaunched.destroy();
+    });
+
+    it('starts fresh after the pill was closed (flags cleared), not from stale saved data', () => {
+      launchFromDataVisionFillAndLeave();
+      // what Indicator Landing's pill-close handler does
+      sessionStorage.removeItem('ReportDataTransferEmbedded');
+      sessionStorage.removeItem('ReportDataTransferDirectOpen');
+
+      const reopened = mountEmbedded();
+
+      expect(reopened.componentInstance.reportForm.get('startMonth')?.value).toBeFalsy();
+      expect(reopened.componentInstance.isIndicatorReadonly()).toBeFalse();
+      expect(sessionStorage.getItem('ReportDataTransferDirectOpen')).toBe('0');
+      reopened.destroy();
+    });
+
+    it('still treats a direct open (no flags) as a fresh start and wipes stale saved data', () => {
+      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ startMonth: '03/2025' }));
+
+      const opened = mountEmbedded();
+
+      expect(opened.componentInstance.reportForm.get('startMonth')?.value).toBeFalsy();
+      expect(sessionStorage.getItem('ReportDataTransferEmbedded')).toBeNull();
+      expect(sessionStorage.getItem('ReportDataTransferDirectOpen')).toBe('0');
+      opened.destroy();
+    });
+  });
+
   // ─── Signal defaults ──────────────────────────────────────────────────────
 
   describe('signal defaults', () => {

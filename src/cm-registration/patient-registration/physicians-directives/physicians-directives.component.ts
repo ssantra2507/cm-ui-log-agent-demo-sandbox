@@ -1,5 +1,5 @@
 import { Component, OnInit, Input, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
-import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormArray, UntypedFormControl, AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import $ from 'jquery';
@@ -157,8 +157,10 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
   }
 
   /**
-   * Pastes physician - can probably remove this function since we are using the regular PastItem
-   * function for the Physician row - BD 5/7/2020
+   * Pastes a physician row. There can be only one primary physician (legacy
+   * PatReg.grdPhysicians_BeforeContextMenuAction), so when the copied row carries the primary flag and
+   * another row already holds it, the pasted copy is pasted as non-primary and the original keeps primary.
+   * A cut-then-paste of the primary row keeps the flag, since no other row is primary at that point.
    * @param i index number
    * @param item item to be pasted
    * @param itemName name of item in the clipboard
@@ -166,16 +168,25 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    */
   pastePhysician(i, item, itemName, physiciansTemplate) {
     const phys = this.theForm.get('Physicians') as UntypedFormArray;
-    let currentPrimPhysIndex = 0;
-    for (let j = 0; j < phys.value.length; j++) {
-      if (phys.controls[j].get('PrimaryPhysicianFlag').value) {
-        currentPrimPhysIndex = j;
-        if (i < currentPrimPhysIndex) {
-          currentPrimPhysIndex = ++currentPrimPhysIndex;
-        }
-      }
+    const copied = this.clipboard[itemName] as AbstractControl;
+    // pasteItem overwrites a blank target row in place, so that row's current flag is about to be replaced and must
+    // not count; a populated target row stays (the paste is inserted after it), so its flag does count.
+    const targetOverwritten = !hasValue(item);
+    const primaryHeldElsewhere = phys.controls.some(
+      (row, j) => !(targetOverwritten && j === i) && row.get('PrimaryPhysicianFlag')?.value === true
+    );
+    if (primaryHeldElsewhere && copied?.value?.PrimaryPhysicianFlag === true) {
+      // Clear the flag on the pasted value up front. Pasting onto a blank row writes into an already-rendered
+      // radio; all rows share name="PrimaryPhysicianFlag", so a transient `true` there makes the browser uncheck
+      // the original row's radio even though its control stays primary.
+      this.clipboard[itemName] = new UntypedFormControl({ ...copied.value, PrimaryPhysicianFlag: false });
     }
-    this.pasteItem(i, item, itemName, physiciansTemplate);
+    try {
+      this.pasteItem(i, item, itemName, physiciansTemplate);
+    } finally {
+      // always restore the original clipboard reference, even if pasteItem throws, so later pastes keep the flag
+      this.clipboard[itemName] = copied;
+    }
   }
 
   /**

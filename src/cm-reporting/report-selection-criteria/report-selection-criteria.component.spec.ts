@@ -1,5 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { FormControl, ValidatorFn } from '@angular/forms';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FormlyFieldConfig } from '@ngx-formly/core';
@@ -878,9 +878,11 @@ describe('ReportSelectionCriteriaComponent', () => {
         component.addMultiDateEntry('d');
         expect(component.dateEntryError('d')).toBe('Invalid date');
 
+        // AB#1804925: yearTooLow/yearTooHigh-specific messages were removed from dateEntryError() —
+        // a year too high now falls through to the same generic "Invalid date".
         ctrl('d').setValue('01/01/2700');
         component.addMultiDateEntry('d');
-        expect(component.dateEntryError('d')).toBe('Must be before 2700');
+        expect(component.dateEntryError('d')).toBe('Invalid date');
 
         ctrl('d').setValue('01/01/2026');
         component.addMultiDateEntry('d');
@@ -1192,6 +1194,45 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.isDateFieldEmpty(field, { r_start: '01/01/2026' })).toBeTrue();
         expect(component.isDateFieldEmpty(field, { r_start: '01/01/2026', r_end: '01/31/2026' })).toBeFalse();
         expect(component.isDateFieldEmpty({ type: 'input' })).toBeFalse();
+      });
+
+      // AB#1804925: hasDateSyntaxError/dateSyntaxMessage no longer special-case a year < 1800 — both
+      // just report the plain `dateSyntax` failure (border + generic "Invalid date" text), same as any
+      // other malformed date.
+      it('hasDateSyntaxError/dateSyntaxMessage are false/empty with no value', () => {
+        const field = { key: 'dt', type: 'cm-formly-date' } as FormlyFieldConfig;
+        expect(component.hasDateSyntaxError(field)).toBeFalse();
+        expect(component.dateSyntaxMessage(field)).toBe('');
+      });
+
+      it('hasDateSyntaxError/dateSyntaxMessage report a year < 1800 as the plain dateSyntax failure', () => {
+        const field = { key: 'dt', type: 'cm-formly-date' } as FormlyFieldConfig;
+        withControl('dt', '10/01/1700');
+        expect(component.hasDateSyntaxError(field)).toBeTrue();
+        expect(component.dateSyntaxMessage(field)).toBe('Invalid date');
+      });
+
+      it('hasDateSyntaxError/dateSyntaxMessage are false/empty for a valid date', () => {
+        const field = { key: 'dt', type: 'cm-formly-date' } as FormlyFieldConfig;
+        withControl('dt', '01/01/2026');
+        expect(component.hasDateSyntaxError(field)).toBeFalse();
+        expect(component.dateSyntaxMessage(field)).toBe('');
+      });
+
+      it('hasDateSyntaxError/dateSyntaxMessage read the model when there is no live form control', () => {
+        const field = { key: 'dt2', type: 'cm-formly-date' } as FormlyFieldConfig;
+        expect(component.hasDateSyntaxError(field, { dt2: '10/01/1700' })).toBeTrue();
+        expect(component.dateSyntaxMessage(field, { dt2: '10/01/1700' })).toBe('Invalid date');
+      });
+
+      // AB#1804925: the private indicatorMonthSyntax validator no longer distinguishes yearTooHigh
+      // from yearTooLow — it reports only the generic `dateSyntax` key for any month-syntax failure.
+      it('indicatorMonthSyntax reports a bare dateSyntax error for any invalid month, including out-of-range years', () => {
+        const indicatorMonthSyntax = (component as unknown as { indicatorMonthSyntax: ValidatorFn }).indicatorMonthSyntax;
+        expect(indicatorMonthSyntax(new FormControl('01/1700'))).toEqual({ dateSyntax: true });
+        expect(indicatorMonthSyntax(new FormControl('01/2800'))).toEqual({ dateSyntax: true });
+        expect(indicatorMonthSyntax(new FormControl('13/2026'))).toEqual({ dateSyntax: true });
+        expect(indicatorMonthSyntax(new FormControl('01/2026'))).toBeNull();
       });
     });
   });

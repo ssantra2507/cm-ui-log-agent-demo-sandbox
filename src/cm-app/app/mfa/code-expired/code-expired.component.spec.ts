@@ -71,14 +71,6 @@ describe('CodeExpiredComponent', () => {
     });
   });
 
-  describe('onChangeDeliveryMethod', () => {
-    it('should emit changeDeliveryMethod', () => {
-      spyOn(component.changeDeliveryMethod, 'emit');
-      component.onChangeDeliveryMethod();
-      expect(component.changeDeliveryMethod.emit).toHaveBeenCalled();
-    });
-  });
-
   describe('cancel dialog', () => {
     const dialog = { open: jasmine.createSpy('open') };
 

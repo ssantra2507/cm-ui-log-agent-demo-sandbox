@@ -179,22 +179,15 @@
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
             [cmclass]="
-              (startDateCtrl.invalid && settingsSubmitted()) ||
-              startDateCtrl.hasError('dateSyntax') ||
-              startDateCtrl.hasError('yearTooLow') ||
-              startDateCtrl.hasError('yearTooHigh')
+              (startDateCtrl.invalid && settingsSubmitted()) || startDateCtrl.hasError('dateSyntax')
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
           ></cm-date>
           @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
-          } @else if (startDateCtrl.hasError('yearTooLow')) {
-          <span class="text-invalid pt-1 d-block mt-1">Date cannot be before 1/1/1800.</span>
           } @else if (startDateCtrl.hasError('dateSyntax')) {
           <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
-          } @else if (startDateCtrl.hasError('yearTooHigh')) {
-          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
           } @else if (serverDate()) {
           <small class="server-text d-block mt-1">Server date: {{ serverDate() }}</small>
           }
@@ -697,8 +690,6 @@
                   recurrenceEnd().type === 'by' &&
                   ((endByDateCtrl.invalid && settingsSubmitted()) ||
                     endByDateCtrl.hasError('dateSyntax') ||
-                    endByDateCtrl.hasError('yearTooLow') ||
-                    endByDateCtrl.hasError('yearTooHigh') ||
                     endByDateCtrl.hasError('endByBeforeStart') ||
                     endByDateCtrl.hasError('endByTooFar'))
                     ? 'form-icon-field-invalid'
@@ -707,12 +698,8 @@
               ></cm-date>
               @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
               <span class="text-invalid pt-1 d-block mt-1">Required</span>
-              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('yearTooLow')) {
-              <span class="text-invalid pt-1 d-block mt-1">Date cannot be before 1/1/1800.</span>
               } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('dateSyntax')) {
               <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
-              } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('yearTooHigh')) {
-              <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
               } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByBeforeStart')) {
               <span class="text-invalid pt-1 d-block mt-1">End by cannot be before start date</span>
               } @else if (recurrenceEnd().type === 'by' && endByDateCtrl.hasError('endByTooFar')) {

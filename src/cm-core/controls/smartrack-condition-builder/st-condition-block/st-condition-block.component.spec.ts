@@ -359,20 +359,22 @@ describe('StConditionBlockComponent', () => {
       expect(component.dateDraftError).toBe('');
     });
 
+    // AB#1804925: a pre-1800 year used to get the legacy-specific "Date cannot be before 1/1/1800."
+    // message from Utilities.validationError; that key was removed, so it now falls through to the
+    // same generic "Invalid date" as any other malformed date.
     it('rejects a pre-1800 date even with a time after it', () => {
       type('01/01/1700 10:30');
       expect(dates()).toEqual([]);
-      expect(component.dateDraftError).toBe('Date cannot be before 1/1/1800.');
+      expect(component.dateDraftError).toBe('Invalid date');
     });
 
-    // AB#1787288: a pre-1800 year gets the legacy-specific message from Utilities.validationError
     ['12/31/1799', '01/01/1700'].forEach((value) => {
-      it(`rejects ${value}: kept in the box with the 1/1/1800 message, not added`, () => {
+      it(`rejects ${value}: kept in the box with the generic "Invalid date" message, not added`, () => {
         type(value);
         expect(dates()).toEqual([]);
         expect(component.dateDraft.value).toBe(value);
-        expect(component.dateDraftError).toBe('Date cannot be before 1/1/1800.');
-        expect(dateErrorText()).toBe('Date cannot be before 1/1/1800.');
+        expect(component.dateDraftError).toBe('Invalid date');
+        expect(dateErrorText()).toBe('Invalid date');
       });
     });
 
@@ -387,11 +389,13 @@ describe('StConditionBlockComponent', () => {
       });
     });
 
-    it('rejects a year after 2699 with the year message', () => {
+    // AB#1804925: a year >= 2700 used to get its own "Must be before 2700" message; that key was
+    // removed, so it now falls through to the same generic "Invalid date".
+    it('rejects a year after 2699 with the generic Invalid date message', () => {
       type('01/01/2700');
       expect(dates()).toEqual([]);
-      expect(component.dateDraftError).toBe('Must be before 2700');
-      expect(dateErrorText()).toBe('Must be before 2700');
+      expect(component.dateDraftError).toBe('Invalid date');
+      expect(dateErrorText()).toBe('Invalid date');
     });
 
     it('clears the error once the date is corrected', () => {
