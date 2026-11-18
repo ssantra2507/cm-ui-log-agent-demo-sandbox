@@ -4,6 +4,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  ElementRef,
   inject,
   OnDestroy,
   OnInit,
@@ -221,6 +222,7 @@ export class UserReportProcessComponent
   private reportTrackService = inject(ReporTrackService);
   private documentViewerService = inject(DocumentViewerService);
   private destroyRef = inject(DestroyRef);
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
   private reportService = inject(ReportService);
   private parameterProcessor = inject(ParameterProcessorService);
   protected modalRef = inject(BsModalRef);
@@ -400,6 +402,7 @@ export class UserReportProcessComponent
     this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     this.patientService.clearPatient();
     this.isScheduleButtonHidden = this.getUserAccess('RSMAI');
+    this.watchCalendarPopups();
 
     this.setTabAccess();
 
@@ -502,6 +505,32 @@ export class UserReportProcessComponent
 
   ngOnDestroy() {
     super.ngOnDestroy();
+  }
+
+  /** AB#1807177: calendars render in <body> (bsDatepicker container), so clamp each one opened here to the card */
+  private watchCalendarPopups(): void {
+    const host = this.hostEl.nativeElement;
+    const onClick = (event: Event): void => {
+      const card = (event.target as HTMLElement)?.closest?.('cm-date')?.closest('.form-area');
+      if (card) this.keepCalendarInCard(card, 20);
+    };
+    host.addEventListener('click', onClick, true);
+    this.destroyRef.onDestroy(() => host.removeEventListener('click', onClick, true));
+  }
+
+  /** AB#1807177: re-clamp the open calendar inside the `.form-area` card for a few frames while it lays out */
+  private keepCalendarInCard(card: Element, framesLeft: number): void {
+    requestAnimationFrame(() => {
+      const popup = document.querySelector<HTMLElement>('bs-datepicker-container');
+      if (popup) {
+        const cardRect = card.getBoundingClientRect();
+        const popupRect = (popup.querySelector('.bs-datepicker') ?? popup).getBoundingClientRect();
+        let shift = Math.min(0, cardRect.right - popupRect.right);
+        if (popupRect.left + shift < cardRect.left) shift = cardRect.left - popupRect.left;
+        if (shift) popup.style.marginLeft = `${(parseFloat(popup.style.marginLeft) || 0) + shift}px`;
+      }
+      if (framesLeft > 1) this.keepCalendarInCard(card, framesLeft - 1);
+    });
   }
 
   onTabSelect(tab: string): void {

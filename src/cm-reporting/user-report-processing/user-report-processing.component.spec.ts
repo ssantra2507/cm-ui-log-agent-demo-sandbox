@@ -28,6 +28,9 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { StandardReportTabComponent } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
@@ -285,7 +288,7 @@ describe('UserReportProcessComponent', () => {
         },
         { provide: ToastrService, useValue: mockToastrService },
         { provide: HelpService, useValue: mockHelpService },
-        { provide: CMValidators, useValue: {} },
+        CMValidators,
         { provide: LockingService, useValue: mockLockingService },
         { provide: ReportService, useValue: mockReportService },
         { provide: ParameterProcessorService, useValue: mockParameterProcessor },
@@ -300,6 +303,7 @@ describe('UserReportProcessComponent', () => {
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
+        { provide: MenuService, useValue: jasmine.createSpyObj('MenuService', ['openDefaultRouteFunction']) },
         { provide: ScheduleReportingService, useValue: {} },
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
         {
@@ -312,6 +316,8 @@ describe('UserReportProcessComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(UserReportProcessComponent, {
+        // tests stub component['standardReportTab']; the real child needs FocusService/FormDefinitionService
+        remove: { imports: [StandardReportTabComponent] },
         add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
       })
       .compileComponents();
@@ -2049,6 +2055,11 @@ describe('UserReportProcessComponent', () => {
 
   // ── compileReport ────────────────────────────────────────────────────────────
   describe('compileReport', () => {
+    // compileReport dereferences currentReportTypeInfo.ReportType unguarded (component compileReport)
+    beforeEach(() => {
+      component['currentReportTypeInfo'] = { ReportType: 'ReporTrack Report' } as any;
+    });
+
     function makeFormValid(reportType = 'ReporTrack Report') {
       const controls = component.userReportForm.controls.ReportCreteria.controls;
       controls.report.setValue('RPT001');
@@ -8214,7 +8225,9 @@ describe('UserReportProcessComponent', () => {
 
       it('should add timeline-sidebar-open class when switching to Scheduled reports with sidebar open', (done) => {
         document.body.classList.remove('timeline-sidebar-open');
-        component.scheduledReportTab = { isSidebarOpen: () => true } as any;
+        // pin the stub: the @ViewChild query refresh would otherwise swap in the real tab (sidebar closed)
+        const openTab = { isSidebarOpen: () => true } as any;
+        Object.defineProperty(component, 'scheduledReportTab', { get: () => openTab, set: () => {}, configurable: true });
         component.onTabSelect('Scheduled reports');
         setTimeout(() => {
           expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
@@ -8280,6 +8293,9 @@ describe('UserReportProcessComponent', () => {
 
   describe('Schedule sidebar', () => {
     describe('openScheduleSidebar', () => {
+      // openScheduleSidebar refuses to open until a report is chosen
+      beforeEach(() => component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001', { emitEvent: false }));
+
       it('should toggle sidebar from closed to open', () => {
         component.showScheduleSidebar.set(false);
         component.openScheduleSidebar();
@@ -8347,6 +8363,7 @@ describe('UserReportProcessComponent', () => {
     describe('snapshot capture - group reports', () => {
       it('should populate groupItemDefinitions from groupItems on open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001', { emitEvent: false });
         component.groupItems.set([
           {
             item: { ReportOID: 100, ReportName: 'G1', FunctionCode: 'CMDL' },
@@ -9802,20 +9819,24 @@ describe('UserReportProcessComponent', () => {
   // ─── getUserAccess / isScheduleButtonHidden ───────────────────────────────
 
   describe('getUserAccess / isScheduleButtonHidden', () => {
-    it('should set isScheduleButtonHidden to false when user has RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code === 'RSMAI');
-      const newFixture = TestBed.createComponent(UserReportProcessComponent);
-      const newComp = newFixture.componentInstance;
-      newFixture.detectChanges();
-      expect(newComp.isScheduleButtonHidden).toBeFalse();
-    });
-
-    it('should set isScheduleButtonHidden to true when user lacks RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code !== 'RSMAI');
+    // getUserAccess reads CommonPropertiesService.getMidasUser().AuthFunctionsObj (component getUserAccess);
+    // the template shows Schedule when isScheduleButtonHidden === true (component.html:834)
+    it('should set isScheduleButtonHidden to true when user has RSMAI access', () => {
+      spyOn(TestBed.inject(CommonPropertiesService), 'getMidasUser').and.returnValue({
+        AuthFunctionsObj: { RSMAI: 0 },
+      } as any);
       const newFixture = TestBed.createComponent(UserReportProcessComponent);
       const newComp = newFixture.componentInstance;
       newFixture.detectChanges();
       expect(newComp.isScheduleButtonHidden).toBeTrue();
+    });
+
+    it('should set isScheduleButtonHidden to false when user lacks RSMAI access', () => {
+      spyOn(TestBed.inject(CommonPropertiesService), 'getMidasUser').and.returnValue({ AuthFunctionsObj: {} } as any);
+      const newFixture = TestBed.createComponent(UserReportProcessComponent);
+      const newComp = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComp.isScheduleButtonHidden).toBeFalse();
     });
 
     it('should call getUserAccess with RSMAI', () => {
@@ -9922,6 +9943,8 @@ describe('UserReportProcessComponent', () => {
         ReportSQLType: 'Standard',
       } as any;
       component['midasUser'] = { SessionID: '99', OID: 1, Name: 'TestUser', Code: 'TST' } as any;
+      // Crystal branch returns early without a chosen report (component.ts compileReport gate)
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('CR001', { emitEvent: false });
     });
 
     it('should set compileAttempted to true', () => {
@@ -10066,7 +10089,8 @@ describe('UserReportProcessComponent', () => {
 
     beforeEach(() => {
       component['midasUser'] = { OID: 1, SessionID: '99', Name: 'TestUser' } as any;
-      spyOn(window, 'open');
+      // a null tab means "blocked" to openCrystalViewerTab, which then drops the stored payload
+      spyOn(window, 'open').and.returnValue({ closed: false } as unknown as Window);
     });
 
     it('should write compile data to localStorage', () => {
@@ -11615,13 +11639,14 @@ describe('UserReportProcessComponent', () => {
       expect(startSub.hooks).toBeUndefined();
     });
 
-    it('should skip Moment sub-fields when finding start/end', () => {
+    // Moment is bounds-checked like Date (component isBoundsCheckedDate; legacy ParameterAsk.vb:348-372)
+    it('should hook Moment sub-fields like Date when finding start/end', () => {
       const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } };
       const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: { isMoment: true } };
       const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
       component['applyMinDateValidatorsToRangeFields'](fields);
-      expect(startSub.hooks).toBeUndefined();
-      expect(endSub.hooks).toBeUndefined();
+      expect(startSub.hooks?.onInit).toBeDefined();
+      expect(endSub.hooks?.onInit).toBeDefined();
     });
 
     it('should set hooks on indicator month range sub-fields', () => {
