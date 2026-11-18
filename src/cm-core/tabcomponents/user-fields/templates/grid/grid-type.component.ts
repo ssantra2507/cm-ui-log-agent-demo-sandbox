@@ -17,7 +17,6 @@ import { SubSink } from 'subsink';
 
 enum GridErrorType {
   Required,
-  YearTooHigh,
   NotTouched,
   InvalidTime,
   InvalidCacheCharacters,
@@ -67,8 +66,9 @@ enum minWidth {
       #table
       id="grid"
       class="bootstrap"
-      [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
+      [class.footer-disabled]="fieldData.isInquiry"
       style="width: calc(100% + 1px);"
+      [style.--cm-grid-body-height]="fieldData.field?.FieldHeight ? fieldData.field.FieldHeight + 'px' : null"
       [rows]="formControl.controls"
       [columns]="to.columns"
       [columnMode]="ColumnMode.standard"
@@ -315,9 +315,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         switch (this.gridErrors[0].type) {
           case GridErrorType.Required:
             message = `${this.gridErrors[0].column} is required when the row has data.`;
-            break;
-          case GridErrorType.YearTooHigh:
-            message = `${this.gridErrors[0].column} must be before 2700`;
             break;
           case GridErrorType.NotTouched:
             message = 'Enter at least one value';
@@ -959,12 +956,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.Required));
         }
         if (
-          formGroup.controls[key]?.errors?.yearTooHigh ||
-          (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-date`]?.errors?.yearTooHigh)
-        ) {
-          this.gridErrors.push(this.getGridError(colIndex, GridErrorType.YearTooHigh));
-        }
-        if (
           formGroup.controls[key]?.errors?.invalidTime ||
           (field?.field?.Type === 'CombinedDateTime' && formGroup.controls[`dt-${key}-time`]?.errors?.invalidTime)
         ) {
@@ -1066,6 +1057,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       // Row might have been removed/reordered
       const index = this.formControl.controls.indexOf(control);
       if (index === -1) return;
+      // The blank last row addGridRow appends (and clears) must not steal the current row from the row being edited
+      if (index === this.formControl.controls.length - 1 && !hasValue(control)) return;
       this.setCurrentRow(index);
     });
   }

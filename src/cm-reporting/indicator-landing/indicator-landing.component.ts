@@ -625,6 +625,7 @@ export class IndicatorLandingComponent
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: 'Profile' });
         if (!this.isSmartMenuCountUpdatedRIND) {
+          this.closeTabAccessRow();
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'RIND';
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'RIND', this.theData);
@@ -637,6 +638,7 @@ export class IndicatorLandingComponent
         this.updateMyFooter({ description: 'Manual Entry' });
         this.applyPendingManualEntryRestore();
         if (!this.isSmartMenuCountUpdatedMIND) {
+          this.closeTabAccessRow();
           this.accessLog.Action = AccessLogAction.None;
           this.accessLog.FunctionCode = 'MIND';
           this.accessLogAdd(AccessLogAction.None, this.accessLog, 'MIND', this.theData);
@@ -3368,4 +3370,13 @@ export class IndicatorLandingComponent
       });
   }
 
+  /** closeTabAccessRow - AB#1778958: Profile (RIND) and Manual Entry (MIND) each open their own row, and the page
+   * holds one, so the row already open is closed (Access) before the other tab opens its own. */
+  private closeTabAccessRow(): void {
+    if (this.AccessLogID > 0) {
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.accessLog.FunctionCode as MidasFunctions, this.theData);
+      this.AccessLogID = 0;
+      this.accessLogEntryClosed = false;
+    }
+  }
 }

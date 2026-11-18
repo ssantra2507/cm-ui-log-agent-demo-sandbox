@@ -179,9 +179,7 @@
             [formControl]="startDateCtrl"
             [dpConfig]="baseDpConfig"
             [cmclass]="
-              (startDateCtrl.invalid && settingsSubmitted()) ||
-              startDateCtrl.hasError('dateSyntax') ||
-              startDateCtrl.hasError('yearTooHigh')
+              (startDateCtrl.invalid && settingsSubmitted()) || startDateCtrl.hasError('dateSyntax')
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
@@ -190,8 +188,6 @@
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
           } @else if (startDateCtrl.hasError('dateSyntax')) {
           <span class="text-invalid pt-1 d-block mt-1">Invalid date</span>
-          } @else if (startDateCtrl.hasError('yearTooHigh')) {
-          <span class="text-invalid pt-1 d-block mt-1">Must be before 2700</span>
           } @else if (serverDate()) {
           <small class="server-text d-block mt-1">Server date: {{ serverDate() }}</small>
           }

@@ -58,7 +58,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { delay, filter, map, of, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { UNRESOLVED_ERRORS_MESSAGE, UNRESOLVED_ERRORS_TITLE } from 'src/cm-core/classes/grid-messages';
 import {
   MessageComponent,
@@ -1054,7 +1054,7 @@ export class AvoidableDeniedComponent
     this.subSink.sink = this.hcmApiService
       ?.setHCMAvoidDenyDays({
         Data: this.theData,
-        ExtScreenData: this.extScreenData,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
         SaveOnly: this.saveOnly,
       })
       .subscribe(
@@ -1234,7 +1234,12 @@ export class AvoidableDeniedComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {
       this.avoiddeniedaccesslogID = response;
     });
   }

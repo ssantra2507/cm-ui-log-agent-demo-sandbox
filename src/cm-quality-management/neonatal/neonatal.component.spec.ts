@@ -1320,6 +1320,28 @@ describe('NeonatalComponent', () => {
       );
     });
 
+    // Secure-comment $C(4) markers are stripped from the posted ExtScreenData only, not from component state.
+    it('should strip secure-comment markers from the posted ExtScreenData but keep them on the component', () => {
+      const ext = {
+        RootField: { Fields: [] },
+        Data: [
+          { FieldID: 'SC1', DisplayValue: '\u0004--- hdr ---\nnew text' },
+          { FieldID: 'T1', DisplayValue: 'plain' },
+        ],
+      } as any;
+      component.extScreenData = ext;
+      (component as any).child = {
+        theForm: { markAsPristine: jasmine.createSpy('mp') },
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue(ext),
+      };
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      const sentExt = mockNeonatalService.setNeonatal.calls.mostRecent().args[0].ExtScreenData as any;
+      expect(sentExt.Data[0].DisplayValue).toBe('--- hdr ---\nnew text');
+      expect(sentExt.Data[1].DisplayValue).toBe('plain');
+      expect(component.extScreenData.Data[0].DisplayValue.startsWith('\u0004')).toBeTrue();
+    });
+
     it('should pass SaveOnly=0 on save & close', () => {
       mockNeonatalService.setNeonatal.and.returnValue(of(88));
       (component as any).saveData(true);
@@ -1659,8 +1681,10 @@ describe('NeonatalComponent', () => {
       (component as any).child = { theForm: { invalid: true } };
       (component as any).checkInvalidSave();
       expect(component.isInvalidUF).toBeTrue();
-      // The enum KEY string, which is what isTabValid('UserFields') compares against - not '1'.
-      expect((component as any).addInvalidTab).toHaveBeenCalledWith(
+      // Must NOT pre-seed invalidTabAndFields with the literal string 'UserFields' as a field name -
+      // that breaks processInvalidSave's tab-index resolution on every save after the first (regression
+      // repro: Save silently stayed on the active tab instead of navigating to User Fields).
+      expect((component as any).addInvalidTab).not.toHaveBeenCalledWith(
         NeonatalTabs[NeonatalTabs.UserFields],
         'UserFields'
       );

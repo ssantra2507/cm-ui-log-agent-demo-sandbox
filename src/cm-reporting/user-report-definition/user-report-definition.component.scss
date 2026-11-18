@@ -74,6 +74,8 @@ cm-form-footer {
   display: block;
   // Cancel the container's 3.5rem side gutters so the divider runs edge to edge, as in Figma.
   margin: 0 -3.5rem 1.5rem;
+  --cm-form-footer-padding-right: 1.8rem;
+  --cm-form-footer-padding-right-tablet: 0rem;
 
   ::ng-deep .global-actions.position-absolute {
     position: static !important;

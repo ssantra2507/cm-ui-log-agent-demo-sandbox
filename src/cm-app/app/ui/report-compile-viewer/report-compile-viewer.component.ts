@@ -70,8 +70,18 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private lastProgress = new Map<string, number>();
   private progressAnimationHandle: number | null = null;
   private hasReloadedOnFailure = false;
+  private sessionID = '';
   private reportingService = inject(ReportingService);
   messageRef: BsModalRef;
+
+  private readonly storageListener = (event: StorageEvent): void => {
+    if (event.key !== 'doc-viewer-session') return;
+    const loggedOutSession = parseInt(localStorage.getItem('LOGOUT_SESSION'), 10);
+    if (this.sessionID && loggedOutSession === parseInt(this.sessionID, 10)) {
+      this.destroy$.next();
+      this.showError('Your session has expired. Please close this tab.');
+    }
+  };
 
   constructor(
     private cd: ChangeDetectorRef,
@@ -93,10 +103,16 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
+    window.addEventListener('storage', this.storageListener);
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.output = params.get('output') || '';
       this.kind = params.get('kind') || '';
       this.userId = params.get('userId') || '';
+      // Claim the one-time nonce: read the real sessionID then immediately delete the entry so the
+      // URL key is useless to anyone who copies or edits the URL after this point.
+      const sessionTokenKey = params.get('sessionTokenKey') || '';
+      this.sessionID = sessionTokenKey ? (localStorage.getItem(sessionTokenKey) ?? '') : '';
+      if (sessionTokenKey) localStorage.removeItem(sessionTokenKey);
       this.reportName = params.get('name') || 'Report';
 
       const dynamicKey = params.get('storageKey');
@@ -132,6 +148,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('storage', this.storageListener);
     this.destroy$.next();
     this.destroy$.complete();
     if (this.progressAnimationHandle) {
@@ -357,9 +374,13 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
 
   private openPdfViewer(filePath: string): void {
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
-    const url = `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent(filePath)}&name=${encodeURIComponent(
-      this.reportName
-    )}`;
+    // Forward via a fresh nonce — the pdf-viewer claims and deletes it on load.
+    const sessionTokenKey = `pdf-session-${Date.now()}`;
+    localStorage.setItem(sessionTokenKey, this.sessionID);
+    const url =
+      `${baseHref}#/pdf-viewer?filePath=${encodeURIComponent(filePath)}` +
+      `&name=${encodeURIComponent(this.reportName)}` +
+      `&sessionTokenKey=${encodeURIComponent(sessionTokenKey)}`;
     window.location.href = url;
   }
 

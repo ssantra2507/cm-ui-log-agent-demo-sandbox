@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DxDataGridModule } from 'devextreme-angular';
+import { DxDataGridModule } from 'devextreme-angular/ui/data-grid';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { Subject, debounce, distinctUntilChanged, timer } from 'rxjs';
@@ -323,9 +323,14 @@ export class ListingPageComponent {
     this.actionInvoke.emit(action.id);
   }
 
-  /** Row-menu items resolved for one row — labels, visibility and enablement are per row. */
+  /** Last resolved items per row object, so an unchanged row hands `sympl-quick-menu` the same array reference
+   * and the web component doesn't re-render on every change-detection pass. */
+  private readonly menuItemsCache = new WeakMap<object, QuickMenuItem[]>();
+
+  /** Row-menu items resolved for one row — labels, visibility and enablement are per row. Re-resolved on each call
+   * (rows can be mutated in place), but the previous array is returned when nothing in it changed. */
   public menuItems(row: unknown): QuickMenuItem[] {
-    return this.rowMenu()
+    const items = this.rowMenu()
       .filter((item) => !item.hidden?.(row))
       .map((item) => ({
         text: typeof item.text === 'function' ? item.text(row) : item.text,
@@ -333,6 +338,24 @@ export class ListingPageComponent {
         key: item.id,
         disabled: !!item.disabled?.(row),
       }));
+    if (row === null || typeof row !== 'object') {
+      return items;
+    }
+    const previous = this.menuItemsCache.get(row);
+    if (previous && ListingPageComponent.sameMenuItems(previous, items)) {
+      return previous;
+    }
+    this.menuItemsCache.set(row, items);
+    return items;
+  }
+
+  private static sameMenuItems(a: QuickMenuItem[], b: QuickMenuItem[]): boolean {
+    return (
+      a.length === b.length &&
+      a.every(
+        (x, i) => x.key === b[i].key && x.text === b[i].text && x.icon === b[i].icon && x.disabled === b[i].disabled
+      )
+    );
   }
 
   public onRowMenuSelect(key: string | number, row: unknown): void {

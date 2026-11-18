@@ -27,7 +27,7 @@ import { EMPTY } from 'rxjs';
 import { filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
-import { updateFormValidity } from 'src/cm-core/classes/utilities';
+import { updateFormValidity, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
@@ -705,6 +705,11 @@ export class MemberRelationsComponent
     }
   }
 
+  /** AB#1778958: a Member Relations event is new until it has an OID (a blank New Event may carry OID 0 or none). */
+  protected override isNewAccessLogRecord(theData: MemberRelationsEvent): boolean {
+    return !(theData?.OID > 0);
+  }
+
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField() {
     this.setUserTabProfile();
@@ -810,9 +815,8 @@ export class MemberRelationsComponent
       }
     });
 
-    // Log Access on load for both an existing event and a brand-new/empty one - unlike most other modules, Member
-    // Relations' General tab needs the open of a blank New Event form itself in the audit trail, not just once
-    // the event has an OID.
+    // Access on load for an existing event. AB#1778958: a brand-new event writes no row on open (and none on Cancel);
+    // its first save writes the Create - see isNewAccessLogRecord.
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.memberRelationsEvent);
     }
@@ -977,7 +981,7 @@ export class MemberRelationsComponent
     this.subSink.sink = this.memberRelationsService
       .setMemberRelations(
         this.memberRelationsEvent,
-        this.extScreenData?.RootField ? this.extScreenData : null,
+        this.extScreenData?.RootField ? withoutSecureCommentMarkers(this.extScreenData) : null,
         saveOnly
       )
       .subscribe(
@@ -1041,7 +1045,9 @@ export class MemberRelationsComponent
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
     this.accessLog.OID = this.theData?.OID ?? null;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+    // AB#1778958: its own entry row, open until the page closes (closed with the page's other rows). Not on subSink -
+    // Save & Close's teardown would cancel it.
+    this.postSaveAccessRow(this.accessLog).subscribe({ error: () => undefined });
   }
 
   /** Secure comments arrive prefixed with charCode 4; that marker must not be persisted. */

@@ -737,8 +737,16 @@ describe('SystemSecurityComponent', () => {
       group(SystemSecurityTabId.SecurityDefinition).markAsDirty();
       component.saveForm(true);
 
-      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
-      expect(accessLogService.addAuditLog.calls.mostRecent().args[0].Action).toBe(AccessLogAction.Modify);
+      // The Modify, then (AB#1778958) the close's exits: a Save & close ends every row the tab holds open
+      // (its Access row and the Modify row), each exit re-sending its own row's Action with EntryLog false.
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(3);
+      expect(accessLogService.addAuditLog.calls.argsFor(0)[0].Action).toBe(AccessLogAction.Modify);
+      const exits = [1, 2].map((i) => accessLogService.addAuditLog.calls.argsFor(i)[0]);
+      exits.forEach((exit) => {
+        expect(exit.EntryLog).toBeFalse();
+        expect(exit.FunctionCode).toBe('SD');
+      });
+      expect(exits.map((exit) => exit.Action).sort()).toEqual([AccessLogAction.Access, AccessLogAction.Modify].sort());
     });
 
     it('logs Modify for only the one tab the user accessed, when a no-op save has nothing dirty', () => {

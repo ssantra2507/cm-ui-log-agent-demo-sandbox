@@ -609,9 +609,14 @@ export class FilesAndInterfacesComponent
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
 
-    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe({
+    // AB#1778958: not on subSink - a quick close cancelled it after the row was written, so its id (and exit) was
+    // lost; an id that lands after teardown is closed at once
+    this.accessLogService.addAuditLog(accessLog).subscribe({
       next: (logId: number) => {
         this.tabAccessLogIds.set(functionCode, logId);
+        if (this.accessLogDestroyed && !this.tabsAlreadyExitLogged.has(functionCode)) {
+          this.postTabAccessLog(functionCode, this.tabsWithDataSaved.has(functionCode));
+        }
       },
       error: (err) => {
         console.error('Failed to create entry access log:', err);
@@ -776,7 +781,11 @@ export class FilesAndInterfacesComponent
     );
   }
 
+  /** AB#1778958: the page is gone - an entry id that lands later is closed at once. */
+  private accessLogDestroyed = false;
+
   override ngOnDestroy(): void {
+    this.accessLogDestroyed = true;
     // Log exit for ALL accessed tabs when destroying - user is navigating away or closing the pill
     this.logAllTabsExit();
 

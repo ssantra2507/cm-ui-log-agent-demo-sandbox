@@ -10,7 +10,8 @@ import {
   ElementRef,
   OnDestroy,
   ChangeDetectorRef,
-  HostListener,
+  inject,
+  NgZone,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -71,6 +72,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   private hookedIframeDocs = new WeakSet<Document>();
   /** Removes every iframe-document listener on destroy. */
   private iframeListenerAbort = new AbortController();
+  private readonly ngZone = inject(NgZone);
+  private readonly hostRef: ElementRef<HTMLElement> = inject(ElementRef);
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -79,11 +82,19 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     private rdeService: RdeService,
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef
-  ) {}
+  ) {
+    // Both pointer handlers only touch the DOM. As @HostListeners every mouse move over the panel ran a full app
+    // tick, so bind them outside the zone; the abort signal removes them on destroy.
+    const host = this.hostRef.nativeElement;
+    const opts = { signal: this.iframeListenerAbort.signal };
+    this.ngZone.runOutsideAngular(() => {
+      host.addEventListener('mousemove', (e: MouseEvent) => this.onTextareaMouseMove(e), opts);
+      host.addEventListener('mouseover', (e: MouseEvent) => this.onSpellCheckIframeMouseOver(e), opts);
+    });
+  }
 
   /** A ::-webkit-scrollbar-styled scrollbar takes the textarea's I-beam cursor and ignores `cursor` itself,
    * so flag the textarea while the pointer is past its client box (i.e. over the scrollbar track/thumb). */
-  @HostListener('mousemove', ['$event'])
   onTextareaMouseMove(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (!target?.matches('#cm_dataEntryPrompt textarea.form-control, #cm_criteriaInstructions textarea.form-control')) {
@@ -95,7 +106,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
 
   /** Once focused, Keyoti spell-as-you-type swaps the textarea for an editable `<iframe>` whose mouse events never
    * reach the host listener above, so hook the iframe's own document the first time the pointer enters it. */
-  @HostListener('mouseover', ['$event'])
   onSpellCheckIframeMouseOver(event: MouseEvent): void {
     const iframe = event.target as HTMLIFrameElement;
     if (iframe?.tagName !== 'IFRAME' || !iframe.closest('#cm_dataEntryPrompt, #cm_criteriaInstructions')) {

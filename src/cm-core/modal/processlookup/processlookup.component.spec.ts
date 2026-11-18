@@ -877,6 +877,24 @@ describe('ProcesslookupComponent', () => {
       expect(component.dateFromErrorText).toEqual('');
       expect(component.dateToErrorText).toEqual('');
     });
+
+    // AB#1804925: a year < 1800 used to carry its own `yearTooLow` key/message ("Date cannot be
+    // before 1/1/1800."); that branch was removed, so it now falls through to the plain `dateSyntax`
+    // check like any other malformed date. Driven through the real dateSyntaxValidator, not a manual
+    // setErrors, so this exercises the actual (now-simplified) ternary end to end.
+    it('should set dateFromErrorText to the generic "Invalid date" for a year below 1800 (no yearTooLow branch)', () => {
+      component.lookupForm.get('dateFrom')?.setValue('01/01/1700');
+      component.lookupForm.get('dateTo')?.setValue('');
+      component.dateValidation();
+      expect(component.dateFromErrorText).toEqual('Invalid date');
+    });
+
+    it('should set dateToErrorText to the generic "Invalid date" for a year below 1800 (no yearTooLow branch)', () => {
+      component.lookupForm.get('dateFrom')?.setValue('');
+      component.lookupForm.get('dateTo')?.setValue('01/01/1700');
+      component.dateValidation();
+      expect(component.dateToErrorText).toEqual('Invalid date');
+    });
   });
 
   describe('openFocus', () => {

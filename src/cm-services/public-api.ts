@@ -14,6 +14,7 @@ export * from './core/report.service';
 export * from './core/locking.service';
 export * from './core/token-interceptor.service';
 export * from './core/accesslog.service';
+export * from './core/accesslog-rows.service';
 export * from './risk-mgmt/risk-event.service';
 export * from './infection-control/infection-control.service';
 export * from './risk-mgmt/employee-health.service';

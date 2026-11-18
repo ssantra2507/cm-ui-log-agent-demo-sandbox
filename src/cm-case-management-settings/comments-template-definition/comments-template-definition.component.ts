@@ -49,6 +49,7 @@ import {
 } from 'src/cm-services/app/sidebar-comments.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AccessLogRowsService, accessLogPillScope } from 'src/cm-services/core/accesslog-rows.service';
 import { PillEntity } from 'src/cm-model/core';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -264,6 +265,9 @@ export class CommentsTemplateDefinitionComponent
 
   /** Access log for audit trail */
   private accessLog: AccessLog = GetDefaultAccessLog();
+
+  /** AB#1778958: the rows this page has written, kept open until the pill closes */
+  private readonly accessLogRows = inject(AccessLogRowsService);
 
   constructor(
     openItemsService: OpenitemsService,
@@ -1156,7 +1160,11 @@ export class CommentsTemplateDefinitionComponent
     this.accessLog.OID = oid ?? 0;
     this.accessLog.FunctionCode = this.functionCode;
     this.accessLog.DataSaved = true;
-    this.subSink.sink = this.accessLogService.addAuditLog(this.accessLog).subscribe();
+    // AB#1778958: its own entry row in the pill's rows, open until the pill closes (OpenitemsService closes them all
+    // then, sharing the close time as Date/Time Out) - never an exit against the record OID
+    this.accessLog.EntryLog = true;
+    const scope = this.footerItemIndex >= 0 ? accessLogPillScope(this.footerItemIndex) : null;
+    this.accessLogRows.openRow(scope, { ...this.accessLog }).subscribe({ error: () => undefined });
   }
 
   // ── Loading ─────────────────────────────────────────────────────────────────

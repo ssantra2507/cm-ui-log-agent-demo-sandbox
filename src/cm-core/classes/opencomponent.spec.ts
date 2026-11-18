@@ -119,6 +119,35 @@ describe('OpenComponent', () => {
       component.ngOnDestroy();
       expect(component['subSink'].unsubscribe).toHaveBeenCalled();
     });
+
+    // AB#1799473 - showRules$ wraps a root BehaviorSubject; an untracked subscription kept every destroyed
+    // form instance alive.
+    it('should release the showRules$ subscription', () => {
+      expect(showRulesSubject.observed).toBeTrue();
+      component.ngOnDestroy();
+      expect(showRulesSubject.observed).toBeFalse();
+    });
+
+    it('should release the base-class subscriptions via unsubscribeBaseSubscriptions', () => {
+      spyOn(component['baseSubSink'], 'unsubscribe').and.callThrough();
+      component.ngOnDestroy();
+      expect(component['baseSubSink'].unsubscribe).toHaveBeenCalled();
+    });
+  });
+
+  describe('unsubscribeBaseSubscriptions', () => {
+    it('should release the showRules$ subscription without touching subSink', () => {
+      spyOn(component['subSink'], 'unsubscribe');
+      component['unsubscribeBaseSubscriptions']();
+      expect(showRulesSubject.observed).toBeFalse();
+      expect(component['subSink'].unsubscribe).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when fieldRulesService was not provided', () => {
+      const comp = new ConcreteOpenComponent(openItemsService, modalService, router, null, sessionStorage);
+      expect(() => comp['unsubscribeBaseSubscriptions']()).not.toThrow();
+      comp.ngOnDestroy();
+    });
   });
 
   describe('getOrInitializePill', () => {

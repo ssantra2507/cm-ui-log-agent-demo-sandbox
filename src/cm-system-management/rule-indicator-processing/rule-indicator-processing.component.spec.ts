@@ -471,15 +471,20 @@ describe('RuleIndicatorProcessingComponent (T6 shell)', () => {
       accessLog.addAuditLog.and.returnValue(of(41));
     });
 
-    it('a tab click posts its own Access row (distinct from the one-time entry log), every time', () => {
+    it('a tab click posts its own Access row, closed straight away (AB#1778958), every time', () => {
       create();
       accessLog.addAuditLog.calls.reset();
       component.onTabSelect({ detail: { name: 'Modify Job Queue' } });
-      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(1);
-      expect(lastLog().Action).toBe(AccessLogAction.Access);
-      component.onTabSelect({ detail: { name: 'Process' } });
+      // Entry (Access, OID 0), then the exit on the id it returned. The exit is built as `Cancel`, which the
+      // real AccessLogService turns into an Access / Data Saved No exit; this spec's service is a stub.
       expect(accessLog.addAuditLog).toHaveBeenCalledTimes(2);
-      expect(lastLog().Action).toBe(AccessLogAction.Access);
+      expect(accessLog.addAuditLog.calls.argsFor(0)[0].Action).toBe(AccessLogAction.Access);
+      expect(lastLog().Action).toBe(AccessLogAction.Cancel);
+      expect(lastLog().OID).toBe(41);
+      component.onTabSelect({ detail: { name: 'Process' } });
+      expect(accessLog.addAuditLog).toHaveBeenCalledTimes(4);
+      expect(accessLog.addAuditLog.calls.argsFor(2)[0].Action).toBe(AccessLogAction.Access);
+      expect(lastLog().Action).toBe(AccessLogAction.Cancel);
     });
 
     it('cleanupPage clears the caches and purges the pill without releasing any lock (T0.13)', () => {

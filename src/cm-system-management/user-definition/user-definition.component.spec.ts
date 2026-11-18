@@ -2466,8 +2466,8 @@ describe('UserDefinitionComponent (shell)', () => {
     }));
   });
 
-  describe('afterSave — postAccessLogUpdate fallback', () => {
-    it('should post the access log update for a Create whose entry log never landed', () => {
+  describe('afterSave — no postAccessLogUpdate fallback (AB#1778958)', () => {
+    it('should not post a second Create for a Create whose entry log never landed — the save row is its own', () => {
       routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
       create();
       component['isNewRecord'] = true;
@@ -2480,7 +2480,12 @@ describe('UserDefinitionComponent (shell)', () => {
       // the "persist" describe block above) isolates this branch from the UserID uniqueness check timing.
       component['completeSave'](false);
 
-      expect((component as any).postAccessLogUpdate).toHaveBeenCalledWith(AccessLogAction.Create, 10);
+      expect((component as any).postAccessLogUpdate).not.toHaveBeenCalled();
+      // keepOpen (2nd arg): the save row stays open and is closed with the page's other rows
+      expect(accessLog.addAuditLog).toHaveBeenCalledWith(
+        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true }),
+        true
+      );
     });
   });
 
@@ -2562,7 +2567,7 @@ describe('UserDefinitionComponent (shell)', () => {
       expect(toast.genericToast).toHaveBeenCalledWith('User could not be deactivated', jasmine.any(String), 'error');
     });
 
-    it('should post the access log update when a Create deactivates before its entry log ever landed', () => {
+    it('should not post a second Create when a Create deactivates before its entry log ever landed (AB#1778958)', () => {
       component['isNewRecord'] = true;
       (component as any).AccessLogID = 0;
       accessLog.addAuditLog.and.returnValue(new Subject());
@@ -2570,7 +2575,12 @@ describe('UserDefinitionComponent (shell)', () => {
       userDefinitionService.getReminderNoteCount.and.returnValue(of(0));
       userDefinitionService.deactivateUser.and.returnValue(of({ Saved: true, UserOID: 10 } as never));
       component['onDeactivate']();
-      expect((component as any).postAccessLogUpdate).toHaveBeenCalledWith(AccessLogAction.Create, 10);
+      expect((component as any).postAccessLogUpdate).not.toHaveBeenCalled();
+      // keepOpen (2nd arg): the save row stays open and is closed with the page's other rows
+      expect(accessLog.addAuditLog).toHaveBeenCalledWith(
+        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true }),
+        true
+      );
     });
   });
 });

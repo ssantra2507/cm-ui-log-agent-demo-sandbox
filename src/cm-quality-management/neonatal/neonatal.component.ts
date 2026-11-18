@@ -29,7 +29,7 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -1038,7 +1038,11 @@ export class NeonatalComponent
     this.sharedDocumentListSave();
 
     this.subSink.sink = this.neonatalService
-      .setNeonatal({ Data: payload, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      .setNeonatal({
+        Data: payload,
+        ExtScreenData: withoutSecureCommentMarkers(this.extScreenData),
+        SaveOnly: this.saveOnly,
+      })
       .subscribe(
         (response) => {
           if (response < 0) {
@@ -1125,11 +1129,9 @@ export class NeonatalComponent
     this.submittedInvalid = true;
     if (this.child?.theForm?.invalid) {
       this.isInvalidUF = true;
-      // The enum KEY string ('UserFields'), not the numeric value's toString ('1'): addInvalidTab and
-      // isTabValid('UserFields') — which the template's tab-heading class binding calls — both compare
-      // against the key, so keying by '1' left the User Fields tab heading un-highlighted while the
-      // fields inside it showed errors.
-      this.addInvalidTab(NeonatalTabs[NeonatalTabs.UserFields], 'UserFields');
+      // Don't addInvalidTab('UserFields', 'UserFields') here - processInvalidSave's own
+      // getFirstInvalidField() fallback would then resolve 'UserFields' as a field name via
+      // tabReference.ByField, get undefined, and silently skip the tab-index navigation below.
     }
     // Two passes, as Obstetrics does: the first (displayMessage = false) collects the invalid tabs and
     // fields, the second surfaces the message and focuses the first invalid control — passing the form
@@ -1262,7 +1264,12 @@ export class NeonatalComponent
   private accessLogApi(action: AccessLogAction, oid: number = null): void {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {
       this.neonatalaccesslogID = response;
     });
   }

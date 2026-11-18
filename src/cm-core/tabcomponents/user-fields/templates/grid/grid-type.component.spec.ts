@@ -988,21 +988,14 @@ describe('DatatableTypeComponent', () => {
       expect(result).toContain('is required');
     });
 
-    it('should return year too high message', () => {
-      component.ngOnInit();
-      spyOn(component as any, 'processValidations').and.callFake(() => {
-        (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: 'Column 1', type: 1 }];
-      });
-      const result = (component as any).displayValidation;
-      expect(result).toContain('must be before 2700');
-    });
-
+    // AB#1804925: `GridErrorType.YearTooHigh` (old ordinal 1, "must be before 2700") was removed
+    // outright — that key is never produced anymore — so every ordinal after it shifted down by one:
+    // NotTouched 2->1, InvalidTime 3->2, InvalidCacheCharacters 4->3, InvalidNumber 5->4, InvalidDate 6->5.
     it('should return not touched message', () => {
       component.ngOnInit();
       spyOn(component as any, 'processValidations').and.callFake(() => {
         (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: undefined, type: 2 }];
+        (component as any).gridErrors = [{ column: undefined, type: 1 }];
       });
       const result = (component as any).displayValidation;
       expect(result).toBe('Enter at least one value');
@@ -1012,7 +1005,7 @@ describe('DatatableTypeComponent', () => {
       component.ngOnInit();
       spyOn(component as any, 'processValidations').and.callFake(() => {
         (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: 'Column 1', type: 3 }];
+        (component as any).gridErrors = [{ column: 'Column 1', type: 2 }];
       });
       const result = (component as any).displayValidation;
       expect(result).toBe('Invalid Time');
@@ -1023,7 +1016,7 @@ describe('DatatableTypeComponent', () => {
       (component as any).invalidCharacters = '|^';
       spyOn(component as any, 'processValidations').and.callFake(() => {
         (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: 'Column 1', type: 4 }];
+        (component as any).gridErrors = [{ column: 'Column 1', type: 3 }];
       });
       const result = (component as any).displayValidation;
       expect(result).toBe('Cannot contain |^');
@@ -1033,7 +1026,7 @@ describe('DatatableTypeComponent', () => {
       component.ngOnInit();
       spyOn(component as any, 'processValidations').and.callFake(() => {
         (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: 'Column 1', type: 5 }];
+        (component as any).gridErrors = [{ column: 'Column 1', type: 4 }];
       });
       const result = (component as any).displayValidation;
       expect(result).toBe('Invalid Number');
@@ -1043,10 +1036,23 @@ describe('DatatableTypeComponent', () => {
       component.ngOnInit();
       spyOn(component as any, 'processValidations').and.callFake(() => {
         (component as any).isDisplayvalidation = true;
-        (component as any).gridErrors = [{ column: 'Column 1', type: 6 }];
+        (component as any).gridErrors = [{ column: 'Column 1', type: 5 }];
       });
       const result = (component as any).displayValidation;
       expect(result).toBe('Invalid Date');
+    });
+
+    // AB#1804925: the switch has no `default` — an ordinal with no matching case (the old
+    // YearTooHigh slot included, now unreachable since nothing produces that error anymore) falls
+    // through to the empty-string initial value.
+    it('should fall through to an empty message for an unmapped ordinal', () => {
+      component.ngOnInit();
+      spyOn(component as any, 'processValidations').and.callFake(() => {
+        (component as any).isDisplayvalidation = true;
+        (component as any).gridErrors = [{ column: 'Column 1', type: 99 }];
+      });
+      const result = (component as any).displayValidation;
+      expect(result).toBe('');
     });
 
     it('should return empty string when isDisplayvalidation is false', () => {
@@ -1194,6 +1200,40 @@ describe('DatatableTypeComponent', () => {
       expect(setCurrentRow).toHaveBeenCalledWith(0);
       expect(setCurrentRow).toHaveBeenCalledWith(1);
     }));
+
+    // ── Grid rule row tracking: the blank last row must not steal the current row ──
+
+    it('should not move the current row to the blank last row when addGridRow clears it', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[1]);
+      component.clearItem(fa.controls[1]);
+      tick(100);
+
+      expect(setCurrentRow).not.toHaveBeenCalled();
+    }));
+
+    it('should still move the current row to a non-last row cleared to empty', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: 'typed', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[0]);
+      fa.controls[0].get('col1').setValue('');
+      tick(100);
+
+      expect(setCurrentRow).toHaveBeenCalledWith(0);
+    }));
   });
 
   describe('findInvalidControls', () => {
@@ -1208,7 +1248,10 @@ describe('DatatableTypeComponent', () => {
       expect((component as any).gridErrors.some((e) => e.type === 0)).toBeTrue(); // Required
     });
 
-    it('should push YearTooHigh error when control has yearTooHigh error', () => {
+    // AB#1804925: the yearTooHigh check (parent control and the CombinedDateTime `dt-{key}-date`
+    // sub-control fallback alike) was removed outright, since nothing produces that error anymore —
+    // confirms no grid error is pushed for it in either shape.
+    it('should NOT push any grid error for a yearTooHigh error on the parent control', () => {
       component.ngOnInit();
       const fa = component.field.formControl as UntypedFormArray;
       const row = fa.controls[0] as UntypedFormGroup;
@@ -1217,13 +1260,10 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
+      expect((component as any).gridErrors.length).toBe(0);
     });
 
-    // AB#1737699: a CombinedDateTime grid column's actual yearTooHigh validator runs on the
-    // `dt-{key}-date` sub-control, not the parent control itself — the parent never gets the error
-    // directly, so the fallback check must look at the sub-control for CombinedDateTime columns.
-    it('should push YearTooHigh via the CombinedDateTime date sub-control fallback when the parent control has no error of its own', () => {
+    it('should NOT push any grid error for a yearTooHigh error on a CombinedDateTime date sub-control', () => {
       component.ngOnInit();
       (component as any).to.columns[0].field = { Type: 'CombinedDateTime' };
       const fa = component.field.formControl as UntypedFormArray;
@@ -1235,22 +1275,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeTrue(); // YearTooHigh
-    });
-
-    it('should NOT apply the CombinedDateTime sub-control fallback to a non-CombinedDateTime column', () => {
-      component.ngOnInit();
-      // to.columns[0].field.Type defaults to 'TextSingle' per buildFieldConfig()
-      const fa = component.field.formControl as UntypedFormArray;
-      const row = fa.controls[0] as UntypedFormGroup;
-      row.addControl('dt-col1-date', new UntypedFormControl(''));
-      row.markAsDirty();
-      row.controls['col1'].setErrors(null);
-      row.controls['dt-col1-date'].setErrors({ yearTooHigh: true });
-      mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
-      (component as any).gridErrors = [];
-      (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 1)).toBeFalse(); // YearTooHigh
+      expect((component as any).gridErrors.length).toBe(0);
     });
 
     it('should push InvalidTime error when control has invalidTime error', () => {
@@ -1262,7 +1287,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 3)).toBeTrue(); // InvalidTime
+      expect((component as any).gridErrors.some((e) => e.type === 2)).toBeTrue(); // InvalidTime
     });
 
     it('should push InvalidCacheCharacters error', () => {
@@ -1274,7 +1299,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 4)).toBeTrue(); // InvalidCacheCharacters
+      expect((component as any).gridErrors.some((e) => e.type === 3)).toBeTrue(); // InvalidCacheCharacters
     });
 
     it('should push InvalidNumber error', () => {
@@ -1286,7 +1311,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 5)).toBeTrue(); // InvalidNumber
+      expect((component as any).gridErrors.some((e) => e.type === 4)).toBeTrue(); // InvalidNumber
     });
 
     it('should push InvalidDate error when dateSyntax error exists', () => {
@@ -1298,7 +1323,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 6)).toBeTrue(); // InvalidDate
+      expect((component as any).gridErrors.some((e) => e.type === 5)).toBeTrue(); // InvalidDate
     });
 
     it('should markAsDirty and recurse when last row has valid control value', () => {
@@ -1428,7 +1453,7 @@ describe('DatatableTypeComponent', () => {
       (component.field as any).data.model.isMandatory = new Map([['testGrid', true]]);
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).processValidations();
-      expect((component as any).gridErrors.some((e: any) => e.type === 2)).toBeTrue();
+      expect((component as any).gridErrors.some((e: any) => e.type === 1)).toBeTrue(); // NotTouched
     });
 
     it('should not push NotTouched when grid is mandatory and controls have values', () => {
@@ -1443,7 +1468,7 @@ describe('DatatableTypeComponent', () => {
       (component.field as any).data.model.isMandatory = new Map([['testGrid', true]]);
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).processValidations();
-      expect((component as any).gridErrors.some((e: any) => e.type === 2)).toBeFalse();
+      expect((component as any).gridErrors.some((e: any) => e.type === 1)).toBeFalse(); // NotTouched
     });
   });
 
@@ -1540,7 +1565,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 3)).toBeTrue();
+      expect((component as any).gridErrors.some((e) => e.type === 2)).toBeTrue(); // InvalidTime
     });
   });
 
@@ -1559,7 +1584,7 @@ describe('DatatableTypeComponent', () => {
       mockRulesService.getGridFieldsState.and.returnValue({ mandatory: false });
       (component as any).gridErrors = [];
       (component as any).findInvalidControls(row, 0, false);
-      expect((component as any).gridErrors.some((e) => e.type === 6)).toBeTrue();
+      expect((component as any).gridErrors.some((e) => e.type === 5)).toBeTrue(); // InvalidDate
     });
   });
 

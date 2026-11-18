@@ -583,6 +583,9 @@ export class DefinitionDetailComponent {
    */
   private readonly dateRangeOffered = new WeakSet<UntypedFormGroup>();
 
+  // Per-row SQL Column Name `beforeLookup` hooks, cached so the template binding is stable.
+  private readonly sqlColumnHooks = new WeakMap<UntypedFormGroup, () => Observable<boolean>>();
+
   /**
    * A persisted SQL view/column name as a DictTermItem the dictionary control can display.
    *
@@ -707,20 +710,27 @@ export class DefinitionDetailComponent {
       });
   }
 
-  /**
-   * A view must be chosen before a column can be looked up (3.8) — and, once one has been, the column
-   * dictionary has to be BUILT before it can return anything. That is legacy
-   * `grdQuestions_BeforeDictionaryLookup` (`UserReportDefn.vb`:1484-1500): resolve the view's OID, then
-   * `UserReportDefnColumnLoad` it into the session. Without this the SQL Column Name lookup is silently
-   * empty for every row — most visibly on a loaded row, whose view term carries no OID at all.
-   */
+  /** A view must be chosen before a column can be looked up (3.8). Priming itself is `sqlColumnBeforeLookup`. */
   onSqlColumnFocus(row: UntypedFormGroup): void {
-    const view = DefinitionDetailComponent.termName(row.get('SQLViewName')?.value);
-    if (!view) {
+    if (!DefinitionDetailComponent.termName(row.get('SQLViewName')?.value)) {
       this.toastService.ErrorToast('A view name must be entered before choosing a column name.');
-      return;
     }
-    this.reportingService.primeSqlColumns(view).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  /**
+   * SQL Column Name `beforeLookup`: the column dictionary has to be BUILT in the session before it can return
+   * anything — legacy `grdQuestions_BeforeDictionaryLookup` (`UserReportDefn.vb`:1484-1500): resolve the view's
+   * OID, then `UserReportDefnColumnLoad` it. The session holds ONE view's columns and the lookup names no view,
+   * so every lookup (typeahead and search modal) waits for its own row's view to be primed. Fire-and-forget
+   * priming let the lookup race the load and return `Dict: []`.
+   */
+  sqlColumnBeforeLookup(row: UntypedFormGroup): () => Observable<boolean> {
+    if (!this.sqlColumnHooks.has(row)) {
+      this.sqlColumnHooks.set(row, () =>
+        this.reportingService.primeSqlColumns(DefinitionDetailComponent.termName(row.get('SQLViewName')?.value))
+      );
+    }
+    return this.sqlColumnHooks.get(row);
   }
 
   /**

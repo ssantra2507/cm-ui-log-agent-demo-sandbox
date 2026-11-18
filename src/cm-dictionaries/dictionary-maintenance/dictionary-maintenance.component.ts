@@ -36,6 +36,7 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AccessLogRowsService, accessLogPillScope } from 'src/cm-services/core/accesslog-rows.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
@@ -232,6 +233,8 @@ export class DictionaryMaintenanceComponent
 
   /** Access logging service for audit trail */
   private readonly accessLogService = inject(AccessLogService);
+  /** AB#1778958: the dictionary's / open term's rows, kept open until the term or the screen is left */
+  private readonly accessLogRows = inject(AccessLogRowsService);
   private accessLog: AccessLog = GetDefaultAccessLog();
 
   /**
@@ -2839,6 +2842,7 @@ export class DictionaryMaintenanceComponent
    */
   public cancelForm(): void {
     this.isPillClosing = true;
+    this.closeDictionaryAccessRows();
     this.releaseLock();
     this.cache.dropParkedSidebar(this.footerItemIndex);
     this.purgeSelf();
@@ -2965,6 +2969,8 @@ export class DictionaryMaintenanceComponent
    */
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();
+    // AB#1778958: the open rows' ids are not kept with the pill, so they are closed whenever the screen goes away
+    this.closeDictionaryAccessRows();
     if (this.isPillClosing) {
       // `cancelForm` has already released and dropped everything; parking now would undo that.
       this.releaseLock();
@@ -3218,41 +3224,70 @@ export class DictionaryMaintenanceComponent
 
   /** Log dictionary access/open action */
   private logDictionaryAccess(definition: DictDefn, action: AccessLogAction): void {
+    this.accessLogRows.closeScope(this.dictionaryAccessScope('dictionary'));
     const dictNum = Number(definition?.DictNum) || 0;
     const logData = this.accessLogService.setAccessLogAction(action, dictNum, this.accessLog);
     logData.DictionaryOID = dictNum;
     logData.FunctionCode = MidasFunctions.DE;
-    this.accessLogService.addAuditLog(logData).subscribe({
-      error: () => {
-        // Silent failure - logging should not break the user experience
-      },
-    });
+    this.openDictionaryRow('dictionary', logData);
   }
 
-  /** Log term edit/add action */
+  /** Log term edit/add action - AB#1778958: an existing term writes its Access row; a new term (Add Term) writes
+   * nothing until its first Save, which is the Create. */
   private logTermAction(termName: string, termOID: number, action: AccessLogAction): void {
+    this.accessLogRows.closeScope(this.dictionaryAccessScope('term'));
+    this.termUnsaved = action === AccessLogAction.Create;
+    if (this.termUnsaved) {
+      return;
+    }
     const logData = this.accessLogService.setAccessLogAction(action, termOID, this.accessLog);
     logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
     logData.GenericID = termName ?? '0';
     logData.FunctionCode = MidasFunctions.DE;
-    this.accessLogService.addAuditLog(logData).subscribe({
+    this.openDictionaryRow('term', logData);
+  }
+
+  /** Log term save action - Create on a new term's first save, Modify after */
+  private logTermSave(termName: string, termOID: number): void {
+    const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
+    logData.Action = this.termUnsaved ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.termUnsaved = false;
+    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
+    logData.GenericID = termName ?? '0';
+    logData.FunctionCode = MidasFunctions.DE;
+    logData.DataSaved = true;
+    // AB#1778958: its own entry row (never an exit against the TERM's OID, which closed an unrelated row), open until
+    // the term is left and then closed with the term's other rows
+    logData.EntryLog = true;
+    this.openDictionaryRow('term', logData);
+  }
+
+  /** AB#1778958: the open term has not been saved yet (Add Term) - its first save is the Create */
+  private termUnsaved = false;
+
+  /** True once the screen is gone - a row written later is closed as it is written. */
+  private dictionaryAccessClosed = false;
+
+  /** AB#1778958: the dictionary's and the open term's rows are kept in AccessLogService under the pill's sub-scopes.
+   * Every row of a term (Access, each Save's Create / Modify) stays open until the term is left (another term opens)
+   * or the screen goes away, and is then closed with the others, so they share that time as their Date/Time Out. */
+  private dictionaryAccessScope(kind: 'dictionary' | 'term'): string {
+    const pillScope = this.footerItemIndex >= 0 ? accessLogPillScope(this.footerItemIndex) : 'page:dictionary';
+    return `${pillScope}:${kind}`;
+  }
+
+  private openDictionaryRow(kind: 'dictionary' | 'term', log: AccessLog): void {
+    const scope = this.dictionaryAccessClosed ? null : this.dictionaryAccessScope(kind);
+    this.accessLogRows.openRow(scope, { ...log }).subscribe({
       error: () => {
         // Silent failure - logging should not break the user experience
       },
     });
   }
 
-  /** Log term save action */
-  private logTermSave(termName: string, termOID: number): void {
-    const logData = this.accessLogService.setAccessLogAction(AccessLogAction.Modify, termOID, this.accessLog);
-    logData.DictionaryOID = Number(this.dictDefn?.DictNum) || 0;
-    logData.GenericID = termName ?? '0';
-    logData.FunctionCode = MidasFunctions.DE;
-    logData.DataSaved = true;
-    this.accessLogService.addAuditLog(logData).subscribe({
-      error: () => {
-        // Silent failure - logging should not break the user experience
-      },
-    });
+  private closeDictionaryAccessRows(): void {
+    this.dictionaryAccessClosed = true;
+    this.accessLogRows.closeScope(this.dictionaryAccessScope('term'));
+    this.accessLogRows.closeScope(this.dictionaryAccessScope('dictionary'));
   }
 }

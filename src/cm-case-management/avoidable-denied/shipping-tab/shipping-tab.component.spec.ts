@@ -164,6 +164,26 @@ describe('ShippingTabComponent', () => {
     });
   });
 
+  // AB#1804621 - inlineError is a root BehaviorSubject; release the subscription on destroy.
+  describe('ngOnDestroy (AB#1804621)', () => {
+    it('should release the inlineError subscription and ignore later emissions', () => {
+      const shippingCommentsControl = new FormControl('');
+      const innerGroup = new FormGroup({ ShippingComments: shippingCommentsControl });
+      const mockControls = { at: (_index: number) => innerGroup } as any;
+      component.theForm = { controls: mockControls, status: 'VALID' } as any;
+      component.isTabSelected = true;
+      component.selectedRowShippingIndex = 1;
+      component.ngAfterViewInit();
+      const before = inlineErrorSubject.observers.length;
+
+      component.ngOnDestroy();
+      inlineErrorSubject.next(true);
+
+      expect(inlineErrorSubject.observers.length).toBe(before - 1);
+      expect(shippingCommentsControl.errors).toBeNull();
+    });
+  });
+
   describe('ngAfterViewInit', () => {
     it('should set ShippingComments errors when data is true and form is VALID', () => {
       const shippingCommentsControl = new FormControl('');

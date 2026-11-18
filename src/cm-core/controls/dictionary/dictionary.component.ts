@@ -1,10 +1,12 @@
 import {
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   forwardRef,
   HostBinding,
+  inject,
   Input,
   Output,
   ViewChild,
@@ -14,7 +16,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import $ from 'jquery';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
-import { take } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, take } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent, DictTerm_Ext } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -71,11 +74,13 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * Processing's term grid already has its own "View details" button next to this control, so the
    * popup's duplicate Details action is unwanted there; other callers keep the default). */
   @Input() hideActionsColumn: boolean = false;
-  /** Options for the search popup's "Search By" dropdown. Defaults to ['Code', 'Description'] (the
-   * long-standing behaviour); a caller whose dictionary has no meaningful Code (e.g. the Rules-tab
-   * `Field name` picker over the on-the-fly `FocusDefnConditions` dictionary) passes ['Description'].
+  /** Options for the search popup's "Search By" dropdown. When left empty it falls back to
+   * ['Description'] if `removeCode` is set, otherwise ['Code', 'Description'] (the long-standing
+   * behaviour). A caller whose dictionary has no meaningful Code (e.g. the Rules-tab `Field name`
+   * picker over the on-the-fly `FocusDefnConditions` dictionary) can pass ['Description'] explicitly,
+   * and an explicit list always wins over `removeCode`.
    * Mirrors `cm-dictionarylocal`'s same-named input. */
-  @Input() searchSelectors: string[] = ['Code', 'Description'];
+  @Input() searchSelectors: string[] = [];
 
   private elementTODisaplay;
   /** autofocus attribute declaration */
@@ -328,6 +333,24 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    * dictionary control with that result.
    */
   public openDictionarySearch(_index?, _item?, seed?): void {
+    // Wait for `beforeLookup` so the modal's first lookup can't race it; synchronous when unset. While it is
+    // pending, ignore repeat clicks (one modal), and drop the open if the control is destroyed meanwhile.
+    if (this.searchOpening) {
+      return;
+    }
+    this.searchOpening = true;
+    this.runBeforeLookup()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => (this.searchOpening = false))
+      )
+      .subscribe(() => this.showDictionarySearch(seed));
+  }
+
+  private searchOpening = false;
+  private readonly destroyRef = inject(DestroyRef);
+
+  private showDictionarySearch(seed?): void {
     // Only allow dictionary seed if it is different than the fully selected object.
     let mySeed = seed ?? this.typeahead.nativeElement.value;
     if (!seed && this.value) {
@@ -371,7 +394,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
-    const searchSelectorsList = this.searchSelectors?.length ? [...this.searchSelectors] : ['Code', 'Description'];
+    const searchSelectorsList = this.searchSelectors?.length
+      ? [...this.searchSelectors]
+      : this.removeCode
+        ? ['Description']
+        : ['Code', 'Description'];
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     // Never preselect a Search By option the dropdown doesn't offer.
     if (!searchSelectorsList.includes(initialSearchBy)) {

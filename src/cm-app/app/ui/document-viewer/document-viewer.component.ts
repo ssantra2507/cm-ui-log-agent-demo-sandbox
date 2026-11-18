@@ -704,10 +704,9 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                                   : 'Select documents to download as Word',
                                 'Download selected documents',
                                 'download',
-                                // Word has no merge-to-one-docx step (unlike pdf, which always merges the
-                                // selection into a single file) — multiple .docx picks would otherwise
-                                // download as separate files, which read as broken/confusing.
-                                this.outputOption === 'word'
+                                // Allow multiple Word document downloads, same as PDF - multiple .docx files
+                                // will download separately.
+                                false
                               );
                             } else if (!this.isDocTypeWordDocument) {
                               this.loading = false;

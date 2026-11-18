@@ -264,6 +264,40 @@ describe('FormlyCommentsComponent', () => {
       const result = (component as any).getFormlyCommentsCSS(false);
       expect(result).toContain('form-icon-field-invalid');
     });
+
+    describe('mandatory-and-empty bypass (AB#1727122)', () => {
+      beforeEach(() => {
+        (component.field as any).data.isSecureComments = false;
+        Object.defineProperty(component, 'model', {
+          get: () => ({ isMandatory: new Map([['testComments', true]]) }),
+          configurable: true,
+        });
+      });
+
+      it('should return invalid CSS and force the control invalid when still VALID but mandatory, empty, submitted and save-clicked', () => {
+        component.clikedsaveForm = true;
+        expect(component.formControl.status).toEqual('VALID');
+        const result = (component as any).getFormlyCommentsCSS(true);
+        expect(result).toContain('form-icon-field-invalid');
+        expect(component.formControl.status).toEqual('INVALID');
+        expect(component.formControl.errors?.required).toBeTrue();
+      });
+
+      it('should return valid CSS when Save has not been clicked yet, even if mandatory and empty', () => {
+        component.clikedsaveForm = false;
+        const result = (component as any).getFormlyCommentsCSS(true);
+        expect(result).toContain('form-icon-field');
+        expect(result).not.toContain('form-icon-field-invalid');
+        expect(component.formControl.status).toEqual('VALID');
+      });
+
+      it('should not bypass when the field already has a value', () => {
+        component.clikedsaveForm = true;
+        component.formControl.setValue('some comment');
+        const result = (component as any).getFormlyCommentsCSS(true);
+        expect(result).not.toContain('form-icon-field-invalid');
+      });
+    });
   });
 
   describe('onCommentIconClick', () => {

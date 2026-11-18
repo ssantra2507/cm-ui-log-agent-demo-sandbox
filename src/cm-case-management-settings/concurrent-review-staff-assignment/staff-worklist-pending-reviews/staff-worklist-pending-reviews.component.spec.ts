@@ -126,12 +126,15 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.validationError(dateControl, 'Date')).toBe('Invalid date');
     });
 
-    it('should report Must be before 2700 for a year of 2700 or later', () => {
+    // AB#1804925: a year >= 2700 used to get its own "Must be before 2700" message
+    // (CMValidators.dateSyntaxValidator's yearTooHigh key); that key was removed, so it now falls
+    // through to the same generic "Invalid date" as any other malformed date.
+    it('should report the generic Invalid date (not "Must be before 2700") for a year of 2700 or later', () => {
       const dateControl = component.theForm.get('Date');
       dateControl?.setValue('01/01/2700');
 
       expect(dateControl?.invalid).toBeTrue();
-      expect(component.validationError(dateControl, 'Date')).toBe('Must be before 2700');
+      expect(component.validationError(dateControl, 'Date')).toBe('Invalid date');
     });
 
     it('should accept a valid date', () => {

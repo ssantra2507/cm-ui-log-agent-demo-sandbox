@@ -176,16 +176,52 @@ describe('FormlyDateComponent', () => {
       expect(component.checkDateValidation(false)).toBeFalse();
     });
 
-    it('should return true when inGrid and yearTooHigh error exists', () => {
+    it('should return true when inGrid and formControl has a value and is INVALID', () => {
       (component.field as any).data.inGrid = true;
-      component.formControl.setErrors({ yearTooHigh: true });
+      component.formControl.setValue('bad');
+      component.formControl.setErrors({ dateSyntax: true });
       expect(component.checkDateValidation(false)).toBeTrue();
     });
 
-    it('should return false when inGrid but no yearTooHigh error', () => {
+    it('should return false when inGrid, not mandatory, and empty (AB#1804925 regression)', () => {
       (component.field as any).data.inGrid = true;
       component.formControl.setErrors(null);
       expect(component.checkDateValidation(false)).toBeFalse();
+    });
+
+    it('should return false when not inGrid and formControl is valid with no validation display', () => {
+      (component.field as any).data.inGrid = false;
+      component.formControl.setErrors(null);
+      expect(component.checkDateValidation(false)).toBeFalse();
+    });
+
+    describe('mandatory-and-empty bypass (AB#1727122)', () => {
+      beforeEach(() => {
+        Object.defineProperty(component, 'model', {
+          get: () => ({ isMandatory: new Map([['testDate', true]]) }),
+          configurable: true,
+        });
+      });
+
+      it('should return true and force the control invalid when still VALID but mandatory, empty, submitted and save-clicked', () => {
+        component.clikedsaveForm = true;
+        expect(component.formControl.status).toEqual('VALID');
+        expect(component.checkDateValidation(true)).toBeTrue();
+        expect(component.formControl.status).toEqual('INVALID');
+        expect(component.formControl.errors?.required).toBeTrue();
+      });
+
+      it('should return false when Save has not been clicked yet, even if mandatory and empty', () => {
+        component.clikedsaveForm = false;
+        expect(component.checkDateValidation(true)).toBeFalse();
+        expect(component.formControl.status).toEqual('VALID');
+      });
+
+      it('should not bypass when the field already has a value', () => {
+        component.clikedsaveForm = true;
+        component.formControl.setValue('01/15/2024');
+        expect(component.checkDateValidation(true)).toBeFalse();
+      });
     });
   });
 });

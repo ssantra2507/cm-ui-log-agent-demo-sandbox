@@ -62,9 +62,9 @@
                       <i
                         class="si-sm float-end"
                         [ngClass]="{
-                          'si-arrow-up-down': sortField !== col.field,
-                          'si-arrow-up': sortField === col.field && sortOrder === 1,
-                          'si-arrow-down': sortField === col.field && sortOrder === -1
+                          'si-arrow-up-down': sortField() !== col.field,
+                          'si-arrow-up': sortField() === col.field && sortOrder() === 1,
+                          'si-arrow-down': sortField() === col.field && sortOrder() === -1
                         }"
                       ></i>
                       <span class="border-space-between"></span>

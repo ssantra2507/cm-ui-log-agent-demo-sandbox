@@ -4,7 +4,9 @@ import {
   Component,
   forwardRef,
   HostBinding,
+  inject,
   Input,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -59,6 +61,8 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
     returnFocusToInput: true,
     customTodayClass: 'bspicker-today-date'
   };
+
+  private readonly ngZone = inject(NgZone);
 
   /** Constructor for new instance */
   constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
@@ -153,15 +157,21 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
 
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
-    window.addEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    // Registered outside the zone: every live cm-date gets every scroll/resize in the app, and the
+    // handlers only do work when this picker is open, so they re-enter the zone only in that case.
+    this.ngZone.runOutsideAngular(() => {
+      window.addEventListener('scroll', this.onScroll, true);
+      window.addEventListener('resize', this.onscreenResize, true);
+    });
     this.hasBeenInitialized = true;
   }
 
   /** Ng Destory */
   public ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onScroll, true);
-    window.addEventListener('resize', this.onscreenResize, true);
+    // Was `addEventListener`, so the resize handler was never removed: `window` kept every destroyed
+    // cm-date (and, through its view, the whole screen it sat on) alive, one more per destroy.
+    window.removeEventListener('resize', this.onscreenResize, true);
   }
 
   /** Handle Change Event
@@ -345,7 +355,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   onscreenResize = () => {
     /** LandscapeView for tablet */
     if (window.screen.availHeight < window.screen.availWidth && this.deviceService.isTablet()) {
-      timer(0).subscribe(() => this.preventDatepickerOffScreen());
+      this.ngZone.run(() => timer(0).subscribe(() => this.preventDatepickerOffScreen()));
     }
   };
   /** onCalendarButtonClick - sets the bsValue to push through onto the calendar */
@@ -642,7 +652,7 @@ export class DateComponent extends UIControlComponent<string> implements OnInit,
   /** Scroll event for hiding the calender popup */
   private onScroll = (): void => {
     if (this.isOpen && this.datepicker) {
-      this.datepicker.hide();
+      this.ngZone.run(() => this.datepicker.hide());
     }
   };
 

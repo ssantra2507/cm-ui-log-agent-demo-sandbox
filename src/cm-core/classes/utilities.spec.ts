@@ -21,6 +21,7 @@ import {
   MAX_WINDOW_WIDTH_IPAD,
   markControlPathsTouched,
   touchedControlPaths,
+  withoutSecureCommentMarkers,
 } from './utilities';
 import {
   UntypedFormGroup,
@@ -392,30 +393,32 @@ describe('Utilities', () => {
       expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    // AB#1787288: yearTooLow is checked ahead of the generic dateSyntax fallback above, even though a
-    // real too-low-year error carries both keys at once (see CMValidators.dateSyntaxValidator).
-    it('should return yearTooLow message with fieldDisplayName, taking priority over dateSyntax', () => {
+    // AB#1804925: yearTooLow/yearTooHigh messaging was removed entirely — dateSyntax (whenever
+    // present, including a too-low-year error which still carries dateSyntax alongside the now-unused
+    // yearTooLow flag) is the only outcome, and a bare yearTooHigh with no dateSyntax falls through to
+    // the function's final empty-string fallback.
+    it('should return "Invalid date" for dateSyntax even when yearTooLow/fieldDisplayName are also set', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ dateSyntax: true, yearTooLow: true, fieldDisplayName: 'Start Date' });
-      expect(Utilities.validationError(ctrl)).toEqual('Start Date cannot be before 1/1/1800');
+      expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    it('should return yearTooLow message without fieldDisplayName', () => {
+    it('should return "Invalid date" for dateSyntax plus yearTooLow with no fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ dateSyntax: true, yearTooLow: true });
-      expect(Utilities.validationError(ctrl)).toEqual('Date cannot be before 1/1/1800.');
+      expect(Utilities.validationError(ctrl)).toEqual('Invalid date');
     });
 
-    it('should return yearTooHigh message with fieldDisplayName', () => {
+    it('should return empty string for a bare yearTooHigh (no dateSyntax) regardless of fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ yearTooHigh: true, fieldDisplayName: 'Date' });
-      expect(Utilities.validationError(ctrl)).toEqual('Date must be before 2700');
+      expect(Utilities.validationError(ctrl)).toEqual('');
     });
 
-    it('should return yearTooHigh message without fieldDisplayName', () => {
+    it('should return empty string for a bare yearTooHigh with no fieldDisplayName', () => {
       const ctrl = new UntypedFormControl('');
       ctrl.setErrors({ yearTooHigh: true });
-      expect(Utilities.validationError(ctrl)).toEqual('Must be before 2700');
+      expect(Utilities.validationError(ctrl)).toEqual('');
     });
 
     it('should return "Cannot be in the future" for futureDate', () => {
@@ -1491,6 +1494,69 @@ describe('Utilities', () => {
       expect(() => Utilities.markRequired(ctrl, null, 'field1')).not.toThrow();
     });
   });
+
+  describe('checkMandatoryAndEmpty', () => {
+    it('should return true and force the control invalid when mandatory, empty, submitted and save-clicked', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeTrue();
+      expect(ctrl.status).toEqual('INVALID');
+      expect(ctrl.errors?.required).toBeTrue();
+    });
+
+    it('should not touch the control when Save has not been clicked yet (clikedsaveForm false)', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, false, true);
+      expect(result).toBeFalse();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should not force the control invalid when submitDisplayStatus is false', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, false);
+      expect(result).toBeTrue();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should not re-run setErrors once the control is already INVALID (one-shot guard)', () => {
+      const ctrl = new FormControl('', Validators.required);
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const setErrorsSpy = spyOn(ctrl, 'setErrors').and.callThrough();
+      Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(setErrorsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should return false for a field inside a grid row even when mandatory and empty', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', true, true, true);
+      expect(result).toBeFalse();
+      expect(ctrl.status).toEqual('VALID');
+    });
+
+    it('should return false when the control already has a value', () => {
+      const ctrl = new FormControl('2026-01-01');
+      const model = { isMandatory: new Map([['field1', true]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeFalse();
+    });
+
+    it('should return false when the field is not flagged mandatory', () => {
+      const ctrl = new FormControl('');
+      const model = { isMandatory: new Map([['field1', false]]) };
+      const result = Utilities.checkMandatoryAndEmpty(ctrl, model, 'field1', false, true, true);
+      expect(result).toBeFalse();
+    });
+
+    it('should handle a null model without throwing', () => {
+      const ctrl = new FormControl('');
+      expect(() => Utilities.checkMandatoryAndEmpty(ctrl, null, 'field1', false, true, true)).not.toThrow();
+      expect(Utilities.checkMandatoryAndEmpty(ctrl, null, 'field1', false, true, true)).toBeFalse();
+    });
+  });
 });
 
 describe('isEmpty', () => {
@@ -1741,8 +1807,15 @@ describe('hasRealTimeValidation', () => {
     expect(hasRealTimeValidation(BaseFieldTypes.TimeField)).toBeTrue();
   });
 
+  // AB#1804925: DateField was added so the generic horizontal-field-wrapper defers to
+  // FormlyDateComponent's own inline error span instead of duplicating it.
+  it('should return true for DateField', () => {
+    expect(hasRealTimeValidation(BaseFieldTypes.DateField)).toBeTrue();
+  });
+
   it('should return false for non-real-time field types', () => {
-    expect(hasRealTimeValidation(BaseFieldTypes.DateField)).toBeFalse();
+    expect(hasRealTimeValidation(BaseFieldTypes.CombinedDateTime)).toBeFalse();
+    expect(hasRealTimeValidation(BaseFieldTypes.Categorical)).toBeFalse();
   });
 });
 
@@ -2221,5 +2294,68 @@ describe('Utilities.getFocusStudyBasePath (AB#1797671)', () => {
       'http://WEBDEV4/MIDASWEB/PROVCMQIDB2/T11-1/FOCUSSTUDY/FRAMEWORK/WINAPPENTRYPOINT.ASPX',
       '/MidasWeb/FocusStudy/Framework/',
     ].forEach((parameter) => expect(Utilities.getFocusStudyBasePath(parameter)).toBe(inline(parameter)));
+  });
+});
+
+describe('withoutSecureCommentMarkers (Bug 1737738)', () => {
+  const MARK = String.fromCharCode(4);
+
+  it('should pass null and undefined through', () => {
+    expect(withoutSecureCommentMarkers(null)).toBeNull();
+    expect(withoutSecureCommentMarkers(undefined)).toBeUndefined();
+  });
+
+  it('should return the same reference when there is no Data or no marker', () => {
+    const noData = { RootField: { Fields: [] } };
+    const noMarker = { Data: [{ FieldID: 'A', DisplayValue: 'plain' }, { FieldID: 'B', DisplayValue: null }] };
+    expect(withoutSecureCommentMarkers(noData)).toBe(noData);
+    expect(withoutSecureCommentMarkers(noMarker)).toBe(noMarker);
+  });
+
+  it('should strip only the leading marker from every marked row, grid rows included', () => {
+    const screenData = {
+      Name: 'UF',
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}--- hdr ---\nnew` },
+        { FieldID: 'GRID_SC', RowID: 2, DisplayValue: `${MARK}grid comment` },
+        { FieldID: 'MID', DisplayValue: `a${MARK}b` },
+        { FieldID: 'T', DisplayValue: 'plain' },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data.map((d) => d.DisplayValue)).toEqual(['--- hdr ---\nnew', 'grid comment', `a${MARK}b`, 'plain']);
+    expect(result.Data[1].RowID).toBe(2);
+    expect(result.Name).toBe('UF');
+  });
+
+  it('should not mutate the input, and should reuse unmarked rows', () => {
+    const marked = { FieldID: 'SC', DisplayValue: `${MARK}new` };
+    const plain = { FieldID: 'T', DisplayValue: 'plain' };
+    const screenData = { Data: [marked, plain] };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result).not.toBe(screenData);
+    expect(result.Data).not.toBe(screenData.Data);
+    expect(screenData.Data[0]).toBe(marked);
+    expect(marked.DisplayValue).toBe(`${MARK}new`);
+    expect(result.Data[0]).not.toBe(marked);
+    expect(result.Data[1]).toBe(plain);
+  });
+
+  it('should strip only one leading marker and ignore non-string values', () => {
+    const screenData = {
+      Data: [
+        { FieldID: 'SC', DisplayValue: `${MARK}${MARK}x` },
+        { FieldID: 'N', DisplayValue: 5 as unknown as string },
+      ],
+    };
+
+    const result = withoutSecureCommentMarkers(screenData);
+
+    expect(result.Data[0].DisplayValue).toBe(`${MARK}x`);
+    expect(result.Data[1].DisplayValue).toBe(5 as unknown as string);
   });
 });

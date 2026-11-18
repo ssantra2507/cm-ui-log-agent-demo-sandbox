@@ -396,6 +396,49 @@ describe('HomeComponent', () => {
       component.ngOnDestroy();
       expect(dashboardServiceMock.isLoaded).toBeFalse();
     });
+
+    // AB#1799473 - Home never called super.ngOnDestroy(), so its subSink (incl. the root
+    // holdLatestRSSFeeds subscription) was never released and every return to Home pinned the old instance.
+    it('should release subSink via the base ngOnDestroy', () => {
+      spyOn(component['subSink'], 'unsubscribe').and.callThrough();
+      component.ngOnDestroy();
+      expect(component['subSink'].unsubscribe).toHaveBeenCalled();
+    });
+
+    it('should release the base-class subscriptions', () => {
+      spyOn<any>(component, 'unsubscribeBaseSubscriptions').and.callThrough();
+      component.ngOnDestroy();
+      expect((component as any).unsubscribeBaseSubscriptions).toHaveBeenCalled();
+    });
+
+    it('should stop forwarding holdLatestRSSFeeds to accessRSSList after destroy', async () => {
+      await component.ngOnInit();
+      component.ngOnDestroy();
+      holdLatestRSSFeeds.next('<div>After destroy</div>');
+      expect(component.accessRSSList.getValue()).not.toBe('<div>After destroy</div>');
+    });
+
+    it('should stop forwarding holdLatestHomePage to setHomePageUpdate after destroy', async () => {
+      await component.ngOnInit();
+      component.ngOnDestroy();
+      spyOn(component, 'setHomePageUpdate');
+      holdLatestHomePage.next({} as HomePageUpdate);
+      expect(component.setHomePageUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should not subscribe to holdLatestRSSFeeds when destroyed while loadClientOnlyURL is pending', async () => {
+      let resolveLoad: () => void;
+      spyOn<any>(component, 'loadClientOnlyURL').and.returnValue(
+        new Promise<void>((resolve) => (resolveLoad = resolve))
+      );
+      const init = component.ngOnInit();
+      component.ngOnDestroy();
+      resolveLoad();
+      await init;
+      holdLatestRSSFeeds.next('<div>Late after destroy</div>');
+      expect(component.accessRSSList.getValue()).not.toBe('<div>Late after destroy</div>');
+      expect(component['subSink']['_subs'].length).toBe(0);
+    });
   });
 
   // ============================================================

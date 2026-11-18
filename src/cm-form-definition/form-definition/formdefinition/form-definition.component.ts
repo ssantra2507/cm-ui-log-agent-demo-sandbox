@@ -2276,15 +2276,28 @@ export class FormDefinitionComponent
     // All three arms converge on one guarded teardown. They are not mutually exclusive: a load failure
     // emits `loadFailed` and *then* closes, so it also raises `cancelled`, and both precede `onHidden`.
     // Without the guard inside `settlePreview()` the same teardown ran up to three times per close.
-    this.subSink.sink = content?.cancelled?.subscribe(() => this.settlePreview());
-    this.subSink.sink = content?.loadFailed?.subscribe((failure: PreviewLoadFailure) => {
-      this.settlePreview();
-      this.toastService.genericToast(failure?.message, failure?.detail, 'error');
-    });
+    // Held in `previewSubscriptions`, not `subSink`: these belong to one preview, and `subSink` lives as
+    // long as the pill, so every Preview opened added three more it would never let go of.
+    this.previewSubscriptions.add(content?.cancelled?.subscribe(() => this.settlePreview()));
+    this.previewSubscriptions.add(
+      content?.loadFailed?.subscribe((failure: PreviewLoadFailure) => {
+        this.settlePreview();
+        this.toastService.genericToast(failure?.message, failure?.detail, 'error');
+      })
+    );
     // Escape (and any other dismissal ngx-bootstrap performs itself) hides the modal without going
     // through the component's `cancel()`, so `cancelled` never fires and the ref would stay set with a
     // live `content` — making the tools-bar entry look dead (same fix as `openStudyDetails`).
-    this.subSink.sink = this.previewRef?.onHidden?.subscribe(() => this.settlePreview());
+    this.previewSubscriptions.add(this.previewRef?.onHidden?.subscribe(() => this.settlePreview()));
+  }
+
+  /** The open preview's `cancelled` / `loadFailed` / `onHidden` subscriptions — see `openPreview`. */
+  private previewSubscriptions = new Subscription();
+
+  /** Drops the closed preview's subscriptions, leaving a fresh holder for the next one. */
+  private releasePreviewSubscriptions(): void {
+    this.previewSubscriptions.unsubscribe();
+    this.previewSubscriptions = new Subscription();
   }
 
   /**
@@ -2296,6 +2309,7 @@ export class FormDefinitionComponent
       return;
     }
     this.previewRef = null;
+    this.releasePreviewSubscriptions();
     this.resetSharedRulesState();
   }
 
@@ -2347,6 +2361,7 @@ export class FormDefinitionComponent
     }
     const ref = this.previewRef;
     this.previewRef = null; // before `hide()`, so the `onHidden` arm above no-ops
+    this.releasePreviewSubscriptions();
     ref.hide();
     this.resetSharedRulesState();
   }
@@ -2391,6 +2406,8 @@ export class FormDefinitionComponent
     // `primary` (`modulecomponent.ts:881`), which no longer covers this screen's own named spinner.
     this.awaitingFieldsLoad = false;
     this.hideSpinner();
+    // `closePreviewModal` above only runs while logged in; release these either way.
+    this.previewSubscriptions.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -2419,6 +2436,8 @@ export class FormDefinitionComponent
     if (
       !this.pageCleanup ||
       this.accessExitPosted ||
+      // AB#1778958: the base class's cleanupPage already closed the entry row
+      this.accessLogEntryClosed ||
       !this.AccessLogID ||
       !this.authenticationService?.isUserLoggedIn()
     ) {
@@ -2471,16 +2490,9 @@ export class FormDefinitionComponent
       FocusName: this.theData?.Name,
       Application: AccessLogApplication.Web,
     };
-    this.accesslogService
-      .addAuditLog(entryLog)
-      .pipe(
-        switchMap((entryLogID: number) =>
-          entryLogID > 0
-            ? this.accesslogService.addAuditLog({ ...entryLog, EntryLog: false, OID: entryLogID })
-            : EMPTY
-        )
-      )
-      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+    // AB#1778958: the page's own row, open until the page closes and then closed with its other rows (sharing the
+    // close time as Date/Time Out)
+    this.postSaveAccessRow(entryLog).subscribe({ error: () => undefined });
   }
 
   /** Shows/hides the `Settings` popover through the web component's own API. */
@@ -3943,7 +3955,8 @@ export class FormDefinitionComponent
     // legacy's `mobjFocDefn.Name` carries at this point.
     this.accessLog.FocusName = `${this.name} ** Deleted **`;
     this.accessLog.Application = AccessLogApplication.Web;
-    this.subSink.sink = this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
+    // AB#1778958: not on subSink - the delete closes the pill, whose teardown cancelled the post (and its exit)
+    this.accesslogService.addNoActionAuditLog(this.accessLog).subscribe({
       error: (err) => console.error('Error adding audit log', err),
     });
   }

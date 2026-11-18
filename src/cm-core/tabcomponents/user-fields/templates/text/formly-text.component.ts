@@ -87,6 +87,15 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   /** name of grid */
   gridName: string = '';
   clikedsaveForm: boolean = false;
+  /**
+   * Latest `FieldRulesService.showRules$` value, read by `shouldShowIcons()`.
+   *
+   * Held here, from one subscription opened in `ngOnInit`, because `shouldShowIcons()` is a template
+   * binding: it used to subscribe on every call, so every change-detection pass added one never-released
+   * subscriber per text field to a root `BehaviorSubject`. With a 1000-field form that grew the heap by
+   * hundreds of MB on every Form Definition preview, and none of it was reclaimed on close.
+   */
+  private showRuleIcon = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    * @param fieldRulesService is the instance of Field Rules Service
@@ -110,6 +119,10 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
       .subscribe(() => {
         if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
       });
+
+    // `showRules$` is a BehaviorSubject, so this lands the current value synchronously, before the
+    // first render reads `shouldShowIcons()`. Released with the rest of `subSink` in `ngOnDestroy`.
+    this.subSink.sink = this.fieldRulesService.showRules$.subscribe((show) => (this.showRuleIcon = show));
   }
 
   /** triggers a rule action if field has a change watch on it. */
@@ -132,8 +145,6 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
     const hasHelpText = !this.field?.data?.inGrid && this.to && !this.to.label && !!this.to?.helpText;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const hasLegacyHelpText = !this.field?.data && !!(this.field as any)?.HelpText;
-    let showRuleIcon = false;
-    this.fieldRulesService.showRules$.subscribe((show) => showRuleIcon = show);
-    return hasHelpText || hasLegacyHelpText ||showRuleIcon;
+    return hasHelpText || hasLegacyHelpText || this.showRuleIcon;
   }
 }

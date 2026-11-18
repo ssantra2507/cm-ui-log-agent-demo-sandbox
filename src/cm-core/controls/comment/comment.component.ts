@@ -624,11 +624,19 @@ export class CommentComponent
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
+    // The RapidSpell `ayt_correction` hook (`assets/scripts/spellcheck.js`) reads this global. It only uses
+    // `zone` and `updateTBModel`, and both route through root-level objects (the app `NgZone` and the root
+    // `CommonPropertiesService`, whose `commentTextArea` subject every live comment listens to). So the global
+    // must not capture `this`: it is overwritten by the last comment to initialise and never cleared, so a
+    // reference to the component (or a closure over `this`) kept that comment, and through its view tree
+    // the whole screen around it, alive after destroy. A closed 1000-field Form Definition preview stayed in
+    // memory this way, one more copy on every open/close.
+    const zone = this.ngZone;
+    const commonProperties = this.commonProperties;
     // eslint-disable-next-line @typescript-eslint/dot-notation
     (window as unknown)['angularComponentReference'] = {
-      component: this,
-      zone: this.ngZone,
-      updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
+      zone,
+      updateTBModel: (tb: HTMLTextAreaElement) => commonProperties.setCommentTextArea(tb),
     };
     if (this.inSidebar && !(this.viewonly || this.disabled)) this.adjustResize();
   }

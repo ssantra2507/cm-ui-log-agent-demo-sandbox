@@ -371,7 +371,9 @@ export class RiskEventComponent
     }
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
 
-    this.riskEventService.notifyFromQM
+    // Tracked: notifyFromQM lives on a root service, so an untracked subscription pins every closed
+    // Risk Event form (and its DOM) for the session (AB#1804621). Released by super.ngOnDestroy().
+    this.subSink.sink = this.riskEventService.notifyFromQM
       .pipe(
         delay(1000),
         filter((val) => val)
@@ -545,9 +547,6 @@ export class RiskEventComponent
     }
     window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
-    if (this.riskEventService.notifyFromQM.closed) {
-      this.riskEventService.notifyFromQM.unsubscribe();
-    }
     this.byPassEventDuplicate = false;
     this.ConfirmPopModal.unsubscribe();
   }
@@ -1038,24 +1037,17 @@ export class RiskEventComponent
           this.duplicateEventNo = !res;
           this.riskEventForm.get('EventNo').updateValueAndValidity();
           if (!this.duplicateEventNo || this.byPassEventDuplicate) {
+            // Suppress the generic save toast when the save was triggered by Generate document.
+            // The document itself is opened from finishSave's success callback (AB#1795262).
+            if (this.documentGenerateSelected !== null) {
+              this.generateDocumentClicked = true;
+            }
             this.finishSave(saveAndClose);
           } else {
             this.spinner.hide();
             this.CopytoComplianceClicked = false;
             this.processInvalidSave(RiskEventTabs);
             this.documentGenerateSelected = null; // reset document generation selection to null
-          }
-          /** Generate document button click execution block */
-          if (this.documentGenerateSelected !== null) {
-            this.generateDocumentClicked = true;
-            this.AccessLogSaved = true;
-            if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument();
-            } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument();
-            }
-            this.documentGenerateSelected = null; // reset document generation selection to null
-            return;
           }
         })
       )
@@ -1091,6 +1083,11 @@ export class RiskEventComponent
     this.checkReferrals()
       .pipe(
         take(1),
+        tap((continueSaving) => {
+          if (!continueSaving) {
+            this.documentGenerateSelected = null; // save cancelled, so no document either
+          }
+        }),
         filter((continueSaving) => continueSaving),
         tap(() => this.cleanUpSecureCommentBeforeSave()),
         switchMap(() =>
@@ -1100,11 +1097,21 @@ export class RiskEventComponent
       .subscribe(
         (response) => {
           if (response) {
+            // AB#1778958: the first save of a new event is a Create (legacy RiskMgmt.vb bNewEntry), later ones Modify
+            const wasNew = !(this.riskEvent?.OID > 0);
             this.respRequiredAfterSent = response;
             this.riskEventForm.get('OID')?.setValue(response, { emitEvent: false });
             this.riskEvent.OID = response;
+            // Keep the Generate documents metadata in sync — a first save resolves the real EpisodeOID
+            // (otherwise a new event generates against EpisodeOID 0 and gets "no records", AB#1795262).
+            this.moduleInfo = { ...this.moduleInfo, EpisodeOID: String(response) };
             // auditLog
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
+            this.accessLogAdd(
+              wasNew ? AccessLogAction.Create : AccessLogAction.Modify,
+              this.accessLog,
+              this.functionCode,
+              this.riskEvent
+            );
             this.AccessLogSaved = true;
             this.newRiskEvent = this.riskEvent;
             if (this.saveOnly === 0) {
@@ -1125,12 +1132,26 @@ export class RiskEventComponent
               this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
               this.theForm?.markAsPristine();
               this.child?.theForm.markAsPristine();
+              /** Generate document button click execution block — runs only after the save has returned the OID */
+              if (this.documentGenerateSelected !== null) {
+                this.cd.detectChanges(); // push the updated moduleInfo into cm-app-generate-documents
+                if (this.documentGenerateSelected === 'singleDocument') {
+                  this.generateDocumentsComponent?.loadSingleDocument();
+                } else if (this.documentGenerateSelected === 'groupDocument') {
+                  this.generateDocumentsComponent?.loadGroupDocument();
+                }
+                this.documentGenerateSelected = null; // reset document generation selection to null
+              }
             }
           } else {
+            this.documentGenerateSelected = null;
             this.toastService.ErrorToast();
           }
         },
-        () => this.toastService.ErrorToast()
+        () => {
+          this.documentGenerateSelected = null;
+          this.toastService.ErrorToast();
+        }
       );
   }
 

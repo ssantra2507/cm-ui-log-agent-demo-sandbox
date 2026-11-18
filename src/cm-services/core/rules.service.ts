@@ -334,6 +334,48 @@ export class RulesService {
    */
   public setContext(context: ContextInterface): void {
     this.context = context;
+    if (context) {
+      // Most recent claim last, so `releaseContext` can hand the context back to whoever held it before.
+      this.liveContexts = this.liveContexts.filter((ref) => {
+        const live = ref.deref();
+        return live !== undefined && live !== context;
+      });
+      this.liveContexts.push(new WeakRef(context));
+    }
+  }
+
+  /**
+   * Every context that has claimed this service and not yet released it, oldest first.
+   *
+   * Held as `WeakRef`s so this list can never be what keeps an owner alive. `cm-tab-user-fields` releases
+   * itself in `ngOnDestroy`, but an owner that claimed and never released (none today: `setContext` has a
+   * single caller) would otherwise be pinned by this root service, which is the leak `releaseContext` exists
+   * to fix. Such an entry drops out once its owner is collected.
+   */
+  private liveContexts: WeakRef<ContextInterface>[] = [];
+
+  /**
+   * Releases a context whose owner is being destroyed.
+   *
+   * This service is `providedIn: 'root'`, so a `context` left pointing at a destroyed `cm-tab-user-fields`
+   * keeps that component — its whole form, model and raw data — reachable for the life of the app. For a
+   * 1000-field Form Definition preview that was tens of MB per close, held until another surface happened
+   * to claim the context.
+   *
+   * When the released owner holds the context, it goes back to the most recent owner still alive (another
+   * user-fields on screen behind a modal, say), so that surface keeps working without having to re-claim;
+   * with no live owner left it is `null`, which every claim site already treats as "re-claim on next use"
+   * (`formRawData?.Name !== context?.formRawData?.Name`).
+   * @param context - the context whose owner is going away
+   */
+  public releaseContext(context: ContextInterface): void {
+    this.liveContexts = this.liveContexts.filter((ref) => {
+      const live = ref.deref();
+      return live !== undefined && live !== context;
+    });
+    if (this.context === context) {
+      this.context = this.liveContexts[this.liveContexts.length - 1]?.deref() ?? null;
+    }
   }
   /**
    * Set Grid Curent Row
@@ -800,17 +842,26 @@ export class RulesService {
     return true;
   }
 
-  /** Parses a CheckBox value, handling the literal string "True"/"False" — `Boolean('False')` is `true` in JS. */
+  /** Parses a CheckBox value, handling the literal string "True"/"False"/"Yes"/"No"/"Y"/"N" — `Boolean('False')` is `true` in JS. */
   private toCheckboxBoolean(value: unknown): unknown {
     if (typeof value === 'string') {
       const normalized = value.trim().toLowerCase();
-      if (normalized === 'false') {
+      if (normalized === 'false' || normalized === 'no' || normalized === 'n') {
         return false;
       }
-      if (normalized === 'true') {
+      if (normalized === 'true' || normalized === 'yes' || normalized === 'y') {
         return true;
       }
+      // Empty string should be treated as falsy
+      if (normalized === '') {
+        return false;
+      }
     }
+    // For boolean values, return as-is
+    if (typeof value === 'boolean') {
+      return value;
+    }
+    // For other truthy values, convert to boolean
     return value ? Boolean(value) : value;
   }
 
@@ -922,6 +973,14 @@ export class RulesService {
           case BaseFieldTypes.YesNoUnknown:
           case BaseFieldTypes.YesNoNABlank:
           case BaseFieldTypes.YesNoUnknownBlank: {
+            // A plain screen checkbox (e.g. Priority) bound via AppVar emits a real boolean,
+            // but YesNo conditions compare against the legacy 'Y'/'N' UserEntered values.
+            if (typeof value === 'boolean') {
+              value = value ? 'Y' : 'N';
+            }
+            if (typeof checkValue === 'boolean') {
+              checkValue = checkValue ? 'Y' : 'N';
+            }
             //This is a grid-based value, have 'label' and 'value' fields
             if (value?.value !== null && value?.value !== undefined) {
               value = value?.value;
@@ -1146,10 +1205,19 @@ export class RulesService {
         if (Array.isArray(value)) {
           let dictFieldCondition = value?.some((val) => {
             if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
               const nested = val[condition.FieldID];
-              return typeof nested === 'object' && nested !== null
-                ? Number(nested?.OID) > 0
-                : !!nested && nested !== '';
+              if (nested !== undefined) {
+                return typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) > 0;
+              }
             }
             return !!val; // for primitives in array
           });
@@ -1163,11 +1231,20 @@ export class RulesService {
           // true if all values are empty or OID=0
           let dictFieldCondition = value.every((val) => {
             if (typeof val === 'object' && val !== null) {
+              // For grid-based multiselect: val is a row object with fieldID as key
               const nested = val[condition.FieldID];
-              const rowHasValue = typeof nested === 'object' && nested !== null
-                ? Number(nested?.OID) > 0
-                : !!nested && nested !== '';
-              return !rowHasValue;
+              if (nested !== undefined) {
+                const rowHasValue = typeof nested === 'object' && nested !== null
+                  ? Number(nested?.OID) > 0
+                  : !!nested && nested !== '';
+                return !rowHasValue;
+              }
+
+              // For non-grid multiselect: val is a dictionary term object directly
+              // Check if it has an OID property (dictionary term)
+              if (val.hasOwnProperty('OID')) {
+                return Number(val.OID) <= 0;
+              }
             }
             return !val; // for primitives in array
           });
@@ -2607,9 +2684,35 @@ export class RulesService {
     const fieldIDs = action?.FieldIDs || [];
 
     const tryRun = () => {
-      const allControlsReady = fieldIDs.every(
-        (fieldID) => !!this.context.theForm?.get(fieldID) || !!this.context.userFields?.get(fieldID)
-      );
+      // Check if ALL target fields' FormControls actually exist in the form
+      // (not just metadata in userFields — dynamically created fields may have metadata
+      // but their controls haven't been built yet, causing SetValue to fail silently)
+      const allControlsReady = fieldIDs.every((fieldID) => {
+        // Check main form
+        if (this.context.theForm?.get(fieldID)) {
+          return true;
+        }
+
+        // Check grid rows if this is a grid-based field
+        if (this.gridRows && (this.gridCurentRowIndex >= 0 || index >= 0)) {
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (this.gridRows[rowIndex]?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        // Check grid via MemberOf
+        const memberOf = this.context.userFields?.get(fieldID)?.MemberOf;
+        if (memberOf && this.context.userFields?.get(memberOf)?.Type === 'Grid') {
+          const gridArray = this.context.theForm?.get(memberOf) as FormArray;
+          const rowIndex = index ?? this.gridCurentRowIndex;
+          if (gridArray?.at(rowIndex)?.get(fieldID)) {
+            return true;
+          }
+        }
+
+        return false;
+      });
 
       if (allControlsReady) {
         this.actionSetValue(action, conditionMet, index);
@@ -2619,7 +2722,7 @@ export class RulesService {
           tryRun();
         }, delay);
       } else {
-        console.warn('actionSetValue not called');
+        console.warn('actionSetValue not called - target field control(s) not ready after retries:', fieldIDs);
       }
     };
 

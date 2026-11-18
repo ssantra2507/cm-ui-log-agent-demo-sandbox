@@ -268,6 +268,7 @@ export class RdeParametersComponent
         next: (response) => {
           this.spinner?.hide();
           if (!response) {
+            this.afterAccessLogSaveFailed();
             this.saveClicked = false;
             this.toastService.genericToast('Unable to save the Remote Data Entry Parameters.', '', 'error');
             this.cd.markForCheck();
@@ -288,6 +289,7 @@ export class RdeParametersComponent
         },
         error: (err) => {
           this.spinner?.hide();
+          this.afterAccessLogSaveFailed();
           this.saveClicked = false;
           this.handleError(err, 'Unable to save the Remote Data Entry Parameters.');
           this.cd.markForCheck();
@@ -316,6 +318,12 @@ export class RdeParametersComponent
    * no encounter. The base derives those from `EventNo` / `PatientOID` / `EncounterOID || OID`, none of which
    * exist on `RDE_Parameters`, so the identity is supplied explicitly instead of posting `undefined`s.
    */
+  /** AB#1778958: the RDE Parameters singleton always exists - opening it always writes its Access row (the identity
+   * posted below always carries OID 0, which the base class would otherwise read as a new record). */
+  protected override isNewAccessLogRecord(): boolean {
+    return false;
+  }
+
   public override accessLogAdd(
     action: AccessLogAction,
     accessLog: AccessLog,

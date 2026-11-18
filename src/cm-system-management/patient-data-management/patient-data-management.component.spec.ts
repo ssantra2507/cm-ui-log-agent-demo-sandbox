@@ -1137,6 +1137,11 @@ describe('PatientDataManagementComponent', () => {
   });
 
   describe('success handlers', () => {
+    /** AB#1778958: closing the page exits each tab's Access row (EntryLog false); what must never appear is a
+     * second ENTRY row (EntryLog true) from the success handler. */
+    const entryPosts = () =>
+      accessLogService.addAuditLog.calls.allArgs().filter(([log]: any[]) => log?.EntryLog === true);
+
     it('onMoveEncounterSucceeded should navigate away (save-and-close)', () => {
       create();
       component.ngOnInit();
@@ -1153,7 +1158,7 @@ describe('PatientDataManagementComponent', () => {
 
       component.onMoveEncounterSucceeded();
 
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(entryPosts()).toEqual([]);
     });
 
     it('onMoveEncounterSucceeded should NOT show a second success toast', () => {
@@ -1173,7 +1178,7 @@ describe('PatientDataManagementComponent', () => {
       component.onEncFacilityChangeSucceeded();
 
       expect(router.navigate).toHaveBeenCalled();
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(entryPosts()).toEqual([]);
       expect(toastService.successToast).not.toHaveBeenCalled();
     });
 
@@ -1185,7 +1190,7 @@ describe('PatientDataManagementComponent', () => {
       component.onMergeEncounterSucceeded();
 
       expect(router.navigate).toHaveBeenCalled();
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(entryPosts()).toEqual([]);
       expect(toastService.successToast).not.toHaveBeenCalled();
     });
 
@@ -1197,7 +1202,7 @@ describe('PatientDataManagementComponent', () => {
       component.onMergePatientSucceeded();
 
       expect(router.navigate).toHaveBeenCalled();
-      expect(accessLogService.addAuditLog).not.toHaveBeenCalled();
+      expect(entryPosts()).toEqual([]);
       expect(toastService.successToast).not.toHaveBeenCalled();
     });
 

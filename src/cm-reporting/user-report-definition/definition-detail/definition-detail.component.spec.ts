@@ -853,13 +853,45 @@ describe('DefinitionDetailComponent', () => {
       expect(mockReportingService.primeSqlColumns).not.toHaveBeenCalled();
     });
 
-    it('should prime the column dictionary for the chosen view', () => {
+    it('should not prime on focus — the lookup primes via sqlColumnBeforeLookup', () => {
       const row = component.userQuestions.at(0) as UntypedFormGroup;
       row.get('SQLViewName')?.setValue({ Name: 'MyView', Code: '' });
+      mockReportingService.primeSqlColumns.calls.reset();
 
       component.onSqlColumnFocus(row);
 
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+      expect(mockReportingService.primeSqlColumns).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sqlColumnBeforeLookup', () => {
+    beforeEach(() => {
+      setData({ mode: 'create', definition: null });
+      component.onReportTypeChanged('Crystal');
+      TestBed.inject(CmCaseManagementService).setNewRow({ length: 0, pTableId: 'UserReportQuestions' });
+    });
+
+    it('should prime the column dictionary for the CURRENT view of the row each time the lookup runs', () => {
+      const row = component.userQuestions.at(0) as UntypedFormGroup;
+      row.get('SQLViewName')?.setValue({ Name: 'MyView', Code: '' });
+      mockReportingService.primeSqlColumns.calls.reset();
+      const hook = component.sqlColumnBeforeLookup(row);
+
+      let primed: boolean | undefined;
+      hook().subscribe((result) => (primed = result));
       expect(mockReportingService.primeSqlColumns).toHaveBeenCalledWith('MyView');
+      expect(primed).toBeTrue();
+
+      row.get('SQLViewName')?.setValue({ Name: 'OtherView', Code: '' });
+      hook().subscribe();
+      expect(mockReportingService.primeSqlColumns).toHaveBeenCalledWith('OtherView');
+    });
+
+    it('should return the same hook for the same row so the template binding is stable', () => {
+      const row = component.userQuestions.at(0) as UntypedFormGroup;
+
+      expect(component.sqlColumnBeforeLookup(row)).toBe(component.sqlColumnBeforeLookup(row));
     });
   });
 

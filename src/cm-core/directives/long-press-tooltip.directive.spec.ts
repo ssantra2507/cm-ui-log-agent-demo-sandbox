@@ -74,6 +74,32 @@ describe('LongPressDirective', () => {
       directive.ngAfterViewInit();
       expect(mockRenderer.listen).toHaveBeenCalledWith(window, 'resize', jasmine.any(Function));
     });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should remove the document click and window resize listeners', () => {
+      const unlisten = jasmine.createSpy('unlisten');
+      mockRenderer.listen.and.returnValue(unlisten);
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      expect(unlisten).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not unlisten twice when destroyed again', () => {
+      const unlisten = jasmine.createSpy('unlisten');
+      mockRenderer.listen.and.returnValue(unlisten);
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      directive.ngOnDestroy();
+      expect(unlisten).toHaveBeenCalledTimes(2);
+    });
+
+    it('should cancel the pending title timer', fakeAsync(() => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      tick(1000);
+      expect(mockElementRef.nativeElement.title).toEqual('');
+    }));
 
     it('should register mouseenter and mouseleave event listeners on nativeElement', () => {
       directive.ngAfterViewInit();
@@ -269,5 +295,68 @@ describe('LongPressDirective', () => {
 
       expect(directive.hideTooltip.emit).toHaveBeenCalled();
     });
+  });
+
+  // AB#1799473 - renderer.listen on document/window is not auto-removed on destroy, so the directive must
+  // release both listeners itself or the global target keeps the whole host view alive.
+  describe('ngOnDestroy', () => {
+    let unlistenClick: jasmine.Spy;
+    let unlistenResize: jasmine.Spy;
+
+    beforeEach(() => {
+      unlistenClick = jasmine.createSpy('unlistenClick');
+      unlistenResize = jasmine.createSpy('unlistenResize');
+      mockRenderer.listen.and.callFake((target: any, eventName: string) => {
+        if (target === document && eventName === 'click') {
+          return unlistenClick;
+        }
+        if (target === window && eventName === 'resize') {
+          return unlistenResize;
+        }
+        return () => {};
+      });
+    });
+
+    it('should remove the document click listener', () => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      expect(unlistenClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('should remove the window resize listener', () => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      expect(unlistenResize).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not call the unlisten functions again on a second destroy', () => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      directive.ngOnDestroy();
+      expect(unlistenClick).toHaveBeenCalledTimes(1);
+      expect(unlistenResize).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not throw when destroyed before ngAfterViewInit', () => {
+      expect(() => directive.ngOnDestroy()).not.toThrow();
+      expect(unlistenClick).not.toHaveBeenCalled();
+      expect(unlistenResize).not.toHaveBeenCalled();
+    });
+
+    it('should cancel the pending title timeout', fakeAsync(() => {
+      directive.ngAfterViewInit();
+      directive.ngOnDestroy();
+      tick(1000);
+      expect(mockElementRef.nativeElement.title).toBe('');
+    }));
+
+    it('should cancel a pending long-press timeout', fakeAsync(() => {
+      spyOn(directive.longPress, 'emit');
+      directive.isTextControl = true;
+      directive.onTouchStart({ preventDefault: () => {}, stopPropagation: () => {} } as any);
+      directive.ngOnDestroy();
+      tick(1000);
+      expect(directive.longPress.emit).not.toHaveBeenCalled();
+    }));
   });
 });

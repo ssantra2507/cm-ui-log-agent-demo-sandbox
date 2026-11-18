@@ -601,7 +601,7 @@ export class StandardReportTabComponent implements OnInit {
     for (const key of Object.keys(group.controls)) {
       const ctrl = group.get(key);
       if (!ctrl) continue;
-      if (ctrl.errors?.dateSyntax || ctrl.errors?.yearTooHigh || ctrl.errors?.dateBeforeEvent || ctrl.errors?.dateAfterEvent) {
+      if (ctrl.errors?.dateSyntax || ctrl.errors?.dateBeforeEvent || ctrl.errors?.dateAfterEvent) {
         return false;
       }
     }
@@ -1524,8 +1524,7 @@ export class StandardReportTabComponent implements OnInit {
                     }
                     if (isNaN(d.getTime())) return { dateSyntax: true };
                     const year = d.getFullYear();
-                    if (year >= 2700) return { yearTooHigh: true };
-                    if (year < 1800) return { dateSyntax: true };
+                    if (year < 1800 || year >= 2700) return { dateSyntax: true };
                     return null;
                   }]);
                   f.formControl.updateValueAndValidity({ emitEvent: false });

@@ -1565,7 +1565,9 @@ export class SuspectDuplicateTabComponent
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
-    accessLog.OID = this.accessLogID;
+    // AB#1778958: its own finished row (closed by AccessLogService as it is written); the tab's Access row is the
+    // shell's to close, so it is not named here
+    accessLog.OID = 0;
 
     if (accessLog.Action === null) {
       return;

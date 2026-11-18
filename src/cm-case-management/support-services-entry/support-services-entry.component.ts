@@ -60,7 +60,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { BehaviorSubject, delay, filter, map, Subscription, take, tap } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { CommonModule, DatePipe, UpperCasePipe } from '@angular/common';
-import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice, withoutSecureCommentMarkers } from 'src/cm-core/classes/utilities';
 import {
   MessageComponent,
   MessageIcon,
@@ -864,8 +864,8 @@ export class SupportServicesEntryComponent
     const supportArr: HCMSupport = this.buildData();
     let postData: HCMSupportHCMExtendedScreen = {
       Data: supportArr,
-      SeriesExtendedScreenData: this.seriesUserFields?.userFieldsData(),
-      EpisodeExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.seriesUserFields?.userFieldsData()),
+      EpisodeExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.rulesService.setValidationDisplayStatus(true);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -993,7 +993,12 @@ export class SupportServicesEntryComponent
   private accessLogApi(action, oid = null) {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {});
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
+    this.accessLog.EntryLog = true;
+    this.accessLog.DataSaved = true;
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {});
   }
 
   // Method to handle alloy accordion expansion
@@ -1222,7 +1227,7 @@ export class SupportServicesEntryComponent
     hcmSupport.PatientSupportServices = null;
     let postData: HCMSupportHCMExtendedScreen = {
       Data: hcmSupport,
-      SeriesExtendedScreenData: this.child?.userFieldsData(),
+      SeriesExtendedScreenData: withoutSecureCommentMarkers(this.child?.userFieldsData()),
     };
     this.subSink.sink = this.hcmApiService?.setHCMSupport(this.episodeOID, postData).subscribe((res) => {
       if (res?.OID) {

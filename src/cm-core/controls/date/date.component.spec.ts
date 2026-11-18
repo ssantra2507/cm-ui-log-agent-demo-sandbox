@@ -176,6 +176,14 @@ describe('DateComponent', () => {
       component.ngOnDestroy();
       expect(window.removeEventListener).toHaveBeenCalled();
     });
+
+    it('should remove (not re-add) the window resize listener', () => {
+      spyOn(window, 'removeEventListener');
+      spyOn(window, 'addEventListener');
+      component.ngOnDestroy();
+      expect(window.removeEventListener).toHaveBeenCalledWith('resize', component.onscreenResize, true);
+      expect(window.addEventListener).not.toHaveBeenCalled();
+    });
   });
 
   describe('getMonth', () => {

@@ -195,6 +195,23 @@ describe('FormlyTextComponent', () => {
   });
 
   describe('shouldShowIcons', () => {
+    // `showRules$` is read through the one subscription `ngOnInit` opens, not on each call.
+    beforeEach(() => component.ngOnInit());
+
+    it('should not subscribe to showRules$ when called, however often change detection calls it', () => {
+      const subscribeSpy = spyOn(mockFieldRulesService.showRules$, 'subscribe').and.callThrough();
+      for (let pass = 0; pass < 100; pass++) {
+        component.shouldShowIcons();
+      }
+      expect(subscribeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should release its showRules$ subscription on destroy', () => {
+      expect(mockFieldRulesService.showRules$.observed).toBeTrue();
+      component.ngOnDestroy();
+      expect(mockFieldRulesService.showRules$.observed).toBeFalse();
+    });
+
     it('should return true when hasHelpText is true (not inGrid, no label, has helpText)', () => {
       (component.field as any).data.inGrid = false;
       (component.field as any).props = { label: undefined, helpText: 'Some help text' };

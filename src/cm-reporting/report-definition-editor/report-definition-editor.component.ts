@@ -286,6 +286,12 @@ export class ReportDefinitionEditorComponent
   readonly reportName = signal('');
   readonly titleChip = signal('');
   readonly tracerChip = signal('');
+  /** `GetRptType(Report.Name)`: `null` until fetched, `''` = CSQL, else KBSQL. */
+  readonly sqlType = signal<string | null>(null);
+  readonly sqlTypeChip = computed(() => {
+    const type = this.sqlType();
+    return type === null ? '' : type ? 'KBSQL' : 'CSQL';
+  });
   readonly dataSourceNames = signal<string[]>([]);
   readonly detailFieldCount = signal(0);
   readonly hasSources = computed(() => this.dataSourceNames().length > 0);
@@ -786,6 +792,7 @@ export class ReportDefinitionEditorComponent
       { emitEvent: false }
     );
     this.refreshDerivedState();
+    this.loadSqlType(report.Name ?? '');
 
     // Clear data source tree cache to force reload for this report
     this.sourceTrees.set(new Map());
@@ -978,6 +985,14 @@ export class ReportDefinitionEditorComponent
     } else if (retries > 0) {
       setTimeout(() => this.applyAddFieldStateToCanvas(shouldOpen, retries - 1), 50);
     }
+  }
+
+  private loadSqlType(reportName: string): void {
+    this.sqlType.set(null);
+    this.reportingService
+      .getReportSqlType(reportName)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((type) => this.sqlType.set(type ?? ''));
   }
 
   /** Keeps the signal-driven header/body in step with `theData` + the surfaced controls. */
@@ -2311,13 +2326,17 @@ export class ReportDefinitionEditorComponent
     };
     const storageKey = `report-compile-data-${report.Name}-${Date.now()}`;
     localStorage.setItem(storageKey, JSON.stringify(request));
+    // Store the sessionID under a one-time nonce key so it never appears in the URL.
+    // The compile-viewer claims and deletes this entry on first load — the key is useless after that.
+    const sessionTokenKey = `compile-session-${Date.now()}`;
+    localStorage.setItem(sessionTokenKey, user?.SessionID?.toString() ?? '');
     const baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     const params = new URLSearchParams({
       name: report.Name ?? '',
       output,
       kind: 'definition',
       userId: user?.OID?.toString() ?? '',
-      sessionID: user?.SessionID?.toString() ?? '',
+      sessionTokenKey,
       storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
@@ -2700,6 +2719,7 @@ export class ReportDefinitionEditorComponent
           if (!result?.Saved) {
             this.saving.set(false);
             this.spinner.hide();
+            this.afterAccessLogSaveFailed();
             // The setter's own message, verbatim; dirty is NOT cleared.
             this.toastService.ErrorToast('Unable to save the report', result?.Message || `${payload.Name} has NOT been saved.`);
             return;
@@ -2709,6 +2729,7 @@ export class ReportDefinitionEditorComponent
         error: (error: unknown) => {
           this.saving.set(false);
           this.spinner.hide();
+          this.afterAccessLogSaveFailed();
           this.toastService.ErrorToast(
             'Unable to save the report',
             ReportDefinitionEditorComponent.serverText(error, `${payload.Name} has NOT been saved.`)
