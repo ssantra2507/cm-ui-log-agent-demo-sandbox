@@ -158,6 +158,9 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       if (isFreshRedirect) {
         // Consume the flag immediately so it doesn't affect future tab switches
         sessionStorage.removeItem('ReportDataTransferFreshRedirect');
+        // AB#1805991: this counts as the first load too - without it, returning via the pill (which carries no
+        // router state, so no fresh-redirect flag) hit the direct-open branch below and wiped the saved state.
+        sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
         // Clear any previously saved embedded state
         sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
 
