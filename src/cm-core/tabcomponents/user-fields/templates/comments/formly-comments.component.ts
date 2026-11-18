@@ -30,7 +30,6 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   gridName: string = '';
   commentCss: string = '';
   nospellCheck: boolean;
-  clikedsaveForm: boolean = false;
 
   /** host element, used to scope DOM lookups to this field's own subtree */
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -137,14 +136,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
    * @returns string
    */
   protected getFormlyCommentsCSS(ruleServiceCheck: boolean): string {
-    const isMandatoryAndEmpty = Utilities.checkMandatoryAndEmpty(
-      this.formControl,
-      this.model,
-      this.fieldID,
-      this.fieldData?.inGrid,
-      this.clikedsaveForm,
-      ruleServiceCheck
-    );
+    const isMandatoryAndEmpty = this.isMandatoryAndEmpty(ruleServiceCheck);
 
     if (!this.fieldData.isSecureComments) {
       const commentsFieldCSS =

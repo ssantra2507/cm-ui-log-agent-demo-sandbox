@@ -4,6 +4,7 @@ import { FieldType, FormlyFieldConfig } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 /**
  * Tracks, per field config, the model instance the field's load-time value was applied for.
@@ -108,6 +109,9 @@ enum defaultminWidth {
 export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> implements OnDestroy, AfterViewInit {
   protected subSink = new SubSink();
 
+  /** Set true by each template's own formsaveclickedStatus subscription once Save has been clicked. */
+  clikedsaveForm: boolean = false;
+
   ngOnDestroy() {
     pendingValidatorAttach.delete(this);
     this.subSink.unsubscribe();
@@ -177,6 +181,25 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
   /** Field data of formly text component */
   public get fieldData(): FieldData {
     return this.field?.data;
+  }
+
+  /**
+   * AB#1727122: on a freshly-mounted User Fields tab, `Validators.required` can still be unattached (and
+   * formControl.status 'VALID') on the first Save because model.isMandatory hasn't been read yet by
+   * markRequired(). This bypasses that race by checking model.isMandatory directly and force-syncing
+   * formControl.errors, so a template's own validation-display check can OR this in alongside its normal
+   * status === 'INVALID' check.
+   * @param validationDisplayStatus rulesService.validationDisplayStatus$ value at the time of the check
+   */
+  protected isMandatoryAndEmpty(validationDisplayStatus: boolean): boolean {
+    return Utilities.checkMandatoryAndEmpty(
+      this.formControl,
+      this.model,
+      this.fieldID,
+      this.fieldData?.inGrid,
+      this.clikedsaveForm,
+      validationDisplayStatus
+    );
   }
 
   /**
