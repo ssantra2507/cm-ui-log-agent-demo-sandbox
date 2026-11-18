@@ -13,6 +13,7 @@ import { DictTerm } from './dictTerm';
 import { FileFolderItem } from './fileFolderItem';
 import { FunctionListFavorites } from './functionListFavorites';
 import { FunctionWithSecurity } from './functionWithSecurity';
+import { UserDefnRoles } from './userDefnRoles';
 import { UserPreferences } from './userPreferences';
 import { UserPrivacyProfile } from './userPrivacyProfile';
 
@@ -46,4 +47,6 @@ export interface User {
     EmailAddress?: string;
     ClientsOnlyUsername?: string;
     ClientsOnlyPassword?: string;
+    ActiveRoles?: Array<UserDefnRoles>;
+    ActivePrivacyProfile?: UserPrivacyProfile;
 }

@@ -187,6 +187,27 @@ export class UserDefinitionComponent
   protected readonly users = signal<UserDefinitionLookupItem[]>([]); // For Role context (Users tab)
   protected readonly dashboards = signal<UserDefinitionLookupItem[]>([]);
 
+  /**
+   * OIDs appended into {@link roles} that aren't in the server's pickable catalog (`GET
+   * api/UserDefinition/lookup/Roles`, `DictFilter.UserDefnActiveRoles`) — today just the distributed
+   * "Midas+ Emergency Access" Role, which that filter deliberately excludes (AB#1778217). Legacy itself
+   * merges that Role into `UserDefn.Roles` only while the user's Emergency Access session is active
+   * (confirmed live: absent when EA is off, present when on) — the server already hands it to us on the
+   * record; this just means the row has nowhere to render unless we add it ourselves. Set in
+   * {@link sortCheckboxListsBySelection}, read by the User-context Roles grid to lock just that row.
+   */
+  protected readonly disabledRoleOIDs = signal<number[]>([]);
+
+  /**
+   * The pristine Roles catalog as returned by the server lookup, before the EA Role (and
+   * `disabledRoleOIDs`) is merged into {@link roles} by {@link sortCheckboxListsBySelection}. Kept
+   * separately because that method must stay idempotent: diffing against `roles()` itself would
+   * compare the EA role against a catalog that already contains it (after the first call, or after
+   * a pill-restore round-trip persists the merged list), making it look like it was never missing
+   * and silently dropping its `disabledRoleOIDs` lock.
+   */
+  private rolesCatalog: UserDefinitionLookupItem[] = [];
+
   /** Selected OIDs for reactive binding to OnPush child components. Updated when form is patched. */
   protected readonly selectedRoleOIDs = signal<number[]>([]);
   protected readonly selectedUserOIDs = signal<number[]>([]); // For Role context (Users tab)
@@ -195,6 +216,19 @@ export class UserDefinitionComponent
   /** Loading state to prevent timing issues between reference data and user data loading. */
   protected readonly referenceDataLoaded = signal(false);
   protected readonly userDataLoaded = signal(false);
+
+  /** `UserDefn.RoleDefinesEmergencyAccess` from the loaded record — set in {@link patchForm}. */
+  private readonly roleDefinesEmergencyAccess = signal(false);
+
+  /**
+   * True only in Role context, for the one distributed Role flagged `RoleDefinesEmergencyAccess`
+   * (`UserDefinition.vb:3321-3327`). Legacy locks the Allow Emergency Access checkbox, the Users grid, the
+   * Deactivate button, Code and Description on that record — this covers the first three (Code/Description
+   * are not yet editable fields on this screen).
+   */
+  protected readonly isDistributedEARole = computed(
+    () => this.context() === 'R' && this.roleDefinesEmergencyAccess()
+  );
 
   // Per-tab data loading state for lazy loading optimization
   private readonly criticalDataLoaded = signal(false); // User tab + user record
@@ -970,6 +1004,7 @@ export class UserDefinitionComponent
           this.users.set(data.rolesOrUsers);
         } else {
           this.roles.set(data.rolesOrUsers);
+          this.rolesCatalog = data.rolesOrUsers;
         }
         // Dashboards used in BOTH contexts (User context and Role context per legacy UserDefinition.vb:3092)
         this.dashboards.set(data.dashboards);
@@ -1238,6 +1273,7 @@ export class UserDefinitionComponent
     );
 
     const isRole = this.context() === 'R';
+    this.roleDefinesEmergencyAccess.set(user.RoleDefinesEmergencyAccess === true);
 
     this.theForm.patchValue(
       {
@@ -1373,10 +1409,19 @@ export class UserDefinitionComponent
     // User tab: context-aware
     // User context: Roles and Dashboards
     const roleOIDs = oids(user.Roles, (row) => row.Role);
-    if (roleOIDs.length > 0) {
-      const sorted = sortBySelection(this.roles(), roleOIDs);
-      this.roles.set(sorted);
-    }
+
+    // A selected Role may not be in the pickable catalog at all (the distributed EA Role is deliberately
+    // excluded from `UserDefinitionLookup.Roles` — see AB#1778217). Append it from the data already on
+    // `user.Roles` rather than a second lookup call, and track it separately so the grid can lock just
+    // that row instead of either dropping it silently or disabling the whole grid.
+    const catalogOIDs = new Set(this.rolesCatalog.map((role) => role.OID));
+    const missingRoles = (user.Roles ?? [])
+      .map((row) => row.Role)
+      .filter((role): role is UserDefinitionLookupItem => !!role?.OID && !catalogOIDs.has(role.OID));
+    this.disabledRoleOIDs.set(missingRoles.map((role) => role.OID));
+
+    const catalogWithMissing = missingRoles.length > 0 ? [...this.rolesCatalog, ...missingRoles] : this.rolesCatalog;
+    this.roles.set(roleOIDs.length > 0 ? sortBySelection(catalogWithMissing, roleOIDs) : catalogWithMissing);
 
     // Role context: Users assigned to this role
     const userOIDs = oids(user.RoleUsers, (row) => row.User);
@@ -2393,7 +2438,9 @@ export class UserDefinitionComponent
     // showDeactivate() is now purely a visibility check (the button also renders, disabled, on an
     // already-deactivated record — see its own doc comment); isDeactivated() is the click-safety guard,
     // same role the template's [disabled] binding plays, in case this is ever invoked another way.
-    if (!this.showDeactivate() || this.isDeactivated()) {
+    // isDistributedEARole() guards the same way for the one distributed EA Role (UserDefinition.vb:3326
+    // `MakeButtonReadOnly(btnAddActDeact, True)`).
+    if (!this.showDeactivate() || this.isDeactivated() || this.isDistributedEARole()) {
       return;
     }
 
@@ -2641,6 +2688,7 @@ export class UserDefinitionComponent
       selectedTab: this.selectedTab,
       referenceData: {
         roles: this.roles(),
+        rolesCatalog: this.rolesCatalog,
         users: this.users(),
         dashboards: this.dashboards(),
         facilities: this.facilities(),
@@ -2694,6 +2742,7 @@ export class UserDefinitionComponent
     // Restore reference data if available - avoids re-fetching from API on pill round-trip
     if (stored.referenceData) {
       this.roles.set(stored.referenceData.roles ?? []);
+      this.rolesCatalog = stored.referenceData.rolesCatalog ?? stored.referenceData.roles ?? [];
       this.users.set(stored.referenceData.users ?? []);
       this.dashboards.set(stored.referenceData.dashboards ?? []);
       this.facilities.set(stored.referenceData.facilities ?? []);

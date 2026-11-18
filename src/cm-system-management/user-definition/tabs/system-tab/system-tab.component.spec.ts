@@ -9,6 +9,13 @@ const buildForm = (systemManager = false, securityOIDs: number[] = []) =>
     SecurityOIDs: new UntypedFormControl(securityOIDs),
   });
 
+const buildFormWithEA = (allowEmergencyAccess = false) =>
+  new UntypedFormGroup({
+    SystemManager: new UntypedFormControl(false),
+    SecurityOIDs: new UntypedFormControl([]),
+    AllowEmergencyAccess: new UntypedFormControl(allowEmergencyAccess),
+  });
+
 describe('UserDefinitionSystemTabComponent', () => {
   let component: UserDefinitionSystemTabComponent;
   let fixture: ComponentFixture<UserDefinitionSystemTabComponent>;
@@ -163,6 +170,56 @@ describe('UserDefinitionSystemTabComponent', () => {
       tick();
       expect(component.theForm.get('SecurityOIDs').value).toEqual([]);
     }));
+  });
+
+  describe('ngOnChanges — isDistributedEARole lock (CF-014)', () => {
+    // CF-014: a [disabled] attribute binding on a formControlName'd element is inert under reactive forms —
+    // the control must be disabled directly, which is why this path exists instead of relying on the template.
+
+    // isDistributedEARole becomes true -> the AllowEmergencyAccess control is disabled directly
+    it('should disable the AllowEmergencyAccess control when isDistributedEARole becomes true', () => {
+      component.theForm = buildFormWithEA(true);
+      component.isDistributedEARole = true;
+      component.ngOnChanges({ isDistributedEARole: {} as any });
+      expect(component.theForm.get('AllowEmergencyAccess').disabled).toBeTrue();
+    });
+
+    // isDistributedEARole false and not in inquiry mode -> the control is (re-)enabled
+    it('should enable the AllowEmergencyAccess control when isDistributedEARole becomes false and not in inquiry mode', () => {
+      component.theForm = buildFormWithEA(false);
+      component.theForm.get('AllowEmergencyAccess').disable();
+      component.isDistributedEARole = false;
+      component.isInquiry = false;
+      component.ngOnChanges({ isDistributedEARole: {} as any });
+      expect(component.theForm.get('AllowEmergencyAccess').disabled).toBeFalse();
+    });
+
+    // isDistributedEARole false but the form is in inquiry mode -> stays disabled, inquiry mode wins
+    it('should leave the AllowEmergencyAccess control disabled when isDistributedEARole is false but isInquiry is true', () => {
+      component.theForm = buildFormWithEA(false);
+      component.theForm.get('AllowEmergencyAccess').disable();
+      component.isDistributedEARole = false;
+      component.isInquiry = true;
+      component.ngOnChanges({ isDistributedEARole: {} as any });
+      expect(component.theForm.get('AllowEmergencyAccess').disabled).toBeTrue();
+    });
+
+    // missing control guard — no AllowEmergencyAccess control on the form (e.g. still loading) -> no throw
+    it('should do nothing when the AllowEmergencyAccess control does not exist', () => {
+      component.theForm = buildForm(false);
+      component.isDistributedEARole = true;
+      expect(() => component.ngOnChanges({ isDistributedEARole: {} as any })).not.toThrow();
+    });
+
+    // a change unrelated to isDistributedEARole does not touch the control's enabled state
+    it('should not touch AllowEmergencyAccess when an unrelated input changes', () => {
+      component.theForm = buildFormWithEA(true);
+      component.isDistributedEARole = true;
+      component.ngOnChanges({ isDistributedEARole: {} as any });
+      component.theForm.get('AllowEmergencyAccess').enable();
+      component.ngOnChanges({ hasPasswordSecurityOnly: {} as any });
+      expect(component.theForm.get('AllowEmergencyAccess').disabled).toBeFalse();
+    });
   });
 
   describe('ngAfterViewInit', () => {
