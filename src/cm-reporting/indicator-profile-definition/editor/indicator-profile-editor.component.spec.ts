@@ -830,9 +830,11 @@ describe('IndicatorProfileEditorComponent', () => {
 
   });
   // ---------------------------------------------------------------------------
-  // Description 50-char limit — on Open/Edit only MIDAS profiles keep it; Create/Duplicate always do.
+  // Description 50-char limit — AB#1806448: purely length-based, no Product/Code distinction. Create/Duplicate
+  // always cap at 50; Open/Edit of an existing record raises the cap to the loaded name's own length whenever
+  // that's already over 50, regardless of Product/Code (a profile tagged Product "MIDAS" included).
   // ---------------------------------------------------------------------------
-  describe('Description max length by Product', () => {
+  describe('Description max length (existing vs. new records)', () => {
     const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
     const openWith = (product: string | undefined): void => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
@@ -901,15 +903,12 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['descriptionMaxLength']()).toBe(longName.length);
     });
 
-    it('should keep the 50-character limit for an opened MIDAS profile', () => {
+    it('should ALSO raise the limit for an existing profile tagged Product "MIDAS" with an already-long name', () => {
+      // AB#1806448: Product is not a reliable signal — real DataVision-coded profiles come back with
+      // Product "MIDAS" too — so the limit is now purely the loaded name's own length, regardless of Product.
       openWith('MIDAS');
-      expect(component['descriptionMaxLength']()).toBe(50);
-      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
-    });
-
-    it('should treat Product case- and space-insensitively (" midas ")', () => {
-      openWith(' midas ');
-      expect(component['descriptionMaxLength']()).toBe(50);
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
     });
 
     it('should still require Description and reject illegal characters on a non-MIDAS profile', () => {
@@ -941,11 +940,13 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
-    it('should block Save on Edit for a MIDAS profile whose name is over 50 characters', () => {
+    it('should let Save through on Edit for a Product "MIDAS" profile whose name is over 50 characters too', () => {
       openWith('MIDAS');
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       toastServiceMock.genericToast.calls.reset();
       component.saveForm();
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     // Going Home and back restores the pill through patchForm — the non-MIDAS exemption must survive it.
@@ -963,6 +964,49 @@ describe('IndicatorProfileEditorComponent', () => {
       component['openProfileDetail']();
       const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: { nameMaxLength: unknown } };
       expect(options.initialState.nameMaxLength).toBe(longName.length);
+    });
+
+    // AB#1806448: the ceiling must only ever ratchet DOWN, and must stick — both when the user revisits the
+    // "Indicator profile detail" modal in the same session, and across a module-navigation pill round trip.
+    describe('ratchet persistence (AB#1806448)', () => {
+      it('should ratchet the limit DOWN when applyProfileDetail applies a shortened Name, and reject retyping the original length', () => {
+        openWith('');
+        const shortened = longName.slice(0, -2); // 2 characters removed, matching the bug repro
+        component['applyProfileDetail']({ name: shortened, code: 'DV-12-3-1', title: '' });
+        const name = component['theForm'].get('Name');
+        expect(name?.value).toBe(shortened);
+        expect(component['descriptionMaxLength']()).toBe(shortened.length);
+        name?.setValue(longName);
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
+
+      it('should leave the ceiling at the loaded length when applyProfileDetail is given the name unchanged', () => {
+        openWith('');
+        component['applyProfileDetail']({ name: longName, code: 'DV-12-3-1', title: '' });
+        expect(component['descriptionMaxLength']()).toBe(longName.length);
+      });
+
+      it('should include descriptionMaxLength in the stored pill entity', () => {
+        openWith('');
+        const stored = component['getDataToStore']();
+        expect(stored.descriptionMaxLength).toBe(longName.length);
+      });
+
+      it('should keep a ratcheted-down limit after a pill round trip, not reset to the original loaded length', () => {
+        openWith('');
+        const shortened = longName.slice(0, -2);
+        component['applyProfileDetail']({ name: shortened, code: 'DV-12-3-1', title: '' });
+        const stored = component['getDataToStore']();
+        expect(stored.descriptionMaxLength).toBe(shortened.length);
+
+        // Simulate navigating away to another module and back — the pill restores from `stored`.
+        component['assignDataFromStorage'](stored);
+        expect(component['descriptionMaxLength']()).toBe(shortened.length);
+        const name = component['theForm'].get('Name');
+        expect(name?.value).toBe(shortened);
+        name?.setValue(longName);
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
     });
   });
 
