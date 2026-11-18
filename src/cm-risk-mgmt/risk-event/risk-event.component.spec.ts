@@ -3338,7 +3338,9 @@ describe('RiskEventComponent', () => {
       tick(4000);
 
       expect(component.generateDocumentClicked).toEqual(true);
-      expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
+      expect(component.finishSave).toHaveBeenCalled();
+      // AB#1795262: the document opens from finishSave's success callback, not before the save returns
+      expect(component.generateDocumentsComponent.loadSingleDocument).not.toHaveBeenCalled();
     }));
 
     it('should handle document generation groupDocument', fakeAsync(() => {
@@ -3361,7 +3363,10 @@ describe('RiskEventComponent', () => {
       component.saveForm(false, 'Save');
       tick(4000);
 
-      expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
+      expect(component.generateDocumentClicked).toEqual(true);
+      expect(component.finishSave).toHaveBeenCalled();
+      // AB#1795262: the document opens from finishSave's success callback, not before the save returns
+      expect(component.generateDocumentsComponent.loadGroupDocument).not.toHaveBeenCalled();
     }));
 
     it('should handle CopytoComplianceClicked and show spinner when form valid', fakeAsync(() => {
@@ -3403,6 +3408,65 @@ describe('RiskEventComponent', () => {
       component.finishSave(false);
 
       expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('finishSave document generation (AB#1795262)', () => {
+    const arrangeSave = (selection: 'singleDocument' | 'groupDocument'): void => {
+      component.riskEvent = { ...testData.riskEvent, OID: 0, Referrals: [] };
+      component.riskEventForm.get('OID').setValue(0);
+      component.moduleInfo = { ...component.moduleInfo, EpisodeOID: '0' };
+      component.CopytoComplianceClicked = false;
+      component.generateDocumentClicked = true;
+      component.documentGenerateSelected = selection;
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      } as any;
+      spyOn(component, 'sharedProcessSessionStorageData').and.callFake(() => null);
+      spyOn(component, 'sharedDocumentListSave').and.callFake(() => null);
+      spyOn(component, 'accessLogAdd').and.callFake(() => null);
+      spyOn(component, 'cleanUpSecureCommentBeforeSave' as any).and.callFake(() => null);
+      spyOn(component as any, 'rewriteURL').and.callFake(() => null);
+      // detectChanges re-runs the @ViewChild query and would replace the mocked generateDocumentsComponent
+      spyOn((component as any).cd, 'detectChanges').and.callFake(() => null);
+    };
+
+    it('should load a single document with the saved OID as EpisodeOID', () => {
+      arrangeSave('singleDocument');
+      riskEventService.saveRiskEvent.and.returnValue(of(4321));
+      let episodeOIDAtLoad: string | undefined;
+      (component.generateDocumentsComponent.loadSingleDocument as jasmine.Spy).and.callFake(() => {
+        episodeOIDAtLoad = component.moduleInfo.EpisodeOID;
+      });
+
+      component.finishSave(false);
+
+      expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalledTimes(1);
+      expect(episodeOIDAtLoad).toBe('4321');
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should load a group document with the saved OID as EpisodeOID', () => {
+      arrangeSave('groupDocument');
+      riskEventService.saveRiskEvent.and.returnValue(of(4321));
+
+      component.finishSave(false);
+
+      expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalledTimes(1);
+      expect(component.moduleInfo.EpisodeOID).toBe('4321');
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should not load a document when the save fails', () => {
+      arrangeSave('singleDocument');
+      riskEventService.saveRiskEvent.and.returnValue(of(0));
+
+      component.finishSave(false);
+
+      expect(component.generateDocumentsComponent.loadSingleDocument).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(toastService.ErrorToast).toHaveBeenCalled();
     });
   });
 

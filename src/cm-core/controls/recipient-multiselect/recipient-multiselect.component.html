@@ -6,6 +6,7 @@
     filterParameter="UserDefnUsers"
     [fieldLabelText]="label()"
     [oidIgnoreList]="selectedIds()"
+    [dictionaryFilter]="selectedIds()"
     [formControl]="selectedTerm"
     (changed)="onRecipientSelected($event)"
     maxToReturn="10000"
