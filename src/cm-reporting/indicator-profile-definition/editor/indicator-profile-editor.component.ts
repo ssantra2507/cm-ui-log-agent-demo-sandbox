@@ -647,16 +647,22 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
-   * Ratchets the Description limit DOWN to match a shorter current length — never up, and never below
-   * DESCRIPTION_MAX_LENGTH. Called after `applyProfileDetail` applies a shortened Name from the "Indicator
-   * profile detail" modal, so a *second* visit to that modal (Apply, then reopen, all before Save) passes
-   * the already-ratcheted ceiling as `nameMaxLength` instead of resetting back to the original loaded
-   * length — the modal's own ratchet (`profile-detail-modal.component.ts`) only protects one continuous
-   * session inside the modal; this is what makes the reduction stick across repeat visits (AB#1806448,
-   * requirement 3c: "the user can only retain or reduce the original title length, not increase it").
+   * Ratchets the Description limit DOWN to match a shorter length — never up, and never below
+   * DESCRIPTION_MAX_LENGTH. `candidate` may be a raw current-value length (from `applyProfileDetail`, after
+   * the modal applies a shortened Name) or an already-computed limit being restored verbatim (from
+   * `assignDataFromStorage`'s stored `descriptionMaxLength`) — `Math.max` makes both safe, since a real
+   * limit is always already ≥ DESCRIPTION_MAX_LENGTH.
+   *
+   * Two callers, same reason: a value that's already been ratcheted down must not spring back up to the
+   * original loaded length when something *else* recomputes the ceiling from scratch — `applyProfileDetail`
+   * re-opening the "Indicator profile detail" modal (its own ratchet in `profile-detail-modal.component.ts`
+   * only protects one continuous session inside that modal), and a pill round-trip across module navigation,
+   * whose `patchForm` → `applyDescriptionMaxLength` recomputes from `loadedProfile` (the original, unratcheted
+   * server value) with no idea a prior Apply already shortened it (AB#1806448, requirement 3c: "the user can
+   * only retain or reduce the original title length, not increase it").
    */
-  private ratchetDescriptionMaxLengthDown(currentLength: number): void {
-    const ratchetedLimit = Math.max(DESCRIPTION_MAX_LENGTH, currentLength);
+  private ratchetDescriptionMaxLengthDown(candidate: number): void {
+    const ratchetedLimit = Math.max(DESCRIPTION_MAX_LENGTH, candidate);
     if (ratchetedLimit < this.descriptionMaxLength()) {
       this.descriptionMaxLength.set(ratchetedLimit);
       const name = this.theForm.get('Name');
@@ -2724,6 +2730,7 @@ export class IndicatorProfileEditorComponent
       propertiesDraft:
         panel === 'properties' ? (this.panelSnapshot.panel ? this.panelSnapshot.draft ?? null : this.propertiesDraft) : null,
       crosstabExpandedOIDs: this.crosstabExpandedOIDs,
+      descriptionMaxLength: this.descriptionMaxLength(),
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2760,6 +2767,12 @@ export class IndicatorProfileEditorComponent
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
+      // AB#1806448: patchForm's own applyDescriptionMaxLength just recomputed the ceiling from
+      // loadedProfile (the original, un-ratcheted server value) — reassert any reduction a prior Apply
+      // already committed before this pill round-trip, so navigating away and back can't undo it.
+      if (typeof stored.descriptionMaxLength === 'number' && stored.descriptionMaxLength > 0) {
+        this.ratchetDescriptionMaxLengthDown(stored.descriptionMaxLength);
+      }
       // The unconfirmed Copy From pick rides formValue (like Worklist Rule Definition's CopyFrom field).
       const copyFrom = this.toCopyFromTerm((stored.formValue as { CopyFrom?: unknown })?.CopyFrom);
       if (copyFrom && !this.headerConfirmed()) {
