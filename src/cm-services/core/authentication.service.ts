@@ -30,6 +30,7 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { OpenitemsService } from '../app/openitems.service';
 import { CoreService } from '../core/core.service';
+import { AccessLogRowsService } from './accesslog-rows.service';
 import { CommonPropertiesService } from './common-properties.service';
 import { EnvironmentService, UIUXEnvironmentConfigurationExtended } from './environment.service';
 import { LocalStorageService } from './local-storage.service';
@@ -123,6 +124,11 @@ export class AuthenticationService {
   idleCloseForms: boolean;
   /** Site Parameter urlData */
   private urlData: string;
+  /** AB#1778958: closes the open pages' access-log rows on logout - resolved when first used (through the injector
+   * this service already holds), so it adds no construction-time dependency */
+  private get accessLogRows(): AccessLogRowsService {
+    return this.injector.get(AccessLogRowsService);
+  }
   samlResultNameSessionID = new BehaviorSubject({ NameID: '', SessionIndex: '' });
   /** Integration observable */
   samlResultNameSessionID$ = this.samlResultNameSessionID.asObservable();
@@ -700,6 +706,13 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
+    // AB#1778958: close the access-log rows of every open page while the session is still valid (a user logout).
+    // After a timeout / expiry / 401 the session is already gone, so the rows are dropped without posting.
+    if ((logoutReason === LogoutReason.CodeFlow || logoutReason === LogoutReason.Manual) && this.midasUser) {
+      this.accessLogRows.closeAllScopes();
+    } else {
+      this.accessLogRows.discardAllScopes();
+    }
     if (this.getSessionId()) {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value

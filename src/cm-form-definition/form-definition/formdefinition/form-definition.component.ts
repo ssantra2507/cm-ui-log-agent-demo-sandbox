@@ -2490,10 +2490,9 @@ export class FormDefinitionComponent
       FocusName: this.theData?.Name,
       Application: AccessLogApplication.Web,
     };
-    // AB#1778958: AccessLogService closes a row written as a finished action (EntryLog + DataSaved) itself
-    this.accesslogService
-      .addAuditLog(entryLog)
-      .subscribe({ error: (err) => console.error('Error adding audit log', err) });
+    // AB#1778958: the page's own row, open until the page closes and then closed with its other rows (sharing the
+    // close time as Date/Time Out)
+    this.postSaveAccessRow(entryLog).subscribe({ error: () => undefined });
   }
 
   /** Shows/hides the `Settings` popover through the web component's own API. */

@@ -17,13 +17,16 @@ export class AccessLogService {
   /** Set add
    * "/v1/home/accesslog/:sessionID":
    * @param addlParameters any additional parameters
+   * @param keepOpen AB#1778958: leave a finished-action row open - the page closes it later with its other rows
+   * (AccessLogRowsService)
    * @return HTTP post object
    */
-  public addAuditLog(addlParameters: AccessLog) {
+  public addAuditLog(addlParameters: AccessLog, keepOpen = false) {
     // AB#1778958: a row posted as an already-finished action (EntryLog + DataSaved: a save, delete, merge...)
     // has no page exit to close it, so the report showed a blank Date/Time Out. Close it as soon as it is
     // written: the exit is the same row with EntryLog false and OID = the ^MPLOG id the server returned.
-    const closeOnWrite = addlParameters?.EntryLog === true && addlParameters?.DataSaved === true;
+    // A page's own rows are kept open instead (keepOpen) and closed together when the page closes.
+    const closeOnWrite = !keepOpen && addlParameters?.EntryLog === true && addlParameters?.DataSaved === true;
     const exitLog: AccessLog = closeOnWrite ? { ...addlParameters, EntryLog: false } : null;
     return this.zone.runOutsideAngular(() => {
       return this.apiCoreService.addAccessLog(addlParameters).pipe(
@@ -54,12 +57,14 @@ export class AccessLogService {
    * rewrites that row's associated-log pointer (`src/mac/mmAccessLog.MAC:139-140`).
    *
    * @param log the accesslog payload to post
+   * @param keepOpen AB#1778958: leave the row open - the page closes it later with its other rows
    * @return HTTP post object
    */
-  public addNoActionAuditLog(log: AccessLog) {
+  public addNoActionAuditLog(log: AccessLog, keepOpen = false) {
     // AB#1778958: a finished no-action row (EntryLog + DataSaved, e.g. a Focus Definition delete) is closed as it is
     // written, through the same no-action door so the exit keeps the blank Action
-    const exitLog: AccessLog = log?.EntryLog === true && log?.DataSaved === true ? { ...log, EntryLog: false } : null;
+    const exitLog: AccessLog =
+      !keepOpen && log?.EntryLog === true && log?.DataSaved === true ? { ...log, EntryLog: false } : null;
     return this.zone.runOutsideAngular(() => {
       return this.apiCoreService.addExitAccessLog(log).pipe(
         tap((logID: number) => {

@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { LockingService } from '../core/locking.service';
 import { EnvironmentService } from '../core/environment.service';
 import { SessionStorageService } from '../core/session-storage.service';
+import { AccessLogRowsService } from '../core/accesslog-rows.service';
 
 /** Quality Management Lock Release */
 export interface LockRelease {
@@ -78,7 +79,8 @@ export class OpenitemsService implements OnDestroy {
     private coreService: CoreService,
     private environmentService: EnvironmentService,
     private sessionStorage: SessionStorageService,
-    private router: Router
+    private router: Router,
+    private accessLogRows: AccessLogRowsService
   ) {}
 
   /** on destroy function call for some cleanup duties */
@@ -354,6 +356,9 @@ export class OpenitemsService implements OnDestroy {
    */
   private hidePill(hideIndex: number): void {
     if ((hideIndex || hideIndex === 0) && this.cmItemList?.OpenItems[hideIndex]) {
+      // AB#1778958: the pill's page is gone - close the access-log rows it wrote (a pill closed from the footer
+      // while in the background, or by Close All, never runs its page's own close). No-op when it already did.
+      this.accessLogRows?.closePillScope(hideIndex);
       this.cmItemList.OpenItems[hideIndex].isHidden = true;
       this.sessionStorage.removeItem('OpenItems|' + hideIndex);
       this.storeItems();
@@ -525,6 +530,8 @@ export class OpenitemsService implements OnDestroy {
 
   /** Remove All Items - Unlocks all forms and removes all open item(s) from session. */
   public removeAllItems(): void {
+    // AB#1778958: every open page is dropped (refresh) - close the access-log rows they wrote
+    this.accessLogRows?.closeAllScopes();
     // Get list of open items
     const openitems = this.getItemList();
     for (const item of openitems) {

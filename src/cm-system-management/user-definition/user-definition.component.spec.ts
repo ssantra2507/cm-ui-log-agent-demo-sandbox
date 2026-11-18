@@ -2318,8 +2318,10 @@ describe('UserDefinitionComponent (shell)', () => {
       component['completeSave'](false);
 
       expect((component as any).postAccessLogUpdate).not.toHaveBeenCalled();
+      // keepOpen (2nd arg): the save row stays open and is closed with the page's other rows
       expect(accessLog.addAuditLog).toHaveBeenCalledWith(
-        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true })
+        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true }),
+        true
       );
     });
   });
@@ -2411,8 +2413,10 @@ describe('UserDefinitionComponent (shell)', () => {
       userDefinitionService.deactivateUser.and.returnValue(of({ Saved: true, UserOID: 10 } as never));
       component['onDeactivate']();
       expect((component as any).postAccessLogUpdate).not.toHaveBeenCalled();
+      // keepOpen (2nd arg): the save row stays open and is closed with the page's other rows
       expect(accessLog.addAuditLog).toHaveBeenCalledWith(
-        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true })
+        jasmine.objectContaining({ Action: AccessLogAction.Create, EntryLog: true, DataSaved: true }),
+        true
       );
     });
   });
