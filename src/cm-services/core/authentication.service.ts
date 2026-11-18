@@ -22,7 +22,7 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, lastValueFrom, of, take, timeout } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -36,6 +36,10 @@ import { EnvironmentService, UIUXEnvironmentConfigurationExtended } from './envi
 import { LocalStorageService } from './local-storage.service';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
+
+/** AB#1778958: the longest a user logout waits for the open pages' access-log exits to be sent before ending the
+ * session anyway (ms). */
+const ACCESS_LOG_CLOSE_WAIT_MS = 3000;
 
 export enum LogoutReason {
   Manual,
@@ -709,10 +713,28 @@ export class AuthenticationService {
     // AB#1778958: close the access-log rows of every open page while the session is still valid (a user logout).
     // After a timeout / expiry / 401 the session is already gone, so the rows are dropped without posting.
     if ((logoutReason === LogoutReason.CodeFlow || logoutReason === LogoutReason.Manual) && this.midasUser) {
-      this.accessLogRows.closeAllScopes();
-    } else {
-      this.accessLogRows.discardAllScopes();
+      // The exits must reach the server BEFORE the session is ended: authService.logout() (or the SSO redirect that
+      // follows it) would otherwise race them, and an exit that arrives after the session is gone fails with a 401
+      // or is cancelled by the page navigation - leaving the row with a blank Date/Time Out. Wait for the exits,
+      // but never longer than ACCESS_LOG_CLOSE_WAIT_MS: a slow or failing server must not keep the user signed in.
+      // With no open rows this completes synchronously, so logout is unchanged for a user with nothing open.
+      this.accessLogRows
+        .closeAllScopes()
+        .pipe(
+          timeout(ACCESS_LOG_CLOSE_WAIT_MS),
+          catchError(() => of(undefined)),
+          take(1)
+        )
+        .subscribe(() => this.performLogout(logoutReason));
+      return;
     }
+    this.accessLogRows.discardAllScopes();
+    this.performLogout(logoutReason);
+  }
+
+  /** The logout itself - clears the session and routes to the login page. `logout` runs it once the open pages'
+   * access-log rows have been closed (or dropped). */
+  private performLogout(logoutReason: LogoutReason): void {
     if (this.getSessionId()) {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value

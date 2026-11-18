@@ -192,6 +192,91 @@ describe('AccessLogRowsService (AB#1778958)', () => {
     });
   });
 
+  // A caller that must not end the session before the exits are processed (logout) waits on the returned observable.
+  describe('completion of a close', () => {
+    const track = (obs: import('rxjs').Observable<void>) => {
+      const state = { done: false, emitted: 0 };
+      obs.subscribe({ next: () => state.emitted++, complete: () => (state.done = true) });
+      return state;
+    };
+
+    it('should complete at once when there is nothing to close', () => {
+      expect(track(service.closeScope('pill:404')).done).toBeTrue();
+      expect(track(service.closeAllScopes()).done).toBeTrue();
+    });
+
+    it('should complete once the exit post has finished, not before', () => {
+      service.openRow('pill:1', row()).subscribe();
+      const exit = new Subject<number>();
+      accessLogService.addAuditLog.and.returnValue(exit as never);
+
+      const state = track(service.closeScope('pill:1'));
+      expect(state.done).toBeFalse();
+
+      exit.next(0);
+      exit.complete();
+      expect(state.done).toBeTrue();
+    });
+
+    it('should complete when an exit post fails (the failure is logged, never blocks the caller)', () => {
+      spyOn(console, 'error');
+      service.openRow('pill:1', row()).subscribe();
+      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('401')) as never);
+
+      expect(track(service.closeScope('pill:1')).done).toBeTrue();
+      expect(console.error).toHaveBeenCalled();
+    });
+
+    it('should wait for every row of every scope', () => {
+      service.openRow('pill:1', row()).subscribe();
+      service.openRow('pill:2', row()).subscribe();
+      const exits = [new Subject<number>(), new Subject<number>()];
+      accessLogService.addAuditLog.and.returnValues(exits[0] as never, exits[1] as never);
+
+      const state = track(service.closeAllScopes());
+      exits[0].complete();
+      expect(state.done).toBeFalse();
+      exits[1].complete();
+      expect(state.done).toBeTrue();
+    });
+
+    it('should wait for a row still in flight until its exit has been sent', () => {
+      const entry = new Subject<number>();
+      accessLogService.addAuditLog.and.returnValue(entry as never);
+      service.openRow('pill:1', row()).subscribe();
+
+      const state = track(service.closeScope('pill:1'));
+      expect(state.done).toBeFalse();
+
+      const exit = new Subject<number>();
+      accessLogService.addAuditLog.and.returnValue(exit as never);
+      entry.next(42);
+      expect(state.done).toBeFalse(); // id arrived, exit posted but not finished
+
+      exit.complete();
+      expect(state.done).toBeTrue();
+    });
+
+    it('should complete when the entry of a row closed in flight fails (there is no exit to send)', () => {
+      const entry = new Subject<number>();
+      accessLogService.addAuditLog.and.returnValue(entry as never);
+      service.openRow('pill:1', row()).subscribe({ error: () => undefined });
+
+      const state = track(service.closeScope('pill:1'));
+      entry.error(new Error('boom'));
+      expect(state.done).toBeTrue();
+    });
+
+    it('should complete when the in-flight rows are discarded instead', () => {
+      const entry = new Subject<number>();
+      accessLogService.addAuditLog.and.returnValue(entry as never);
+      service.openRow('pill:1', row()).subscribe();
+      service.discardAllScopes();
+      entry.next(9);
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1); // only the entry - no exit
+    });
+  });
+
   describe('closePillScope / closeAllScopes', () => {
     it('closePillScope should close the rows of that pill only', () => {
       service.openRow('pill:1', row()).subscribe();

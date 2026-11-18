@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClient, HttpRequest } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -203,7 +203,11 @@ describe('AuthenticationService', () => {
         // AB#1778958: logout() closes / drops the open pages' access-log rows through this ledger
         {
           provide: AccessLogRowsService,
-          useValue: jasmine.createSpyObj('AccessLogRowsService', ['closeAllScopes', 'discardAllScopes']),
+          useValue: (() => {
+            const rowsMock = jasmine.createSpyObj('AccessLogRowsService', ['closeAllScopes', 'discardAllScopes']);
+            rowsMock.closeAllScopes.and.returnValue(of(undefined)); // nothing open: completes at once
+            return rowsMock;
+          })(),
         },
       ],
     });
@@ -2104,6 +2108,51 @@ describe('AuthenticationService', () => {
         service.logout(LogoutReason.Manual);
         expect(rows.discardAllScopes).toHaveBeenCalledTimes(1);
         expect(rows.closeAllScopes).not.toHaveBeenCalled();
+      });
+
+      it('should end the session at once when no row is open', () => {
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not end the session until the exits have been sent', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        exitsSent.next();
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should end the session only once, however the exits report back', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        exitsSent.next();
+        exitsSent.next();
+        exitsSent.complete();
+
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should still end the session when the exits never finish (waits no longer than the cap)', fakeAsync(() => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(NEVER);
+
+        service.logout(LogoutReason.Manual);
+        tick(2999);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        tick(1);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      }));
+
+      it('should still end the session when closing the rows fails', () => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(throwError(() => new Error('boom')));
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
       });
     });
 

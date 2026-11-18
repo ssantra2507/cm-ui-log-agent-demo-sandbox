@@ -1,5 +1,5 @@
 import { Injectable, Injector } from '@angular/core';
-import { Observable, ReplaySubject } from 'rxjs';
+import { forkJoin, map, Observable, of, ReplaySubject } from 'rxjs';
 import { AccessLog, AccessLogAction } from 'projects/cm-midas-api';
 import { AccessLogService } from './accesslog.service';
 
@@ -14,6 +14,9 @@ interface OpenAccessRow {
   noAction?: boolean;
   /** the page closed while the entry post was in flight: post the exit as soon as the id arrives */
   closeOnId?: boolean;
+  /** emits and completes once the exit of a row closed while its entry post was in flight has been sent (or the
+   * entry failed) - lets a caller that must not proceed before the exits are sent (logout) wait for it */
+  exitDone?: ReplaySubject<void>;
 }
 
 /** session storage key of the ledger, so a refresh (which drops every pill) can still close the rows */
@@ -82,6 +85,9 @@ export class AccessLogRowsService {
         if (scope) {
           this.removeRow(scope, row);
         }
+        // nothing was written, so there is no exit to wait for
+        row.closeOnId = false;
+        this.settleExit(row);
         result.error(err);
       },
     });
@@ -112,8 +118,11 @@ export class AccessLogRowsService {
 
   /** Closes every row of the scope and of its sub-scopes (`<scope>:<part>`): one exit per row, all at the same
    * moment, each re-sending the row's own Action / Data Saved. A row still in flight is closed when its id arrives.
-   * Safe to call more than once. */
-  public closeScope(scope: string): void {
+   * Safe to call more than once.
+   * @return completes once every exit has been sent (or failed) - a caller that must not end the session before the
+   * exits are processed (logout) waits on it; every other caller can ignore it. The exits are already in flight
+   * whether or not it is subscribed to. */
+  public closeScope(scope: string): Observable<void> {
     const rows = [...this.openRows.keys()]
       .filter((key) => key === scope || key.startsWith(scope + ':'))
       .flatMap((key) => {
@@ -121,44 +130,90 @@ export class AccessLogRowsService {
         this.openRows.delete(key);
         return keyRows;
       });
-    rows.forEach((row) => {
+    const pending: Observable<void>[] = rows.map((row) => {
       if (row.id > 0) {
-        this.postExit(row);
-      } else {
-        row.closeOnId = true;
+        return this.postExit(row);
       }
+      // the entry post is still in flight: its exit goes out as soon as the id arrives
+      row.closeOnId = true;
+      row.exitDone ??= new ReplaySubject<void>(1);
+      return row.exitDone.asObservable();
     });
     this.storeOpenRows();
+    return this.allDone(pending);
   }
 
   /** Closes the rows of the page shown in footer pill `pillIndex` - a pill closed from the footer while in the
    * background, or by Close All, never runs its page's close. */
-  public closePillScope(pillIndex: number): void {
-    this.closeScope(accessLogPillScope(pillIndex));
+  public closePillScope(pillIndex: number): Observable<void> {
+    return this.closeScope(accessLogPillScope(pillIndex));
   }
 
-  /** Closes the rows of every open page - logout, and the refresh that drops every pill. */
-  public closeAllScopes(): void {
-    [...this.openRows.keys()].forEach((key) => this.openRows.has(key) && this.closeScope(key));
+  /** Closes the rows of every open page - logout, and the refresh that drops every pill.
+   * @return completes once every exit has been sent (see closeScope) */
+  public closeAllScopes(): Observable<void> {
+    const pending: Observable<void>[] = [];
+    [...this.openRows.keys()].forEach((key) => {
+      if (this.openRows.has(key)) {
+        pending.push(this.closeScope(key));
+      }
+    });
+    return this.allDone(pending);
   }
 
   /** Forgets every open row without posting - the session is already gone (timeout, expiry), so an exit would only
    * fail. Those rows keep a blank Date/Time Out, as legacy when the application is killed. */
   public discardAllScopes(): void {
-    this.openRows.forEach((rows) => rows.forEach((row) => (row.closeOnId = false)));
+    this.openRows.forEach((rows) =>
+      rows.forEach((row) => {
+        row.closeOnId = false;
+        this.settleExit(row);
+      })
+    );
     this.openRows.clear();
     this.storeOpenRows();
   }
 
-  /** Posts the exit of an open row: the same row with EntryLog false and OID = its ^MPLOG id. */
-  private postExit(row: OpenAccessRow): void {
+  /** Posts the exit of an open row: the same row with EntryLog false and OID = its ^MPLOG id.
+   * @return completes once the exit has been sent (or failed) */
+  private postExit(row: OpenAccessRow): Observable<void> {
+    const done = new ReplaySubject<void>(1);
+    const finish = () => {
+      done.next();
+      done.complete();
+      this.settleExit(row);
+    };
     if (!(row.id > 0)) {
-      return;
+      finish();
+      return done.asObservable();
     }
     const exit: AccessLog = { ...row.log, EntryLog: false, OID: row.id };
     row.id = null;
     const post = row.noAction ? this.accessLogService.addNoActionAuditLog(exit) : this.accessLogService.addAuditLog(exit);
-    post?.subscribe({ error: (err) => console.error('Error adding audit log', err) });
+    if (!post) {
+      finish();
+      return done.asObservable();
+    }
+    post.subscribe({
+      error: (err) => {
+        console.error('Error adding audit log', err);
+        finish();
+      },
+      complete: finish,
+    });
+    return done.asObservable();
+  }
+
+  /** Releases whoever waits for a row that was closed while its entry post was in flight. */
+  private settleExit(row: OpenAccessRow): void {
+    row.exitDone?.next();
+    row.exitDone?.complete();
+    row.exitDone = undefined;
+  }
+
+  /** One observable that completes when all of `pending` have (immediately when there is nothing pending). */
+  private allDone(pending: Observable<void>[]): Observable<void> {
+    return pending.length ? forkJoin(pending).pipe(map(() => undefined)) : of(undefined);
   }
 
   /** Drops a row whose entry post failed (nothing was written). */
