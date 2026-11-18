@@ -121,7 +121,19 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
    */
   public checkDateValidation(validationDisplayStatus: boolean): boolean {
     let isDisplayVaidation = false;
-    if ((validationDisplayStatus || this.formControl?.value) && this.formControl?.status === 'INVALID') {
+    const isMandatoryAndEmpty = Utilities.checkMandatoryAndEmpty(
+      this.formControl,
+      this.model,
+      this.fieldID,
+      this.fieldData?.inGrid,
+      this.clikedsaveForm,
+      validationDisplayStatus
+    );
+
+    if (
+      (validationDisplayStatus || this.formControl?.value) &&
+      (this.formControl?.status === 'INVALID' || isMandatoryAndEmpty)
+    ) {
       isDisplayVaidation = true;
     }
 

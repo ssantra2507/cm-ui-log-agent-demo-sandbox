@@ -193,6 +193,35 @@ describe('FormlyDateComponent', () => {
       component.formControl.setErrors(null);
       expect(component.checkDateValidation(false)).toBeFalse();
     });
+
+    describe('mandatory-and-empty bypass (AB#1727122)', () => {
+      beforeEach(() => {
+        Object.defineProperty(component, 'model', {
+          get: () => ({ isMandatory: new Map([['testDate', true]]) }),
+          configurable: true,
+        });
+      });
+
+      it('should return true and force the control invalid when still VALID but mandatory, empty, submitted and save-clicked', () => {
+        component.clikedsaveForm = true;
+        expect(component.formControl.status).toEqual('VALID');
+        expect(component.checkDateValidation(true)).toBeTrue();
+        expect(component.formControl.status).toEqual('INVALID');
+        expect(component.formControl.errors?.required).toBeTrue();
+      });
+
+      it('should return false when Save has not been clicked yet, even if mandatory and empty', () => {
+        component.clikedsaveForm = false;
+        expect(component.checkDateValidation(true)).toBeFalse();
+        expect(component.formControl.status).toEqual('VALID');
+      });
+
+      it('should not bypass when the field already has a value', () => {
+        component.clikedsaveForm = true;
+        component.formControl.setValue('01/15/2024');
+        expect(component.checkDateValidation(true)).toBeFalse();
+      });
+    });
   });
 });
 
