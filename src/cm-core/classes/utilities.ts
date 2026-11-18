@@ -1429,6 +1429,38 @@ export class Utilities {
     }
     formControl.updateValueAndValidity();
   }
+
+  /**
+   * On a freshly-mounted (never-visited) User Fields tab, Save can navigate there before
+   * markRequired() has had a chance to attach Validators.required, so formControl.status can
+   * still read 'VALID' on the first Save (AB#1727122). model.isMandatory is the same Map
+   * markRequired() itself reads - checking it directly here bypasses that attachment race. When
+   * the control is still 'VALID', force-flips it invalid once so the wrapper's "This field is
+   * required" text (which reads formControl.errors.required) stays in sync with the red border.
+   * @param formControl the field's own FormControl
+   * @param model the field's model (same reference markRequired() reads model.isMandatory from)
+   * @param fieldID the field's FieldID
+   * @param inGrid whether the field is inside a grid row (grid fields are excluded, same as markRequired())
+   * @param clikedsaveForm whether this field's own save-click subscription has fired
+   * @param submitDisplayStatus the validationDisplayStatus$ signal passed in from the template
+   * @returns true when the field is mandatory and currently empty
+   */
+  public static checkMandatoryAndEmpty(
+    formControl: AbstractControl,
+    model,
+    fieldID: string,
+    inGrid: boolean,
+    clikedsaveForm: boolean,
+    submitDisplayStatus: boolean
+  ): boolean {
+    const isMandatoryAndEmpty = clikedsaveForm && !inGrid && !!model?.isMandatory?.get(fieldID) && !formControl?.value;
+
+    if (submitDisplayStatus && isMandatoryAndEmpty && formControl?.status === 'VALID') {
+      formControl.setErrors({ required: true });
+    }
+
+    return isMandatoryAndEmpty;
+  }
 }
 
 /**

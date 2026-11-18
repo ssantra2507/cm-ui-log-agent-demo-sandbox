@@ -78,7 +78,6 @@ import { FormlyBaseComponent } from '../formly-base.component';
 export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
   /** validation error */
   public validationError = Utilities.validationError;
-  clikedsaveForm: boolean = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */ gridName: string = '';
@@ -121,13 +120,15 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
    */
   public checkDateValidation(validationDisplayStatus: boolean): boolean {
     let isDisplayVaidation = false;
-    if ((validationDisplayStatus || this.formControl?.value) && this.formControl?.status === 'INVALID') {
+    const isMandatoryAndEmpty = this.isMandatoryAndEmpty(validationDisplayStatus);
+
+    if (
+      (validationDisplayStatus || this.formControl?.value) &&
+      (this.formControl?.status === 'INVALID' || isMandatoryAndEmpty)
+    ) {
       isDisplayVaidation = true;
     }
 
-    if (this.fieldData.inGrid) {
-      isDisplayVaidation = true;
-    }
     return isDisplayVaidation;
   }
 }

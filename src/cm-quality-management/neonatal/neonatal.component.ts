@@ -1129,11 +1129,9 @@ export class NeonatalComponent
     this.submittedInvalid = true;
     if (this.child?.theForm?.invalid) {
       this.isInvalidUF = true;
-      // The enum KEY string ('UserFields'), not the numeric value's toString ('1'): addInvalidTab and
-      // isTabValid('UserFields') — which the template's tab-heading class binding calls — both compare
-      // against the key, so keying by '1' left the User Fields tab heading un-highlighted while the
-      // fields inside it showed errors.
-      this.addInvalidTab(NeonatalTabs[NeonatalTabs.UserFields], 'UserFields');
+      // Don't addInvalidTab('UserFields', 'UserFields') here - processInvalidSave's own
+      // getFirstInvalidField() fallback would then resolve 'UserFields' as a field name via
+      // tabReference.ByField, get undefined, and silently skip the tab-index navigation below.
     }
     // Two passes, as Obstetrics does: the first (displayMessage = false) collects the invalid tabs and
     // fields, the second surfaces the message and focuses the first invalid control — passing the form

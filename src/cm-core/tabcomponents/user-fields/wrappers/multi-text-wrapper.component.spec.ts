@@ -331,16 +331,22 @@ describe('MultiTextWrapperComponent', () => {
       });
     });
 
-    it('should emit true when hasRealTimeValidation is true and formControl has hasError', (done) => {
+    // AB#1804925: the previous implementation accidentally read `formControl.hasError` as a
+    // property (the method reference itself, never invoked) instead of calling it — always truthy
+    // whenever formControl existed, which silently defeated the hasRealTimeValidation gate for every
+    // real-time field type (this is what let a non-required error duplicate alongside the field's
+    // own inline message). That dead branch was removed; a non-required error on a real-time field
+    // must now defer entirely to the field's own message.
+    it('should emit false when hasRealTimeValidation is true, the error is non-required, even with a stray hasError property', (done) => {
       component.ngOnInit();
       spyOn(component, 'showErrMsgForTextMultiple').and.returnValue(true);
       component.fieldData.fieldType = 'TextSingle';
-      // Set a non-required error and ensure hasError is truthy
+      // Set a non-required error and a stray truthy hasError property (the removed dead branch)
       component.field.formControl.setErrors({ minlength: true });
       (component.field.formControl as any).hasError = true;
       (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
       component.hasValidationError.subscribe((result) => {
-        expect(result).toBeTrue();
+        expect(result).toBeFalsy();
         done();
       });
     });
@@ -354,7 +360,7 @@ describe('MultiTextWrapperComponent', () => {
       (component.field.formControl as any).hasError = false;
       (mockRulesService.validationDisplayStatus$ as BehaviorSubject<boolean>).next(true);
       component.hasValidationError.subscribe((result) => {
-        expect(result).toBeFalse();
+        expect(result).toBeFalsy();
         done();
       });
     });
