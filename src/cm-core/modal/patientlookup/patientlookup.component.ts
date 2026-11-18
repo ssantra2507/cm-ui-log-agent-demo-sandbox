@@ -2000,10 +2000,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   spellCheckSet() {
-    let functionCode;
-    this.helpService.routeNo.subscribe((res) => {
-      functionCode = res;
-    });
+    // Read the current value instead of subscribing: this runs from ngOnDestroy after super.ngOnDestroy(),
+    // so a subscription here was never released and piled up on the root BehaviorSubject (AB#1804700).
+    const functionCode = this.helpService.routeNo.value;
     // eslint-disable-next-line @typescript-eslint/dot-notation
     if (this.cmFunction.FunctionCode !== 'FEE' && functionCode === 'FEE' && window['shouldRunSpellcheck'] === false) {
       // eslint-disable-next-line @typescript-eslint/dot-notation

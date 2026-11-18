@@ -1002,6 +1002,8 @@ export class Utilities {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let anyWindow = window as any;
     if (anyWindow?.rapidSpell) {
+      // Drop textboxes left behind by destroyed forms before scanning the page again (AB#1804700).
+      Utilities.pruneDetachedKeyotiTextBoxes();
       if (!anyWindow.rs_AYT) {
         anyWindow.rsw_onRSTextBoxesInit();
       }
@@ -1017,6 +1019,87 @@ export class Utilities {
         if (anyWindow.rapidSpell.ayt_aytEnabled) {
           anyWindow.rapidSpell.ayt_aytEnabled = false;
           anyWindow.rapidSpell.ayt_refreshUnderlines();
+        }
+      }
+    }
+  }
+
+  /**
+   * Release the given textbox ids from RapidSpell. Call from ngOnDestroy for every textarea a component owns.
+   *
+   * RapidSpell keeps each textbox it has scanned in page-global registries (rsw_tbs, rsw_scs, rsw_config,
+   * rsw_ObjsToInit, rsw_MutationObservers) and never removes them. cm-comment ids are unique per instance, so
+   * every form open adds entries, and each one pins its textarea and the whole destroyed form behind it
+   * (AB#1804700). The library's own rsw_unregisterTextBox only covers rsw_tbs (and rsw_scs only when the
+   * indexes line up), so all registries are cleaned here.
+   */
+  public static releaseKeyotiTextBoxes(ids: string[]): void {
+    const idSet = new Set((ids ?? []).filter((id) => !!id));
+    if (idSet.size === 0) {
+      return;
+    }
+    Utilities.removeKeyotiEntries((id) => !!id && idSet.has(id));
+  }
+
+  /** Release every RapidSpell textbox whose element is no longer attached to the page (AB#1804700). */
+  public static pruneDetachedKeyotiTextBoxes(): void {
+    Utilities.removeKeyotiEntries((id, element) => {
+      const node = element instanceof Element ? element : id ? document.getElementById(id) : undefined;
+      // An entry with neither id nor element can't be judged, so it's kept.
+      if (node === undefined) {
+        return false;
+      }
+      return !node?.isConnected;
+    });
+  }
+
+  /** Remove RapidSpell registry entries whose textbox matches `isReleased`. No-op when RapidSpell isn't loaded. */
+  private static removeKeyotiEntries(isReleased: (id: string, element?: unknown) => boolean): void {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rs = window as any;
+    if (!rs?.rapidSpell) {
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const removeFrom = (list: any[], test: (entry: any) => boolean) => {
+      if (!Array.isArray(list)) {
+        return;
+      }
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] && test(list[i])) {
+          list.splice(i, 1);
+        }
+      }
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clearActive = (entry: any) => {
+      if (rs.rsw_activeTextbox === entry) rs.rsw_activeTextbox = null;
+      if (rs.rsw_inProcessTB === entry) rs.rsw_inProcessTB = null;
+      if (rs.rsw_inProcessSC === entry) rs.rsw_inProcessSC = null;
+    };
+
+    removeFrom(rs.rsw_tbs, (tbs) => {
+      const released = isReleased(tbs.shadowTBID, tbs.shadowTB);
+      if (released) clearActive(tbs);
+      return released;
+    });
+    removeFrom(rs.rsw_scs, (sc) => {
+      const released = isReleased(sc.textBoxID, sc.rsw_tbs?.shadowTB);
+      if (released) clearActive(sc);
+      return released;
+    });
+    removeFrom(rs.rsw_ObjsToInit, (tb) => isReleased(tb.shadowTBID, tb.tbs?.shadowTB ?? tb.shadowTB));
+    // rsw_config entries are keyed '<textbox id>_IF'.
+    removeFrom(rs.rsw_config, (config) => {
+      const key = config.values?.[0];
+      return typeof key === 'string' && key.endsWith('_IF') && isReleased(key.slice(0, -3));
+    });
+    const observers = rs.rsw_MutationObservers;
+    if (observers && typeof observers === 'object') {
+      for (const id of Object.keys(observers)) {
+        if (isReleased(id)) {
+          observers[id]?.disconnect?.();
+          delete observers[id];
         }
       }
     }

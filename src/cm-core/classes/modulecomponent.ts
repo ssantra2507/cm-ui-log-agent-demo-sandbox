@@ -374,6 +374,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** The base `storage` listener registered in the constructor (see AB#1804621). Removed in ngOnDestroy. */
   private registeredBaseStorageListener: (event: StorageEvent) => void;
 
+  /** Poll started in ngAfterViewInit until the User Fields child exists; cleared in ngOnDestroy so a form
+   * destroyed before the child renders is not kept alive by the timer forever (AB#1804700). */
+  private userFieldsChildInterval: ReturnType<typeof setInterval> = null;
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValueData(data: any) {
     this.valueData = data;
@@ -949,9 +953,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   ngAfterViewInit(theForm?: UntypedFormGroup, theData?: T) {
     //used setInterval as ViewChild was returing null for some cases
     if (this.submittedInvalid && this.rulesService) {
-      const childInterval = setInterval(() => {
+      clearInterval(this.userFieldsChildInterval);
+      this.userFieldsChildInterval = setInterval(() => {
         if (this.child) {
-          clearInterval(childInterval);
+          clearInterval(this.userFieldsChildInterval);
+          this.userFieldsChildInterval = null;
           //incase of Invalid Save of entry form and re-navigate back from PE run the rules for user fields
           this.rulesService.setValidationDisplayStatus(true);
           this.child.processOnSaveRules();
@@ -999,6 +1005,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Destroy current instance */
   ngOnDestroy() {
     this.spinner?.hide();
+    clearInterval(this.userFieldsChildInterval);
+    this.userFieldsChildInterval = null;
     window.removeEventListener('storage', this.storageListener);
     window.removeEventListener('storage', this.registeredBaseStorageListener);
 
