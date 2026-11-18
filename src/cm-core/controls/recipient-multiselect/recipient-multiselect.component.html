@@ -1,20 +1,17 @@
 <div class="recipient-multiselect">
   <label class="field-label" [class.required]="required()">{{ label() }}</label>
 
-  <!-- multi-select lookup, same as cm-dictionarymultr last row (dictionarymultr.component.ts:638) -->
-  <cm-text
-    [formControl]="searchText"
+  <cm-dictionary
+    dictionary="UserDefn"
+    filterParameter="UserDefnUsers"
+    [fieldLabelText]="label()"
+    [oidIgnoreList]="selectedIds()"
+    [dictionaryFilter]="selectedIds()"
+    [formControl]="selectedTerm"
+    (changed)="onRecipientSelected($event)"
+    maxToReturn="10000"
     [cmclass]="invalid() && selectedRecipients().length === 0 ? 'form-icon-field-invalid' : ''"
-    (keyPressed)="onSearchKeyPressed($event)"
-  ></cm-text>
-  <!-- same trigger markup as cm-dictionary (dictionary.component.html:68-74) -->
-  <button
-    type="button"
-    class="fa fa-search form-icon mt-n4"
-    (click)="openRecipientLookup()"
-    [attr.aria-label]="'Search ' + label()"
-    tabindex="-1"
-  ></button>
+  ></cm-dictionary>
 
   @if (selectedRecipients().length > 0) {
   <div class="count-text">{{ selectedRecipients().length }} selected</div>

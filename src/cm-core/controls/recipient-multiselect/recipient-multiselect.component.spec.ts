@@ -2,26 +2,31 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, forwardRef, Input, Out
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { of, Subject } from 'rxjs';
+import { of } from 'rxjs';
 
+import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { Recipient, RecipientMultiselectComponent } from './recipient-multiselect.component';
 
-// minimal cm-text stand-in so [formControl] has a value accessor
+// minimal cm-dictionary stand-in so [formControl] has a value accessor
 @Component({
-  selector: 'cm-text',
+  selector: 'cm-dictionary',
   standalone: true,
   template: '',
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CmTextStubComponent), multi: true }],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => CmDictionaryStubComponent), multi: true }],
 })
-class CmTextStubComponent implements ControlValueAccessor {
+class CmDictionaryStubComponent implements ControlValueAccessor {
+  @Input() dictionary: string;
+  @Input() filterParameter: string;
+  @Input() fieldLabelText: string;
+  @Input() oidIgnoreList: number[];
+  @Input() dictionaryFilter: number[];
+  @Input() maxToReturn: string;
   @Input() cmclass = '';
-  @Output() keyPressed = new EventEmitter<KeyboardEvent>();
+  @Output() changed = new EventEmitter<DictTerm>();
   writeValue(): void {}
   registerOnChange(): void {}
   registerOnTouched(): void {}
@@ -30,8 +35,6 @@ class CmTextStubComponent implements ControlValueAccessor {
 describe('RecipientMultiselectComponent', () => {
   let component: RecipientMultiselectComponent;
   let fixture: ComponentFixture<RecipientMultiselectComponent>;
-  let modalService: jasmine.SpyObj<BsModalService>;
-  let onHide: Subject<unknown>;
   let emitted: Recipient[][];
   let emailById: Record<number, boolean>;
 
@@ -48,6 +51,8 @@ describe('RecipientMultiselectComponent', () => {
     hasEmail,
   });
 
+  const term = (OID: number | string, Name: string): DictTerm => ({ OID, Name }) as unknown as DictTerm;
+
   const q = <T extends HTMLElement = HTMLElement>(selector: string): T =>
     fixture.nativeElement.querySelector(selector) as T;
   const qAll = (selector: string): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll(selector));
@@ -57,21 +62,10 @@ describe('RecipientMultiselectComponent', () => {
     fixture.detectChanges();
   };
 
-  const cmText = (): CmTextStubComponent =>
-    fixture.debugElement.query(By.directive(CmTextStubComponent)).componentInstance as CmTextStubComponent;
-
-  const mockModal = (content: unknown): BsModalRef => {
-    const ref = { content, onHide } as unknown as BsModalRef;
-    modalService.show.and.returnValue(ref);
-    return ref;
-  };
-
-  const initialState = (): Record<string, unknown> =>
-    modalService.show.calls.mostRecent().args[1]?.initialState as Record<string, unknown>;
+  const dict = (): CmDictionaryStubComponent =>
+    fixture.debugElement.query(By.directive(CmDictionaryStubComponent)).componentInstance as CmDictionaryStubComponent;
 
   beforeEach(async () => {
-    modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show']);
-    onHide = new Subject<unknown>();
     emitted = [];
     emailById = {};
 
@@ -85,14 +79,13 @@ describe('RecipientMultiselectComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RecipientMultiselectComponent],
       providers: [
-        { provide: BsModalService, useValue: modalService },
         { provide: ScheduleReportingService, useValue: scheduleReportingService },
         { provide: AuthenticationService, useValue: authService },
         { provide: CoreService, useValue: coreService },
       ],
     })
       .overrideComponent(RecipientMultiselectComponent, {
-        set: { imports: [ReactiveFormsModule, CmTextStubComponent], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+        set: { imports: [ReactiveFormsModule, CmDictionaryStubComponent], schemas: [CUSTOM_ELEMENTS_SCHEMA] },
       })
       .compileComponents();
 
@@ -111,16 +104,15 @@ describe('RecipientMultiselectComponent', () => {
       expect(component.initialRecipients()).toBeNull();
       expect(component.selectedRecipients()).toEqual([]);
       expect(component.selectedIds()).toEqual([]);
-      expect(component.searchText.value).toBe('');
+      expect(component.selectedTerm.value).toBeNull();
       expect(q('.recipients-list')).toBeNull();
       expect(q('.count-text')).toBeNull();
     });
 
-    it('renders label, required marker and search button aria label', () => {
+    it('renders label and required marker', () => {
       setInputs({ label: 'Send to' });
       expect(q('.field-label').textContent?.trim()).toBe('Send to');
       expect(q('.field-label').classList).toContain('required');
-      expect(q('button').getAttribute('aria-label')).toBe('Search Send to');
     });
 
     it('omits the required marker when not required', () => {
@@ -128,12 +120,45 @@ describe('RecipientMultiselectComponent', () => {
       expect(q('.field-label').classList).not.toContain('required');
     });
 
-    it('passes the invalid class to cm-text only when invalid and nothing is selected', () => {
-      expect(cmText().cmclass).toBe('');
+    it('configures cm-dictionary for the users dictionary', () => {
+      setInputs({ label: 'Send to' });
+      expect(dict().dictionary).toBe('UserDefn');
+      expect(dict().filterParameter).toBe('UserDefnUsers');
+      expect(dict().fieldLabelText).toBe('Send to');
+      expect(dict().maxToReturn).toBe('10000');
+    });
+
+    it('passes the invalid class only when invalid and nothing is selected', () => {
+      expect(dict().cmclass).toBe('');
       setInputs({ invalid: true });
-      expect(cmText().cmclass).toBe('form-icon-field-invalid');
+      expect(dict().cmclass).toBe('form-icon-field-invalid');
       setInputs({ initialRecipients: [recipient(1, 'Doe, Jane')] });
-      expect(cmText().cmclass).toBe('');
+      expect(dict().cmclass).toBe('');
+    });
+  });
+
+  describe('already-selected recipients', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    it('passes selected ids to both the typeahead and lookup ignore lists', () => {
+      expect(dict().oidIgnoreList).toEqual([]);
+      expect(dict().dictionaryFilter).toEqual([]);
+
+      setInputs({ initialRecipients: [recipient(1, 'Doe, Jane'), recipient(2, 'Roe, Rick')] });
+
+      expect(dict().oidIgnoreList).toEqual([1, 2]);
+      expect(dict().dictionaryFilter).toEqual([1, 2]);
+    });
+
+    it('updates the ignore lists after a recipient is added and removed', () => {
+      dict().changed.emit(term(7, 'Ann'));
+      fixture.detectChanges();
+      expect(dict().dictionaryFilter).toEqual([7]);
+
+      component.onRemoveRecipient(7);
+      fixture.detectChanges();
+      expect(dict().dictionaryFilter).toEqual([]);
+      expect(dict().oidIgnoreList).toEqual([]);
     });
   });
 
@@ -153,6 +178,8 @@ describe('RecipientMultiselectComponent', () => {
       expect(scheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(5);
       expect(component.selectedRecipients()).toEqual([recipient(5, 'Current, User', true)]);
       expect(emitted).toEqual([[recipient(5, 'Current, User', true)]]);
+      fixture.detectChanges();
+      expect(dict().dictionaryFilter).toEqual([5]);
     });
 
     it('skips the default recipient when the user name does not resolve', () => {
@@ -206,149 +233,62 @@ describe('RecipientMultiselectComponent', () => {
     });
   });
 
-  describe('openRecipientLookup', () => {
+  describe('onRecipientSelected', () => {
     beforeEach(() => fixture.detectChanges());
 
-    it('opens a multi-select UserDefn lookup with picked recipients ignored', () => {
-      mockModal({});
-      setInputs({ label: 'Send to', initialRecipients: [recipient(1, 'Doe, Jane'), recipient(2, 'Roe, Rick')] });
-      component.searchText.setValue('  smi  ');
-
-      component.openRecipientLookup();
-
-      expect(modalService.show).toHaveBeenCalledTimes(1);
-      const [comp, options] = modalService.show.calls.mostRecent().args;
-      expect(comp).toBe(DictLookupComponent);
-      expect(options?.class).toBe('dictionary-lookup-modal');
-      expect(options?.animated).toBeFalse();
-      expect(initialState()).toEqual(
-        jasmine.objectContaining({
-          dictionary: DictionaryEnum.UserDefn,
-          fieldLabelText: 'Send to',
-          seedValue: 'smi',
-          selectionMode: 'multiple',
-          searchSelectors: ['Code', 'Description'],
-          ignoreList: [1, 2],
-          filterParameter: 'UserDefnUsers',
-        })
-      );
+    it('ignores a null term', () => {
+      component.onRecipientSelected(null);
+      expect(scheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
+      expect(emitted).toEqual([]);
     });
 
-    it('passes a null seed when the search text is blank', () => {
-      mockModal({});
-      component.searchText.setValue('   ');
-      component.openRecipientLookup();
-      expect(initialState()['seedValue']).toBeNull();
+    it('ignores a term without an OID', () => {
+      component.onRecipientSelected(term(0, 'Zero'));
+      expect(scheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
     });
 
-    it('passes a null seed when the search text is null', () => {
-      mockModal({});
-      component.searchText.setValue(null);
-      component.openRecipientLookup();
-      expect(initialState()['seedValue']).toBeNull();
-    });
-
-    it('appends every picked recipient with its own email flag', () => {
-      mockModal({ selectedData: [{ OID: '7', Name: 'Ann' }, { OID: 8, Name: 'Bob' }] });
+    it('adds a new recipient with its email flag, clears the field and emits', () => {
       emailById[7] = true;
-      setInputs({ initialRecipients: [recipient(1, 'Doe, Jane')] });
-      emitted = [];
-      component.searchText.setValue('an');
+      component.selectedTerm.setValue(term(7, 'Ann'));
 
-      component.openRecipientLookup();
-      onHide.next(undefined);
+      component.onRecipientSelected(term(7, 'Ann'));
       fixture.detectChanges();
 
-      expect(scheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith('7');
-      expect(scheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(8);
-      expect(component.selectedRecipients()).toEqual([
-        recipient(1, 'Doe, Jane'),
-        recipient(7, 'Ann', true),
-        recipient(8, 'Bob', false),
-      ]);
-      expect(component.searchText.value).toBe('');
-      expect(emitted).toEqual([component.selectedRecipients()]);
-      expect(q('.count-text').textContent?.trim()).toBe('3 selected');
+      expect(scheduleReportingService.userDefnCheckMailID).toHaveBeenCalledOnceWith(7);
+      expect(component.selectedRecipients()).toEqual([recipient(7, 'Ann', true)]);
+      expect(component.selectedTerm.value).toBeNull();
+      expect(emitted).toEqual([[recipient(7, 'Ann', true)]]);
+      expect(q('.count-text').textContent?.trim()).toBe('1 selected');
     });
 
-    it('skips already-selected recipients and rows without an OID', () => {
-      mockModal({ selectedData: [{ OID: '1', Name: 'Doe, Jane' }, { OID: 0, Name: 'Zero' }, null, { OID: 9, Name: 'Cy' }] });
-      setInputs({ initialRecipients: [recipient(1, 'Doe, Jane')] });
-
-      component.openRecipientLookup();
-      onHide.next(undefined);
-
-      expect(scheduleReportingService.userDefnCheckMailID).toHaveBeenCalledOnceWith(9);
-      expect(component.selectedIds()).toEqual([1, 9]);
+    it('records no-email recipients as not sending email', () => {
+      component.onRecipientSelected(term(8, 'Bob'));
+      expect(component.selectedRecipients()).toEqual([recipient(8, 'Bob', false)]);
     });
 
-    it('does nothing when every picked row is already selected', () => {
-      mockModal({ selectedData: [{ OID: 1, Name: 'Doe, Jane' }] });
+    it('rejects a duplicate by numeric OID and clears the field', () => {
       setInputs({ initialRecipients: [recipient(1, 'Doe, Jane')] });
       emitted = [];
+      component.selectedTerm.setValue(term(1, 'Doe, Jane'));
 
-      component.openRecipientLookup();
-      onHide.next(undefined);
+      component.onRecipientSelected(term(1, 'Doe, Jane'));
 
       expect(scheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
+      expect(component.selectedTerm.value).toBeNull();
+      expect(component.selectedIds()).toEqual([1]);
       expect(emitted).toEqual([]);
     });
 
-    it('does nothing when the lookup closes without a selection', () => {
-      mockModal({ selectedData: [] });
-      component.searchText.setValue('keep');
-      component.openRecipientLookup();
-      onHide.next(undefined);
-      expect(component.selectedRecipients()).toEqual([]);
-      expect(component.searchText.value).toBe('keep');
-      expect(emitted).toEqual([]);
-    });
-
-    it('does nothing when the modal has no content', () => {
-      mockModal(undefined);
-      component.openRecipientLookup();
-      onHide.next(undefined);
+    it('rejects a duplicate when the term OID is a string', () => {
+      setInputs({ initialRecipients: [recipient(1, 'Doe, Jane')] });
+      component.onRecipientSelected(term('1', 'Doe, Jane'));
       expect(scheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
-      expect(emitted).toEqual([]);
+      expect(component.selectedIds()).toEqual([1]);
     });
 
-    it('only handles the first hide event', () => {
-      mockModal({ selectedData: [{ OID: 7, Name: 'Ann' }] });
-      component.openRecipientLookup();
-      onHide.next(undefined);
-      onHide.next(undefined);
-      expect(emitted.length).toBe(1);
-      expect(component.selectedIds()).toEqual([7]);
-    });
-
-    it('is triggered by the search button', () => {
-      mockModal({});
-      q('button').click();
-      expect(modalService.show).toHaveBeenCalledTimes(1);
-    });
-
-    it('is triggered by Enter from cm-text and prevents the default action', () => {
-      mockModal({});
-      const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
-      cmText().keyPressed.emit(event);
-      expect(modalService.show).toHaveBeenCalledTimes(1);
-      expect(event.defaultPrevented).toBeTrue();
-    });
-
-    it('is not triggered by other keys from cm-text', () => {
-      mockModal({});
-      const event = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
-      cmText().keyPressed.emit(event);
-      expect(modalService.show).not.toHaveBeenCalled();
-      expect(event.defaultPrevented).toBeFalse();
-    });
-
-    it('onSearchKeyPressed opens the lookup only for Enter', () => {
-      mockModal({});
-      component.onSearchKeyPressed(new KeyboardEvent('keydown', { key: 'Tab' }));
-      expect(modalService.show).not.toHaveBeenCalled();
-      component.onSearchKeyPressed(new KeyboardEvent('keydown', { key: 'Enter' }));
-      expect(modalService.show).toHaveBeenCalledTimes(1);
+    it('is triggered by the cm-dictionary changed event', () => {
+      dict().changed.emit(term(9, 'Cy'));
+      expect(component.selectedIds()).toEqual([9]);
     });
   });
 

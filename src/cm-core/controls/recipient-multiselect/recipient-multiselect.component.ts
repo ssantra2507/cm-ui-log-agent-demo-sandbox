@@ -15,12 +15,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { BsModalService } from 'ngx-bootstrap/modal';
-import { forkJoin, take } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/public-api';
 
@@ -45,7 +42,6 @@ export class RecipientMultiselectComponent {
   private authService = inject(AuthenticationService);
   private coreService = inject(CoreService);
   private destroyRef = inject(DestroyRef);
-  private modalService = inject(BsModalService);
 
   public label = input<string>('Recipients');
   public required = input<boolean>(true);
@@ -57,7 +53,7 @@ export class RecipientMultiselectComponent {
 
   public selectedRecipients = signal<Recipient[]>([]);
   public selectedIds = computed(() => this.selectedRecipients().map((r) => r.id));
-  public searchText = new FormControl<string>('');
+  public selectedTerm = new FormControl<DictTerm>(null);
 
   private recipientsInitialized = false;
   // undefined = first run (never seen a value yet)
@@ -107,50 +103,20 @@ export class RecipientMultiselectComponent {
     });
   }
 
-  public openRecipientLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.UserDefn,
-        fieldLabelText: this.label(),
-        seedValue: this.searchText.value?.trim() || null,
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        // greys already-picked recipients (dictlookup.component.ts isIgnored)
-        ignoreList: this.selectedIds(),
-        filterParameter: 'UserDefnUsers',
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    const ref = this.modalService.show(DictLookupComponent, modalOptions);
+  public onRecipientSelected(term: DictTerm): void {
+    if (!term?.OID) return;
 
-    ref.onHide.pipe(take(1)).subscribe(() => {
-      const ids = this.selectedIds().map(Number);
-      const picked = ((ref.content?.selectedData ?? []) as DictTerm[]).filter(
-        (term) => term?.OID && !ids.includes(Number(term.OID))
-      );
-      if (!picked.length) return;
+    if (this.selectedIds().includes(Number(term.OID)) || this.selectedIds().includes(term.OID)) {
+      this.selectedTerm.setValue(null, { emitEvent: false });
+      return;
+    }
 
-      forkJoin(picked.map((term) => this.scheduleReportingService.userDefnCheckMailID(term.OID)))
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((emailFlags: boolean[]) => {
-          const added: Recipient[] = picked.map((term, i) => ({
-            id: Number(term.OID),
-            name: term.Name,
-            sendEmail: emailFlags[i],
-            hasEmail: emailFlags[i],
-          }));
-          this.selectedRecipients.update((current) => [...current, ...added]);
-          this.searchText.setValue('', { emitEvent: false });
-          this.recipientsChanged.emit(this.selectedRecipients());
-        });
+    this.scheduleReportingService.userDefnCheckMailID(term.OID).subscribe((hasEmail: boolean) => {
+      const newRecipient: Recipient = { id: term.OID, name: term.Name, sendEmail: hasEmail, hasEmail };
+      this.selectedRecipients.update((current) => [...current, newRecipient]);
+      this.selectedTerm.setValue(null, { emitEvent: false });
+      this.recipientsChanged.emit(this.selectedRecipients());
     });
-  }
-
-  public onSearchKeyPressed(event: KeyboardEvent): void {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    this.openRecipientLookup();
   }
 
   public onRemoveRecipient(id: number): void {
