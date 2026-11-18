@@ -65,6 +65,16 @@ import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
 import { CMValidators } from './validators';
 import { getTabHeading } from './tab-heading';
+
+/**
+ * `shouldReuseRoute` for forms that need a fresh component per navigation. Assign this rather than an inline
+ * `() => false`: the root Router keeps whatever function was assigned last, and an arrow created inside a
+ * method shares that method's closure scope — which holds `this` whenever any other callback there uses it —
+ * so the Router kept the closed form (and its whole view) alive until the next form replaced it (AB#1804700).
+ */
+// Module-level arrow: it closes over module scope only, never a component instance.
+export const neverReuseRoute = (): boolean => false;
+
 /** A abstract class for ModuleComponents. Must be a superclass for all pages. */
 @Component({
   standalone: false,
@@ -377,6 +387,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Poll started in ngAfterViewInit until the User Fields child exists; cleared in ngOnDestroy so a form
    * destroyed before the child renders is not kept alive by the timer forever (AB#1804700). */
   private userFieldsChildInterval: ReturnType<typeof setInterval> = null;
+
+  /** Set in ngOnDestroy. Async init (beforeOnInit, async ngOnInit overrides) checks it after each await so
+   * a form closed mid-load doesn't subscribe to root services after teardown (AB#1804700). */
+  protected isDestroyed = false;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setValueData(data: any) {
@@ -1004,6 +1018,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Destroy current instance */
   ngOnDestroy() {
+    this.isDestroyed = true;
     this.spinner?.hide();
     clearInterval(this.userFieldsChildInterval);
     this.userFieldsChildInterval = null;
@@ -2303,7 +2318,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Peforms necessary steps at the beginning of OnInit() */
   protected async beforeOnInit() {
-    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.router.routeReuseStrategy.shouldReuseRoute = neverReuseRoute;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
@@ -2357,6 +2372,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.patient = await this.patientService.getPatDemo(this.patientOID, this.encounterOID).toPromise();
       this.patient.Info.EpisodeOID = this.episodeOID;
       this.functionDefinition = await this.coreService.getFunctionDefn(this.functionCode).toPromise();
+    }
+
+    // Closed while the awaits above were pending: don't wire the footer/pill listener or load data
+    // into a destroyed form — its subSink is already released, so nothing would unsubscribe them.
+    if (this.isDestroyed) {
+      return;
     }
 
     this.updateMyFooter({ componentKey });

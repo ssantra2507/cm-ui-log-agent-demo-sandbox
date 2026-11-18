@@ -306,6 +306,11 @@ export class NeonatalComponent
     // registers/restores the pill, wires pillCloseEvent -> cancelForm and, on a fresh launch,
     // calls loadTheData().
     await this.beforeOnInit();
+    // Closed (Cancel/Close/pill X) while beforeOnInit was awaiting: ngOnDestroy has already run, so the
+    // lockIdEvent subscription below would never be released and would pin this form (AB#1804700).
+    if (this.isDestroyed) {
+      return;
+    }
 
     this.moduleInfo = {
       functionCode: this.functionCode,
@@ -441,6 +446,17 @@ export class NeonatalComponent
     this.countEffect?.destroy();
     this.lockIdSubscription?.unsubscribe();
     super.ngOnDestroy();
+    // ngx-bootstrap keeps the last element focused before a modal opened (e.g. Link Mother / Cancel).
+    Utilities.releaseModalFocusElement(this.modalService);
+    // Release every RapidSpell textbox (and the active/previous/context-menu pointers to it) this form left
+    // behind, once Angular has removed its DOM. Passed by reference, so the timer holds no closure over `this`.
+    setTimeout(Utilities.pruneDetachedKeyotiTextBoxes, 0);
+    // Drop stored modal/view references once the base has hidden and used them, so a stray outside reference
+    // to this instance can't also keep the modal content or the tabset/document views alive.
+    this.messageRef = null;
+    this.attachModalRef = null;
+    this.formTabs = null;
+    this.generateDocumentsComponent = null;
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
@@ -477,9 +493,12 @@ export class NeonatalComponent
       next: (message: string) => {
         if (message) {
           this.spinner?.hide();
+          // take(1): openMessage returns the long-lived modal-service onHide emitter (AB#1804700).
           this.subSink.sink = this.openMessage('Midas', message, MessageIcon.warning, [
             { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
-          ]).subscribe(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
+          ])
+            .pipe(take(1))
+            .subscribe(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
           return;
         }
         this.getNeonatalFromDB();
@@ -876,11 +895,14 @@ export class NeonatalComponent
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
           { text: 'Save', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
         ]
-      ).subscribe(() => {
-        if (this.messageRef?.content?.value === 'Save') {
-          this.saveForm(false);
-        }
-      });
+      )
+        // take(1): without it this stayed on the modal-service onHide and re-ran on every later modal close.
+        .pipe(take(1))
+        .subscribe(() => {
+          if (this.messageRef?.content?.value === 'Save') {
+            this.saveForm(false);
+          }
+        });
       return;
     }
     this.traverseToOB();
@@ -918,23 +940,26 @@ export class NeonatalComponent
    */
   public showRecordIsLockedMessage(lockMessage?: string): void {
     const message = lockMessage || 'The record is open in entry mode by another user and cannot be edited.';
-    const lockSubscription: Subscription = this.openMessage('Record is Locked', message, MessageIcon.warning, [
+    // take(1) + subSink instead of a self-unsubscribe: also released if the form is destroyed while the
+    // message is open, so it can't navigate/cancel later from the long-lived modal service (AB#1804700).
+    this.subSink.sink = this.openMessage('Record is Locked', message, MessageIcon.warning, [
       { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
       { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
-    ]).subscribe(() => {
-      lockSubscription?.unsubscribe();
-      if (this.messageRef?.content?.value === 'oaro') {
-        // Re-navigate on the inquiry code, which takes no lock.
-        this.router.navigate([
-          CMFunctionsTree.Neonatal.DefaultRoute,
-          CMFunctionsTree.Neonatal.IDView,
-          this.patientOID,
-          this.encounterOID,
-        ]);
-      } else {
-        this.cancelForm(this.theForm, this.theData, this.accessLog, true);
-      }
-    });
+    ])
+      .pipe(take(1))
+      .subscribe(() => {
+        if (this.messageRef?.content?.value === 'oaro') {
+          // Re-navigate on the inquiry code, which takes no lock.
+          this.router.navigate([
+            CMFunctionsTree.Neonatal.DefaultRoute,
+            CMFunctionsTree.Neonatal.IDView,
+            this.patientOID,
+            this.encounterOID,
+          ]);
+        } else {
+          this.cancelForm(this.theForm, this.theData, this.accessLog, true);
+        }
+      });
   }
 
   // ---------------------------------------------------------------------------

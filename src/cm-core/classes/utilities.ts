@@ -1041,6 +1041,20 @@ export class Utilities {
     Utilities.removeKeyotiEntries((id) => !!id && idSet.has(id));
   }
 
+  /**
+   * Drop ngx-bootstrap BsModalService's cached focus element. `show()` stores `document.activeElement` in the
+   * private `_focusEl` so `hide()` can refocus it, but never clears it afterwards. After a form closes, the
+   * service still holds that form's button (Add Newborn, Cancel, lookup...), and that detached node keeps the
+   * whole destroyed form's DOM and component alive (AB#1804700). Call from ngOnDestroy. It only clears the
+   * reference when no modal is open, so a pending focus restore is never lost.
+   */
+  public static releaseModalFocusElement(modalService: { getModalsCount(): number }): void {
+    const service = modalService as unknown as { _focusEl?: Element | null };
+    if (service && modalService.getModalsCount() === 0 && '_focusEl' in service) {
+      service._focusEl = null;
+    }
+  }
+
   /** Release every RapidSpell textbox whose element is no longer attached to the page (AB#1804700). */
   public static pruneDetachedKeyotiTextBoxes(): void {
     Utilities.removeKeyotiEntries((id, element) => {
@@ -1072,22 +1086,32 @@ export class Utilities {
       }
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const clearActive = (entry: any) => {
-      if (rs.rsw_activeTextbox === entry) rs.rsw_activeTextbox = null;
-      if (rs.rsw_inProcessTB === entry) rs.rsw_inProcessTB = null;
-      if (rs.rsw_inProcessSC === entry) rs.rsw_inProcessSC = null;
-    };
+    const isReleasedTbs = (tbs: any) => !!tbs && isReleased(tbs.shadowTBID, tbs.shadowTB);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isReleasedSc = (sc: any) => !!sc && isReleased(sc.textBoxID, sc.rsw_tbs?.shadowTB);
 
-    removeFrom(rs.rsw_tbs, (tbs) => {
-      const released = isReleased(tbs.shadowTBID, tbs.shadowTB);
-      if (released) clearActive(tbs);
-      return released;
-    });
-    removeFrom(rs.rsw_scs, (sc) => {
-      const released = isReleased(sc.textBoxID, sc.rsw_tbs?.shadowTB);
-      if (released) clearActive(sc);
-      return released;
-    });
+    removeFrom(rs.rsw_tbs, isReleasedTbs);
+    removeFrom(rs.rsw_scs, isReleasedSc);
+
+    // Single-value globals that also hold a textbox wrapper (and so its textarea and the closed form behind it).
+    // Each one is checked against its own textbox rather than against what this call removed, so a pointer to an
+    // entry dropped by an earlier release/prune is still cleared.
+    if (isReleasedTbs(rs.rsw_activeTextbox)) rs.rsw_activeTextbox = null;
+    // Set to the old active textbox on every focus change (RapidSpell-AYT.js:2900), i.e. the comment the user was
+    // in before the current one — left alone, this kept one detached cm-comment alive after its form closed.
+    if (isReleasedTbs(rs.rsw_previouslyActiveTextbox)) rs.rsw_previouslyActiveTextbox = null;
+    if (isReleasedTbs(rs.rsw_inProcessTB)) rs.rsw_inProcessTB = null;
+    if (isReleasedSc(rs.rsw_inProcessSC)) rs.rsw_inProcessSC = null;
+    // The last right-click suggestions menu (RapidSpell-AYT.js:2675) keeps its textbox, and
+    // rsw_lastRightClickedError (:2597) keeps the misspelling span inside that textbox's overlay.
+    const errorElement = rs.rsw_lastRightClickedError as Element;
+    const errorIsStale = !!errorElement && (!errorElement.isConnected || !errorElement.ownerDocument?.defaultView);
+    if (isReleasedTbs(rs.rsw_contextMenu?.textBox)) {
+      rs.rsw_contextMenu = null;
+      rs.rsw_lastRightClickedError = null;
+    } else if (errorIsStale) {
+      rs.rsw_lastRightClickedError = null;
+    }
     removeFrom(rs.rsw_ObjsToInit, (tb) => isReleased(tb.shadowTBID, tb.tbs?.shadowTB ?? tb.shadowTB));
     // rsw_config entries are keyed '<textbox id>_IF'.
     removeFrom(rs.rsw_config, (config) => {
