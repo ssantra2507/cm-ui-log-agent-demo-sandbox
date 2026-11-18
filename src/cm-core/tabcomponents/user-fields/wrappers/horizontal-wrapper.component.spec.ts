@@ -347,7 +347,7 @@ describe('HorizontalWrapperComponent', () => {
 
     it('should emit true for non-real-time-validation field types when validationDisplayStatus is true', (done) => {
       component.ngOnInit();
-      component.fieldData.fieldType = BaseFieldTypes.DateField;
+      component.fieldData.fieldType = BaseFieldTypes.Categorical;
       component.fieldData.isDisplayValidation = false;
       component.field.formControl.setErrors({ someError: true });
       mockRulesService.validationDisplayStatus$.next(true);
@@ -357,7 +357,41 @@ describe('HorizontalWrapperComponent', () => {
       });
     });
 
-    it('should handle real-time validation field with hasError property', (done) => {
+    // AB#1804925: DateField was added to hasRealTimeValidation() (FormlyDateComponent already renders
+    // its own inline error span, same as TextSingle/Numeric/TimeField) — a non-required error on a
+    // real-time-validation field type must now defer to that field's own message instead of also
+    // showing the generic wrapper text, or the same error renders twice (the exact duplicate-"Invalid
+    // date" bug this covers).
+    it('should emit false for a non-required error on a real-time-validation field type (no duplicate message)', (done) => {
+      component.ngOnInit();
+      component.fieldData.fieldType = BaseFieldTypes.DateField;
+      component.fieldData.isDisplayValidation = false;
+      component.field.formControl.setErrors({ dateSyntax: true });
+      mockRulesService.validationDisplayStatus$.next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeFalsy();
+        done();
+      });
+    });
+
+    it('should still emit true for a required error on a real-time-validation field type', (done) => {
+      component.ngOnInit();
+      component.fieldData.fieldType = BaseFieldTypes.DateField;
+      component.fieldData.isDisplayValidation = false;
+      component.field.formControl.setErrors({ required: true });
+      mockRulesService.validationDisplayStatus$.next(true);
+      component.hasValidationError.subscribe((result) => {
+        expect(result).toBeTrue();
+        done();
+      });
+    });
+
+    // The previous implementation accidentally read `formControl.hasError` as a property (the
+    // method reference itself, never invoked) instead of calling it — always truthy whenever
+    // formControl existed, which silently defeated the hasRealTimeValidation gate above for every
+    // field type. That dead branch was removed; a stray `hasError` property on the control must no
+    // longer influence the result.
+    it('should ignore a stray truthy hasError property on the control (removed dead branch)', (done) => {
       component.ngOnInit();
       component.fieldData.fieldType = BaseFieldTypes.TextSingle;
       component.fieldData.isDisplayValidation = false;
@@ -365,7 +399,7 @@ describe('HorizontalWrapperComponent', () => {
       (component.field.formControl as any).hasError = true;
       mockRulesService.validationDisplayStatus$.next(true);
       component.hasValidationError.subscribe((result) => {
-        expect(result).toBeTrue();
+        expect(result).toBeFalsy();
         done();
       });
     });

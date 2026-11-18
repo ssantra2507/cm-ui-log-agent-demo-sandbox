@@ -201,8 +201,7 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
         this.showErrMsgForCommentAndWordProcessing() &&
         // real-time validation errors are shown during data entry via formly-text component with exception of 'field required'
         (!hasRealTimeValidation(this.fieldData.fieldType) ||
-          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required) ||
-          this.field?.formControl?.hasError) &&
+          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required)) &&
         (validationDisplayStatus ||
           (this.field.formControl.value && this.fieldData.isDisplayValidation && validationDisplayStatus === false))
       );
