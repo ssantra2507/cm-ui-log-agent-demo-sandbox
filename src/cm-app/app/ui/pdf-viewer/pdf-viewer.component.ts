@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnDestroy, OnInit, ViewEncapsulation, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
@@ -28,9 +28,26 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
-export class PdfViewerComponent implements OnInit {
+export class PdfViewerComponent implements OnInit, OnDestroy {
   pdfSrc;
   fileId;
+  private sessionID = '';
+
+  private readonly storageListener = (event: StorageEvent): void => {
+    if (event.key !== 'doc-viewer-session') return;
+    const loggedOutSession = parseInt(localStorage.getItem('LOGOUT_SESSION'), 10);
+    if (this.sessionID && loggedOutSession === parseInt(this.sessionID, 10)) {
+      this.subSink.unsubscribe();
+      this.spinner.hide();
+      this.openMessage(
+        '',
+        'Your session has expired. Please close this tab.',
+        MessageIcon.error,
+        [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
+        true
+      );
+    }
+  };
   /**
    * True until the first page is actually PAINTED, not merely downloaded — it is what keeps the spinner up.
    *
@@ -66,6 +83,7 @@ export class PdfViewerComponent implements OnInit {
     this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
+    window.addEventListener('storage', this.storageListener);
     this.route.queryParamMap.subscribe((params) => {
       // Per emission, not once in ngOnInit: a params change starts a whole new load, which needs its own
       // spinner and must not inherit the previous document's "already painted" state.
@@ -74,6 +92,10 @@ export class PdfViewerComponent implements OnInit {
       this.hasPdf = false;
       this.fileId = params.get('id');
       this.fileName = params.get('name');
+      // Claim the one-time nonce: read the real sessionID then immediately delete the entry.
+      const sessionTokenKey = params.get('sessionTokenKey') || '';
+      this.sessionID = sessionTokenKey ? (localStorage.getItem(sessionTokenKey) ?? '') : '';
+      if (sessionTokenKey) localStorage.removeItem(sessionTokenKey);
       const filePath = params.get('filePath');
       const schedOid = params.get('schedOid');
       const schedGroupOid = params.get('schedGroupOid');
@@ -140,6 +162,11 @@ export class PdfViewerComponent implements OnInit {
       }
     });
   }
+  ngOnDestroy(): void {
+    window.removeEventListener('storage', this.storageListener);
+    this.subSink.unsubscribe();
+  }
+
   onPagesLoaded(event) {
     this.numOfDocuments = event.pagesCount;
     // A document that reports no pages will never raise `pageRendered`, so nothing would ever clear the
