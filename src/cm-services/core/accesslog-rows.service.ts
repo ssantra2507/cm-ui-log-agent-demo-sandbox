@@ -213,7 +213,9 @@ export class AccessLogRowsService {
 
   /** One observable that completes when all of `pending` have (immediately when there is nothing pending). */
   private allDone(pending: Observable<void>[]): Observable<void> {
-    return pending.length ? forkJoin(pending).pipe(map(() => undefined)) : of(undefined);
+    return pending.length
+      ? (forkJoin(pending) as Observable<unknown[]>).pipe(map((): void => undefined))
+      : of(undefined);
   }
 
   /** Drops a row whose entry post failed (nothing was written). */
