@@ -13,11 +13,12 @@ import {
   Output,
   SimpleChanges,
   effect,
+  inject,
 } from '@angular/core';
 import { SubSink } from 'subsink';
 import { Router } from '@angular/router';
 import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { FormlyFieldConfig } from '@ngx-formly/core';
+import { FormlyConfig, FormlyFieldConfig } from '@ngx-formly/core';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { from } from 'linq-to-typescript';
 import { FocusNumOrTextValidation, UserFormField, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
@@ -169,6 +170,12 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
 
   /** Subscription to visibility changes - tracked separately to prevent accumulation */
   private visibilityChangeSubscription: Subscription;
+
+  /**
+   * The formly config whose type registry this form resolves against. Held only so `ngOnDestroy` can drop
+   * formly's per-type component cache - see `releaseFormlyTypeRefs`.
+   */
+  private readonly formlyConfig = inject(FormlyConfig, { optional: true });
 
   /**
    * Set in `ngOnDestroy`. Fields still have deferred work in flight when this component goes away — the
@@ -428,6 +435,32 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.myEffect?.destroy();
     this.enteredTab = true;
     this.timerSubscription?.unsubscribe();
+    this.releaseFormlyTypeRefs();
+  }
+
+  /**
+   * Drops ngx-formly's per-type `_componentRef` cache so it cannot keep this destroyed form alive.
+   *
+   * `FormlyConfig.resolveFieldTypeRef` (ngx-formly 6.3.x) creates a throwaway instance of each field type the
+   * first time the type is resolved, destroys it, and parks the `ComponentRef` on the type definition in the
+   * app-lifetime `FormlyConfig.types` registry. That ref's injector is the resolving form's element injector,
+   * so it pins the whole rendered form - for a 1000-field Form Definition preview ~37k detached DOM nodes and
+   * ~55 MB - after every reference of our own has been released.
+   *
+   * Formly reads the cache only for `defaultOptions` and as a fallback behind each field's own component
+   * proxy, and `resolveFieldTypeRef` rebuilds it on demand against whichever form asks next. Clearing it is
+   * therefore safe even while another formly form is still open: that form simply re-resolves against itself.
+   */
+  private releaseFormlyTypeRefs(): void {
+    const types = this.formlyConfig?.types;
+    if (!types) {
+      return;
+    }
+    Object.values(types).forEach((type) => {
+      if ((type as { _componentRef?: unknown })?._componentRef) {
+        delete (type as { _componentRef?: unknown })._componentRef;
+      }
+    });
   }
 
   /** establishContext sets the context for this instance of the component. */
