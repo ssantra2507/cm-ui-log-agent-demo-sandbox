@@ -87,4 +87,9 @@ export interface IndicatorProfileDefinitionStorageEntity extends PillEntity {
   propertiesDraft?: { labelText: string; color: string; fontSize: string; bold: boolean } | null;
   /** Crosstab Variable OIDs whose selected-values list was expanded — `CrosstabGridComponent`'s own local state, lost otherwise on a pill round-trip. */
   crosstabExpandedOIDs?: number[];
+  /** AB#1806448: the Description max-length ceiling, which can be ratcheted DOWN from the loaded profile's
+   * own length by an edit applied via the "Indicator profile detail" modal. Recomputing this from
+   * `theData.profile`/`loadedProfile` on restore would reset it back to the original (un-ratcheted) length
+   * — stored explicitly so a module-navigation round trip can't undo a reduction already applied. */
+  descriptionMaxLength?: number;
 }
