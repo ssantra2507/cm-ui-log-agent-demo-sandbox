@@ -626,23 +626,47 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
-   * Description's max length: 50 for MIDAS profiles and for Create/Duplicate (`isNewRecord`). A profile opened via
-   * Open/Edit whose `Product` isn't "MIDAS" (e.g. DataVision, `Product: ""`) has a name from outside MIDAS that can
-   * be longer — its limit is the length of the name it loaded with (55 → 55, 65 → 65), never below 50. Taken from
-   * the loaded profile, not the form, so it doesn't shrink as the user edits. Required and the
-   * IRIS-illegal-character check stay on regardless.
+   * Description's max length: 50 for Create/Duplicate (`isNewRecord`) always. For Open/Edit of an existing
+   * record, the limit is whatever is greater of 50 and the length of the name it actually loaded with
+   * (55 → 55, 65 → 65), never below 50 — purely length-based, with no `Product`/`Code` distinction (AB#1806448:
+   * an earlier version gated this on `Product === 'MIDAS'`/`Code` starting `DV-`, but the formal requirement is
+   * simply "an existing profile's already-saved title", regardless of origin — and `Product` isn't a reliable
+   * signal anyway: confirmed live against the FQA database that real DataVision-coded profiles come back with
+   * `Product: "MIDAS"`). Taken from the loaded profile, not the form, so it doesn't shrink as the user edits.
+   * Required and the IRIS-illegal-character check stay on regardless.
    */
   private applyDescriptionMaxLength(): void {
-    const isMidasProduct = `${this.loadedProfile?.Product ?? ''}`.trim().toUpperCase() === 'MIDAS';
     // Trimmed: a stored name can carry trailing spaces the user never sees (cm-text trims them too), which would
     // otherwise leave room for that many extra characters (e.g. 55 shown, 63 allowed).
     const loadedNameLength = `${this.loadedProfile?.Name ?? ''}`.trim().length;
-    const limit =
-      this.isNewRecord || isMidasProduct ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
+    const limit = this.isNewRecord ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
     this.descriptionMaxLength.set(limit);
     const name = this.theForm.get('Name');
     name?.setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(limit)]);
     name?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Ratchets the Description limit DOWN to match a shorter current length — never up, and never below
+   * DESCRIPTION_MAX_LENGTH. Called after `applyProfileDetail` applies a shortened Name from the "Indicator
+   * profile detail" modal, so a *second* visit to that modal (Apply, then reopen, all before Save) passes
+   * the already-ratcheted ceiling as `nameMaxLength` instead of resetting back to the original loaded
+   * length — the modal's own ratchet (`profile-detail-modal.component.ts`) only protects one continuous
+   * session inside the modal; this is what makes the reduction stick across repeat visits (AB#1806448,
+   * requirement 3c: "the user can only retain or reduce the original title length, not increase it").
+   */
+  private ratchetDescriptionMaxLengthDown(currentLength: number): void {
+    const ratchetedLimit = Math.max(DESCRIPTION_MAX_LENGTH, currentLength);
+    if (ratchetedLimit < this.descriptionMaxLength()) {
+      this.descriptionMaxLength.set(ratchetedLimit);
+      const name = this.theForm.get('Name');
+      name?.setValidators([
+        Validators.required,
+        this.customValidators.noInvalidCacheCharacters(),
+        Validators.maxLength(ratchetedLimit),
+      ]);
+      name?.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private replaceRows(array: UntypedFormArray, rows: UntypedFormGroup[]): void {
@@ -2015,6 +2039,7 @@ export class IndicatorProfileEditorComponent
       this.acceptedDuplicateName = `${result.name ?? ''}`.trim();
       this.theForm.get('Name')?.setValue(result.name);
       this.theForm.get('Name')?.markAsDirty();
+      this.ratchetDescriptionMaxLengthDown(`${result.name ?? ''}`.trim().length);
     }
     if (result.title !== this.theForm.get('ProfileTitle')?.value) {
       this.theForm.get('ProfileTitle')?.setValue(result.title);
