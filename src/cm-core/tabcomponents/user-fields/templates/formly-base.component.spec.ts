@@ -1,7 +1,7 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { FormlyBaseComponent } from './formly-base.component';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup, Validators, FormControl } from '@angular/forms';
 
 class TestFormlyBaseComponent extends FormlyBaseComponent {}
 
@@ -624,6 +624,73 @@ describe('FormlyBaseComponent', () => {
       };
 
       expect(() => component.onChange()).not.toThrow();
+    });
+  });
+
+  // AB#1727122: centralized here (moved out of date.component.ts / formly-comments.component.ts) so every
+  // template extending FormlyBaseComponent can adopt it with a single call instead of duplicating the logic.
+  describe('clikedsaveForm / isMandatoryAndEmpty (AB#1727122)', () => {
+    beforeEach(() => {
+      (component as any).field = { key: 'testField', data: { fieldID: 'testField', inGrid: false } };
+      Object.defineProperty(component, 'formControl', { value: new FormControl(''), configurable: true });
+    });
+
+    it('should default clikedsaveForm to false', () => {
+      expect(component.clikedsaveForm).toBeFalse();
+    });
+
+    it('should return true and force the control invalid when mandatory, empty, submitted and save-clicked', () => {
+      Object.defineProperty(component, 'model', {
+        get: () => ({ isMandatory: new Map([['testField', true]]) }),
+        configurable: true,
+      });
+      component.clikedsaveForm = true;
+
+      const result = (component as any).isMandatoryAndEmpty(true);
+
+      expect(result).toBeTrue();
+      expect((component as any).formControl.status).toEqual('INVALID');
+      expect((component as any).formControl.errors?.required).toBeTrue();
+    });
+
+    it('should return false when Save has not been clicked yet, even if mandatory and empty', () => {
+      Object.defineProperty(component, 'model', {
+        get: () => ({ isMandatory: new Map([['testField', true]]) }),
+        configurable: true,
+      });
+      component.clikedsaveForm = false;
+
+      expect((component as any).isMandatoryAndEmpty(true)).toBeFalse();
+      expect((component as any).formControl.status).toEqual('VALID');
+    });
+
+    it('should return false when the field is inside a grid row', () => {
+      (component as any).field.data.inGrid = true;
+      Object.defineProperty(component, 'model', {
+        get: () => ({ isMandatory: new Map([['testField', true]]) }),
+        configurable: true,
+      });
+      component.clikedsaveForm = true;
+
+      expect((component as any).isMandatoryAndEmpty(true)).toBeFalse();
+    });
+
+    it('should return false when the field is not flagged mandatory', () => {
+      Object.defineProperty(component, 'model', {
+        get: () => ({ isMandatory: new Map([['testField', false]]) }),
+        configurable: true,
+      });
+      component.clikedsaveForm = true;
+
+      expect((component as any).isMandatoryAndEmpty(true)).toBeFalse();
+    });
+
+    it('should handle a null model without throwing', () => {
+      Object.defineProperty(component, 'model', { get: () => null, configurable: true });
+      component.clikedsaveForm = true;
+
+      expect(() => (component as any).isMandatoryAndEmpty(true)).not.toThrow();
+      expect((component as any).isMandatoryAndEmpty(true)).toBeFalse();
     });
   });
 });

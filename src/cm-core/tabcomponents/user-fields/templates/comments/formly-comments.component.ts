@@ -101,6 +101,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
     this.subSink.sink = this.rulesService?.formsaveclickedStatus
       ?.pipe(filter((data: boolean) => data))
       ?.subscribe(() => {
+        this.clikedsaveForm = true;
         this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : '';
         /** Note: this is temporary work around for mandatory validation not working. Please remove when fixed. */
         if (!this.fieldData?.inGrid) Utilities.markRequired(this.formControl, this.model, this.fieldID);
@@ -135,9 +136,12 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
    * @returns string
    */
   protected getFormlyCommentsCSS(ruleServiceCheck: boolean): string {
+    const isMandatoryAndEmpty = this.isMandatoryAndEmpty(ruleServiceCheck);
+
     if (!this.fieldData.isSecureComments) {
       const commentsFieldCSS =
-        (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+        (ruleServiceCheck || this.formControl?.value) &&
+        (this.formControl?.status === 'INVALID' || isMandatoryAndEmpty)
           ? 'form-icon-field-invalid'
           : 'form-icon-field';
       return `form-control textarea-default-size ${commentsFieldCSS} ${this.commentCss}`;
