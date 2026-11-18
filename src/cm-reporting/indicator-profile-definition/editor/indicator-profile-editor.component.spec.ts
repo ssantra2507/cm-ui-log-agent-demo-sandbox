@@ -2118,12 +2118,25 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(accessLogServiceMock.setAccessLogAction.calls.mostRecent().args[0]).toBe(AccessLogAction.Modify);
     });
 
-    it('ngOnInit should post Access on a fresh (non-restored) open', () => {
+    it('ngOnInit should post Access on a fresh (non-restored) open of an existing profile', () => {
+      accessLogServiceMock.setAccessLogAction.calls.reset();
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '5' : null));
+      (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(false);
+      component.ngOnInit();
+      expect(accessLogServiceMock.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+      paramMapGet.and.returnValue(null);
+    });
+
+    it('ngOnInit should NOT post Access when opening a new profile (AB#1778958 - its first save is the Create)', () => {
       accessLogServiceMock.setAccessLogAction.calls.reset();
       paramMapGet.and.returnValue(null);
       (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(false);
       component.ngOnInit();
-      expect(accessLogServiceMock.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+      expect(accessLogServiceMock.setAccessLogAction).not.toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.anything(),
+        jasmine.anything()
+      );
     });
 
     it('ngOnInit should NOT post Access when restored from a pill (fromStorage)', () => {

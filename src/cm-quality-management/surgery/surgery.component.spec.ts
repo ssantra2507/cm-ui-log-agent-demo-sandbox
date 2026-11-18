@@ -229,7 +229,12 @@ describe('SurgeryComponent', () => {
       'setItemIsDirty',
       'cameFromWorklist',
       'getItemProp',
+      'removeItem',
+      'getTraversalIndex',
+      'getPreviousAvailablePill',
     ]);
+    mockOpenItemsService.getTraversalIndex.and.returnValue(0);
+    mockOpenItemsService.getPreviousAvailablePill.and.returnValue(0);
     mockOpenItemsService.getItemList.and.returnValue([]);
     mockOpenItemsService.cameFromWorklist.and.returnValue(false);
     mockOpenItemsService.getItemProp.and.returnValue(false);

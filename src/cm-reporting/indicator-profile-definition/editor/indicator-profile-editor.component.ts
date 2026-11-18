@@ -842,8 +842,9 @@ export class IndicatorProfileEditorComponent
       description: this.loadedProfile?.Name || (this.profileOID > 0 ? '' : this.newRecordLabel()),
     });
 
-    if (!fromStorage) {
-      // Access on first open only; a pill restore is not a new access.
+    // Access on first open only; a pill restore is not a new access. AB#1778958: a new profile writes no row on open
+    // (and none on Cancel); its first save writes the Create.
+    if (!fromStorage && !this.isNewRecord) {
       this.postIndicatorProfileAccessLog(AccessLogAction.Access, this.theData);
     }
 
@@ -2155,15 +2156,15 @@ export class IndicatorProfileEditorComponent
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
-    // AB#1778958: a save/delete is a finished row (AccessLogService closes it as it is written); the Access row is
-    // the page's entry row, closed by the base class's close
+    // AB#1778958: every row (the page's Access, each save / delete) is an entry row in the page's rows, open until the
+    // page closes and then closed with the others (sharing the close time as Date/Time Out)
     accessLog.DataSaved = action !== AccessLogAction.Access;
 
     if (accessLog.Action === null) {
       return;
     }
 
-    this.accesslogService.addAuditLog(accessLog).subscribe({
+    this.postSaveAccessRow(accessLog).subscribe({
       next: (logID: number) => {
         if (action === AccessLogAction.Access && !this.AccessLogID) {
           this.AccessLogID = logID;

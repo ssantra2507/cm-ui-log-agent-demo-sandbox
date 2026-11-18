@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClient, HttpRequest } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -23,6 +23,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { OpenitemsService } from '../app/openitems.service';
+import { AccessLogRowsService } from './accesslog-rows.service';
 import { CoreService } from '../core/core.service';
 import { CommonPropertiesService } from './common-properties.service';
 import { EnvironmentService } from './environment.service';
@@ -199,6 +200,15 @@ describe('AuthenticationService', () => {
         { provide: IndexDbService, useValue: mocks.indexDBMock },
         { provide: ToastNotificationService, useValue: mocks.toastServiceMock },
         { provide: ActivatedRoute, useValue: mocks.activatedRouteMock },
+        // AB#1778958: logout() closes / drops the open pages' access-log rows through this ledger
+        {
+          provide: AccessLogRowsService,
+          useValue: (() => {
+            const rowsMock = jasmine.createSpyObj('AccessLogRowsService', ['closeAllScopes', 'discardAllScopes']);
+            rowsMock.closeAllScopes.and.returnValue(of(undefined)); // nothing open: completes at once
+            return rowsMock;
+          })(),
+        },
       ],
     });
 
@@ -2067,6 +2077,83 @@ describe('AuthenticationService', () => {
       spyOn(service, 'isAppModeRDE').and.returnValue(false);
       spyOn(service, 'isAppModeFOCUSRDE').and.returnValue(false);
       spyOn(service, 'isPrevieMode').and.returnValue(false);
+    });
+
+    describe('access-log rows (AB#1778958)', () => {
+      let rows: AccessLogRowsService;
+      beforeEach(() => {
+        rows = TestBed.inject(AccessLogRowsService);
+        (rows.closeAllScopes as jasmine.Spy).calls.reset();
+        (rows.discardAllScopes as jasmine.Spy).calls.reset();
+      });
+
+      [LogoutReason.Manual, LogoutReason.CodeFlow].forEach((reason) => {
+        it(`should close every open page's rows on a user logout (${LogoutReason[reason]})`, () => {
+          service.logout(reason);
+          expect(rows.closeAllScopes).toHaveBeenCalledTimes(1);
+          expect(rows.discardAllScopes).not.toHaveBeenCalled();
+        });
+      });
+
+      [LogoutReason.Timeout, LogoutReason.SessionExpired, LogoutReason.Unauthorized].forEach((reason) => {
+        it(`should drop the rows without posting when the session is already gone (${LogoutReason[reason]})`, () => {
+          service.logout(reason);
+          expect(rows.discardAllScopes).toHaveBeenCalledTimes(1);
+          expect(rows.closeAllScopes).not.toHaveBeenCalled();
+        });
+      });
+
+      it('should drop the rows when a user logout has no signed-in user to post under', () => {
+        service['midasUser'] = null;
+        service.logout(LogoutReason.Manual);
+        expect(rows.discardAllScopes).toHaveBeenCalledTimes(1);
+        expect(rows.closeAllScopes).not.toHaveBeenCalled();
+      });
+
+      it('should end the session at once when no row is open', () => {
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not end the session until the exits have been sent', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        exitsSent.next();
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should end the session only once, however the exits report back', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        exitsSent.next();
+        exitsSent.next();
+        exitsSent.complete();
+
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should still end the session when the exits never finish (waits no longer than the cap)', fakeAsync(() => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(NEVER);
+
+        service.logout(LogoutReason.Manual);
+        tick(2999);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        tick(1);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      }));
+
+      it('should still end the session when closing the rows fails', () => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(throwError(() => new Error('boom')));
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('should set timedOut=true for LogoutReason.Timeout', () => {

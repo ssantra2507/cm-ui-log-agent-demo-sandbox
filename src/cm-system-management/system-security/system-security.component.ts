@@ -890,10 +890,16 @@ export class SystemSecurityComponent
     accessLog.EmployeeOID = 0;
     accessLog.IncorrectPatientOID = 0;
     accessLog.NonPatientName = null;
-    // AB#1778958: a close (Cancel) exits the tab's own Access row; everything else is a new row
-    const isExit = action === AccessLogAction.Cancel;
-    accessLog.EntryLog = !isExit;
-    accessLog.OID = isExit ? existingId : 0;
+    // AB#1778958: each tab's rows (its Access row, one Modify per Save) are kept under a sub-scope of the page and
+    // stay open until the tab is closed; a close (Cancel) then closes all of them, so they share the close time as
+    // their Date/Time Out. The base class's page close closes every tab's sub-scope too.
+    const scope = `${this.accessLogScope}:tab:${tab.id}`;
+    if (action === AccessLogAction.Cancel) {
+      this.accessLogRows.closeScope(scope);
+      return;
+    }
+    accessLog.EntryLog = true;
+    accessLog.OID = 0;
 
     if (accessLog.Action === null) {
       return;
@@ -906,9 +912,9 @@ export class SystemSecurityComponent
     // already been earned. `addAuditLog` is a one-shot HTTP call that completes on its own, so
     // letting it run detached from the component's lifecycle here is safe — there is nothing left to
     // leak once the response (or error) arrives.
-    this.accesslogService.addAuditLog(accessLog).subscribe({
+    this.accessLogRows.openRow(this.accessLogEntryClosed ? null : scope, accessLog).subscribe({
       next: (response) => {
-        if (!existingId && !isExit) {
+        if (!existingId && action === AccessLogAction.Access) {
           this.tabAccessLogIds.set(tab.id, response);
         }
       },
