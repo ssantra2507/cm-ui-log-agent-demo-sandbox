@@ -28,7 +28,8 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { signal, WritableSignal } from '@angular/core';
+import { ComponentRef, signal, WritableSignal } from '@angular/core';
+import { FormlyConfig } from '@ngx-formly/core';
 
 describe('UserFieldsComponent', () => {
   let component: UserFieldsComponent;
@@ -172,6 +173,28 @@ describe('UserFieldsComponent', () => {
       mockRulesService.setContext.calls.reset();
       component.establishContext();
       expect(mockRulesService.setContext).not.toHaveBeenCalled();
+    });
+
+    // ngx-formly parks one ComponentRef per field type on the app-lifetime FormlyConfig registry; its
+    // injector belongs to the form that first resolved the type, so it pinned a whole closed preview.
+    it('should drop formly per-type component cache on destroy', () => {
+      const formlyConfig = TestBed.inject(FormlyConfig);
+      const cachedRef = {} as ComponentRef<unknown>;
+      formlyConfig.types['leak-probe'] = { name: 'leak-probe' };
+      Object.defineProperty(formlyConfig.types['leak-probe'], '_componentRef', {
+        value: cachedRef,
+        enumerable: false,
+        writable: true,
+        configurable: true,
+      });
+      try {
+        component.ngOnDestroy();
+        expect((formlyConfig.types['leak-probe'] as { _componentRef?: unknown })._componentRef).toBeUndefined();
+        // The type registration itself must survive - only the cache goes.
+        expect(formlyConfig.types['leak-probe'].name).toBe('leak-probe');
+      } finally {
+        delete formlyConfig.types['leak-probe'];
+      }
     });
 
     it('should ignore field changes that arrive after destroy', () => {

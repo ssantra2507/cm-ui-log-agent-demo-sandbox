@@ -17,7 +17,8 @@ export class PreviewScreenComponent implements OnInit, OnDestroy {
   public theForm = this.fb.group({});
 
   ngOnInit(): void {
-    this.formDefinitionService.PreviewClass$.subscribe((className: string) => {
+    // Root-provided service: keep the handle so ngOnDestroy can release this component's view.
+    this.previewSubscription = this.formDefinitionService.PreviewClass$.subscribe((className: string) => {
       this.PreviewClassName = className;
     });
   }

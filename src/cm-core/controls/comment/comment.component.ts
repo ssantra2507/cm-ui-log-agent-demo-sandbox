@@ -369,7 +369,15 @@ export class CommentComponent
   }
 
   ngOnDestroy(): void {
-    if (this.inSidebar && !(this.viewonly || this.disabled)) this.resizeOb?.disconnect();
+    // Always disconnect: the observer is created while editable (ngAfterViewInit), but viewonly/disabled can change
+    // before destroy (e.g. OB feeding isInquiryMode to the sidebar comment). Re-checking that condition here left
+    // the observer, and through its callback this component and its DOM, alive (AB#1804700).
+    this.resizeOb?.disconnect();
+    this.resizeOb = null;
+    // RapidSpell never forgets a textarea on its own; left registered, it keeps this form's DOM alive (AB#1804700).
+    Utilities.releaseKeyotiTextBoxes(
+      this.commentTextAreas?.map((textArea: ElementRef<HTMLTextAreaElement>) => textArea.nativeElement?.id) ?? []
+    );
     this.subSink.unsubscribe();
   }
 

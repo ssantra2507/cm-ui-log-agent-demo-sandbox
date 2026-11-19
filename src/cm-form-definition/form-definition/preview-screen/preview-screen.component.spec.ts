@@ -160,16 +160,17 @@ describe('PreviewScreenComponent', () => {
       component.ngOnInit();
       tick();
 
-      // The subscription is not stored in previewSubscription in the current implementation
-      // but we can verify it by checking if updates stop after destroy
+      // The subscription is kept in previewSubscription and released on destroy: the service is
+      // root-provided, so an untracked subscription kept the destroyed screen alive.
       const initialValue = component.PreviewClassName;
+      expect(component.previewSubscription).toBeDefined();
       component.ngOnDestroy();
 
       previewClassSubject.next('should-not-update');
       tick();
 
-      // Since subscription is not properly managed, this test shows the issue
-      expect(component.PreviewClassName).toBe('should-not-update');
+      expect(component.previewSubscription.closed).toBeTrue();
+      expect(component.PreviewClassName).toBe(initialValue);
     }));
   });
 

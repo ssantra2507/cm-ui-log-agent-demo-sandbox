@@ -1002,6 +1002,8 @@ export class Utilities {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let anyWindow = window as any;
     if (anyWindow?.rapidSpell) {
+      // Drop textboxes left behind by destroyed forms before scanning the page again (AB#1804700).
+      Utilities.pruneDetachedKeyotiTextBoxes();
       if (!anyWindow.rs_AYT) {
         anyWindow.rsw_onRSTextBoxesInit();
       }
@@ -1017,6 +1019,157 @@ export class Utilities {
         if (anyWindow.rapidSpell.ayt_aytEnabled) {
           anyWindow.rapidSpell.ayt_aytEnabled = false;
           anyWindow.rapidSpell.ayt_refreshUnderlines();
+        }
+      }
+    }
+  }
+
+  /**
+   * Release the given textbox ids from RapidSpell. Call from ngOnDestroy for every textarea a component owns.
+   *
+   * RapidSpell keeps each textbox it has scanned in page-global registries (rsw_tbs, rsw_scs, rsw_config,
+   * rsw_ObjsToInit, rsw_MutationObservers) and never removes them. cm-comment ids are unique per instance, so
+   * every form open adds entries, and each one pins its textarea and the whole destroyed form behind it
+   * (AB#1804700). The library's own rsw_unregisterTextBox only covers rsw_tbs (and rsw_scs only when the
+   * indexes line up), so all registries are cleaned here.
+   */
+  public static releaseKeyotiTextBoxes(ids: string[]): void {
+    const idSet = new Set((ids ?? []).filter((id) => !!id));
+    if (idSet.size === 0) {
+      return;
+    }
+    Utilities.removeKeyotiEntries((id) => !!id && idSet.has(id));
+  }
+
+  /**
+   * Drop ngx-bootstrap BsModalService's cached focus element. `show()` stores `document.activeElement` in the
+   * private `_focusEl` so `hide()` can refocus it, but never clears it afterwards. After a form closes, the
+   * service still holds that form's button (Add Newborn, Cancel, lookup...), and that detached node keeps the
+   * whole destroyed form's DOM and component alive (AB#1804700). Call from ngOnDestroy. It only clears the
+   * reference when no modal is open, so a pending focus restore is never lost.
+   */
+  public static releaseModalFocusElement(modalService: { getModalsCount(): number }): void {
+    const service = modalService as unknown as { _focusEl?: Element | null };
+    if (service && modalService.getModalsCount() === 0 && '_focusEl' in service) {
+      service._focusEl = null;
+    }
+  }
+
+  /**
+   * Once a destroyed view's host has left the page, unlink every node in its subtree.
+   *
+   * A detached DOM tree is one connected object: any single node in it keeps all the others alive through
+   * its parent/child links. Alloy (`@symplr-ux/alloy-components`) keeps the newest instance of each
+   * component class reachable after removal (its `WatchAria`/`WatchHtmlEvent` decorators share one
+   * `MutationObserver` per class), so a single `sympl-toggle` or `sympl-tab` from a closed screen kept
+   * that screen's entire DOM — about 34k nodes for a Form Definition preview — until another instance of
+   * the same class was created. Unlinked, such a node keeps only itself.
+   *
+   * Call from `ngOnDestroy`. The host is usually still attached at that point (Angular removes it after
+   * the hook, ngx-bootstrap after its fade), so this waits for it to leave the page and never touches a
+   * node that is still connected. If it is still attached after the last retry it is left alone.
+   * @param host - the destroyed component's host element
+   * @param retries - how many 100 ms waits to allow for the host to be removed
+   */
+  public static dismantleWhenDetached(host: Node | null | undefined, retries = 10): void {
+    if (host) {
+      Utilities.scheduleDismantle(host, retries, 0);
+    }
+  }
+
+  private static scheduleDismantle(host: Node, retriesLeft: number, delay: number): void {
+    setTimeout(() => {
+      if (!host.isConnected) {
+        Utilities.dismantle(host);
+      } else if (retriesLeft > 0) {
+        Utilities.scheduleDismantle(host, retriesLeft - 1, 100);
+      }
+    }, delay);
+  }
+
+  /** Removes every descendant of `root` from its parent, depth-first, so no two nodes stay linked. */
+  private static dismantle(root: Node): void {
+    const stack: Node[] = [root];
+    while (stack.length) {
+      const node = stack.pop();
+      let child = node.lastChild;
+      while (child) {
+        node.removeChild(child);
+        stack.push(child);
+        child = node.lastChild;
+      }
+    }
+  }
+
+  /** Release every RapidSpell textbox whose element is no longer attached to the page (AB#1804700). */
+  public static pruneDetachedKeyotiTextBoxes(): void {
+    Utilities.removeKeyotiEntries((id, element) => {
+      const node = element instanceof Element ? element : id ? document.getElementById(id) : undefined;
+      // An entry with neither id nor element can't be judged, so it's kept.
+      if (node === undefined) {
+        return false;
+      }
+      return !node?.isConnected;
+    });
+  }
+
+  /** Remove RapidSpell registry entries whose textbox matches `isReleased`. No-op when RapidSpell isn't loaded. */
+  private static removeKeyotiEntries(isReleased: (id: string, element?: unknown) => boolean): void {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rs = window as any;
+    if (!rs?.rapidSpell) {
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const removeFrom = (list: any[], test: (entry: any) => boolean) => {
+      if (!Array.isArray(list)) {
+        return;
+      }
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] && test(list[i])) {
+          list.splice(i, 1);
+        }
+      }
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isReleasedTbs = (tbs: any) => !!tbs && isReleased(tbs.shadowTBID, tbs.shadowTB);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const isReleasedSc = (sc: any) => !!sc && isReleased(sc.textBoxID, sc.rsw_tbs?.shadowTB);
+
+    removeFrom(rs.rsw_tbs, isReleasedTbs);
+    removeFrom(rs.rsw_scs, isReleasedSc);
+
+    // Single-value globals that also hold a textbox wrapper (and so its textarea and the closed form behind it).
+    // Each one is checked against its own textbox rather than against what this call removed, so a pointer to an
+    // entry dropped by an earlier release/prune is still cleared.
+    if (isReleasedTbs(rs.rsw_activeTextbox)) rs.rsw_activeTextbox = null;
+    // Set to the old active textbox on every focus change (RapidSpell-AYT.js:2900), i.e. the comment the user was
+    // in before the current one — left alone, this kept one detached cm-comment alive after its form closed.
+    if (isReleasedTbs(rs.rsw_previouslyActiveTextbox)) rs.rsw_previouslyActiveTextbox = null;
+    if (isReleasedTbs(rs.rsw_inProcessTB)) rs.rsw_inProcessTB = null;
+    if (isReleasedSc(rs.rsw_inProcessSC)) rs.rsw_inProcessSC = null;
+    // The last right-click suggestions menu (RapidSpell-AYT.js:2675) keeps its textbox, and
+    // rsw_lastRightClickedError (:2597) keeps the misspelling span inside that textbox's overlay.
+    const errorElement = rs.rsw_lastRightClickedError as Element;
+    const errorIsStale = !!errorElement && (!errorElement.isConnected || !errorElement.ownerDocument?.defaultView);
+    if (isReleasedTbs(rs.rsw_contextMenu?.textBox)) {
+      rs.rsw_contextMenu = null;
+      rs.rsw_lastRightClickedError = null;
+    } else if (errorIsStale) {
+      rs.rsw_lastRightClickedError = null;
+    }
+    removeFrom(rs.rsw_ObjsToInit, (tb) => isReleased(tb.shadowTBID, tb.tbs?.shadowTB ?? tb.shadowTB));
+    // rsw_config entries are keyed '<textbox id>_IF'.
+    removeFrom(rs.rsw_config, (config) => {
+      const key = config.values?.[0];
+      return typeof key === 'string' && key.endsWith('_IF') && isReleased(key.slice(0, -3));
+    });
+    const observers = rs.rsw_MutationObservers;
+    if (observers && typeof observers === 'object') {
+      for (const id of Object.keys(observers)) {
+        if (isReleased(id)) {
+          observers[id]?.disconnect?.();
+          delete observers[id];
         }
       }
     }

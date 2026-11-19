@@ -18,7 +18,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { filter, map, skip, take } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
+import { filter, map, skip, take, takeUntil } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -43,7 +44,7 @@ import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-check
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ModuleComponent, neverReuseRoute } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -119,6 +120,9 @@ export class ObstetricsComponent
    * subscription and zeroes it). Mirrors AvoidableDenied.lastCommentStatus. */
   private lastCommentSidebarState = false;
   private tabRestoreTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Deferred comment-sidebar re-bind from ngAfterViewInit. Cleared in ngOnDestroy: if it fired after
+   * teardown it would add root-service subscriptions to the already-released subSink (AB#1804700). */
+  private commentSidebarTimer: ReturnType<typeof setTimeout> | null = null;
   /** whether the record already carries a comment (drives the append-only "old comments" UI) */
   public hasOldComments = false;
 
@@ -253,7 +257,8 @@ export class ObstetricsComponent
 
   ngOnInit(): void {
     // Match the base beforeOnInit: force a fresh component per navigation so pill-restore rebinds cleanly.
-    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    // Module-level function, not an inline arrow: the root Router would otherwise keep this OB instance alive.
+    this.router.routeReuseStrategy.shouldReuseRoute = neverReuseRoute;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     // Reset the save/validation-display state on every (re)init exactly as QM does
     // (quality-management.component.ts:298-300). Without this a previous pill's save attempt
@@ -449,7 +454,8 @@ export class ObstetricsComponent
     //   2. Register exactly ONCE (never also in ngOnInit) so setCommentDetails re-feeds the singleton
     //      with this record's data whenever the panel opens.
     //   3. Restore the previously selected tab (must happen after super.ngAfterViewInit's selectTab(0)).
-    setTimeout(() => {
+    this.commentSidebarTimer = setTimeout(() => {
+      this.commentSidebarTimer = null;
       if (this.commentSidebarEnabled) {
         this.sidebarCommentService.setCommentSidebarStatus(true);
         this.obstetricsForm?.get('Comments')?.setValue(this.obstetrics?.Comments ?? '');
@@ -529,6 +535,10 @@ export class ObstetricsComponent
       clearTimeout(this.tabRestoreTimer);
       this.tabRestoreTimer = null;
     }
+    if (this.commentSidebarTimer !== null) {
+      clearTimeout(this.commentSidebarTimer);
+      this.commentSidebarTimer = null;
+    }
     // Snapshot the panel's open state BEFORE we force it closed, so getDataToStore (invoked from
     // super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left it in.
     this.lastCommentSidebarState = this.commentSidebarEnabled;
@@ -543,6 +553,17 @@ export class ObstetricsComponent
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.commentSidebarEnabled = false;
     super.ngOnDestroy();
+    // ngx-bootstrap keeps the last element focused before a modal opened (e.g. Add Newborn / Cancel).
+    Utilities.releaseModalFocusElement(this.modalService);
+    // Release every RapidSpell textbox (and the active/previous/context-menu pointers to it) this form left
+    // behind, once Angular has removed its DOM. Passed by reference, so the timer holds no closure over `this`.
+    setTimeout(Utilities.pruneDetachedKeyotiTextBoxes, 0);
+    // Drop stored modal/view references once the base has hidden and used them, so a stray outside reference
+    // to this instance can't also keep the modal content or the tabset/document views alive.
+    this.messageRef = null;
+    this.attachModalRef = null;
+    this.formTabs = null;
+    this.generateDocumentsComponent = null;
     this.coreService.countOfDocument?.set(false);
     this.countEffect?.destroy();
     if (this.finalCleanUpForDocList) {
@@ -1194,6 +1215,10 @@ export class ObstetricsComponent
       .pipe(
         skip(1),
         filter((details) => !!(details?.OID || details?.Name)),
+        // End with the lookup: a cancelled lookup otherwise left this listening on the root
+        // patientLookupDetails, so a later lookup elsewhere would trigger a stray Neonatal traverse
+        // (AB#1804700). Safe because the lookup emits before ngx-bootstrap's async onHidden.
+        takeUntil(modalRef.onHidden ?? EMPTY),
         take(1)
       )
       .subscribe((details) => {
@@ -1285,8 +1310,9 @@ export class ObstetricsComponent
       'message-dialog'
     );
     this.modalService.show(MessageComponent, modalOptions);
-    const sub = this.modalService.onHidden.subscribe(() => {
-      sub.unsubscribe();
+    // take(1) + subSink: released on destroy too, so a form torn down while the message is open never runs
+    // cleanupPage/navigate later from the long-lived modal service (AB#1804700).
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
       // Abort the render — navigate away rather than building the form for an ineligible patient.
       this.cleanupPage(this.theData?.LockID);
       this.router.navigate([this.getReturnRoute()]);

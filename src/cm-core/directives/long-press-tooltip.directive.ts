@@ -54,12 +54,16 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
           this.hideTooltip.emit();
         })
       );
-      this.elementRef?.nativeElement?.addEventListener('mouseenter', () => {
-        this.utils.setBsTooltipVisibility(true);
-      });
-      this.elementRef?.nativeElement?.addEventListener('mouseleave', () => {
-        this.utils.setBsTooltipVisibility(true);
-      });
+      // Host listeners too go through `Renderer2.listen` so they are removed on destroy: as raw
+      // `addEventListener` closures over `this`, a detached host (still referenced by anything) kept the
+      // directive and its whole destroyed view alive.
+      const host = this.elementRef?.nativeElement;
+      if (host) {
+        this.unlisteners.push(
+          this.renderer.listen(host, 'mouseenter', () => this.utils.setBsTooltipVisibility(true)),
+          this.renderer.listen(host, 'mouseleave', () => this.utils.setBsTooltipVisibility(true))
+        );
+      }
       this._titleTimeout = setTimeout(() => {
         const element = this.elementRef.nativeElement;
         if (element.offsetWidth < element.scrollWidth) {

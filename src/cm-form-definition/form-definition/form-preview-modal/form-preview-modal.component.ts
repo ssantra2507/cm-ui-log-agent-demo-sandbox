@@ -4,14 +4,16 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
   EventEmitter,
   inject,
+  OnDestroy,
   Output,
   ViewChild,
 } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule } from 'ngx-spinner';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { isIOSDevice, Utilities } from 'src/cm-core/classes/utilities';
 import {
   FormPreviewFormComponent,
   PreviewLoadFailure,
@@ -42,7 +44,7 @@ import { FormPreviewModalTestIds } from './form-preview-modal.testids';
   // host calls through a `@ViewChild` on the modal ref - so `refresh()` marks the view itself.
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FormPreviewModalComponent {
+export class FormPreviewModalComponent implements OnDestroy {
   /** data-testid values */
   public readonly testIds = FormPreviewModalTestIds;
   /** iOS footer padding helper, matching the other Form Definition modals */
@@ -106,6 +108,17 @@ export class FormPreviewModalComponent {
   public readonly modalRef = inject(BsModalRef);
 
   private readonly cdRef = inject(ChangeDetectorRef);
+
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+  /**
+   * Alloy keeps the newest instance of each component class reachable after it is removed - here the
+   * footer's `Completed` `sympl-toggle` - and through it the closed preview's whole DOM (~34k nodes on a
+   * large definition). Unlinking the closed tree leaves that toggle holding only itself.
+   */
+  public ngOnDestroy(): void {
+    Utilities.dismantleWhenDetached(this.host);
+  }
 
   /**
    * @returns the header title
