@@ -164,6 +164,19 @@ modal-container .document-details {
 }
 
 /*
+ * AB#1807571 - Save As (Report/Document Definition editors) — same shared `.modal-content` 490px min-height
+ * problem as the Duplicate/Import dialogs above: their content (title + one name field +
+ * hint/error) is far shorter, leaving a block of empty space below the Cancel/Save-As footer
+ * instead of the buttons sitting flush at the bottom.
+ */
+.report-definition-save-as-dialog .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
  * AB#1794539 (reopened) — Runtime criteria prompt ("Selection Criteria - <name>", the "Ask when
  * running" prompt opened from both the Document and Report Definition editors) has the same
  * shared `.modal-content` 490px min-height problem: its content (one field per prompt) is usually
