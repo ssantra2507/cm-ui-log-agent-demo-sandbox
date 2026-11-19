@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
@@ -13,6 +13,7 @@ import { CancelSignInConfirmComponent } from 'src/cm-app/app/mfa/cancel-sign-in-
   templateUrl: './mfa-registration-complete.component.html',
   styleUrl: './mfa-registration-complete.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MfaRegistrationCompleteComponent {
   /** masked email address to display, e.g. "b**@yourcompany.com" */
