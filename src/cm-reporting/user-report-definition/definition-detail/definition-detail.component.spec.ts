@@ -130,7 +130,7 @@ describe('DefinitionDetailComponent', () => {
       expect(showSpy).toHaveBeenCalled(); // duplicate confirm modal
     });
 
-    it('should match trimmed, case-insensitively, excluding the record’s own OID', () => {
+    it("should match trimmed, case-insensitively, excluding the record's own OID", () => {
       fixture.componentRef.setInput('existingRows', rows);
       setData({ mode: 'edit', definition: { OID: 1, Name: 'Alpha' } as UserReportDefn });
 
@@ -1365,12 +1365,13 @@ describe('DefinitionDetailComponent', () => {
       expect(showSpy).not.toHaveBeenCalled();
     });
 
-    it('should confirm, then discard on Close', () => {
+    it('should confirm, then discard on Discard Changes', () => {
+      /** onCancel with dirty form → modal → "Discard Changes" → closed emitted */
       let closed = false;
       component.closed.subscribe(() => (closed = true));
       component.theForm.get('name')?.setValue('Alpha');
       component.theForm.markAsDirty();
-      const hidden = modalRefWith('Close');
+      const hidden = modalRefWith('Discard');
 
       component.onCancel();
       expect(closed).toBeFalse();
@@ -1380,6 +1381,7 @@ describe('DefinitionDetailComponent', () => {
     });
 
     it('should keep the edits when the discard is cancelled', () => {
+      /** onCancel with dirty form → modal → "Cancel" → nothing proceeds */
       let closed = false;
       component.closed.subscribe(() => (closed = true));
       component.theForm.markAsDirty();
@@ -1391,10 +1393,25 @@ describe('DefinitionDetailComponent', () => {
       expect(closed).toBeFalse();
     });
 
-    it('should route the host’s own exit through the same guard', () => {
+    it('should trigger the save callback when Save Changes is selected', () => {
+      /** requestDiscard with a save callback → modal → "Save Changes" → save() invoked, proceed() not */
+      let proceeded = false;
+      let saved = false;
+      component.theForm.markAsDirty();
+      const hidden = modalRefWith('Save');
+
+      component.requestDiscard(() => (proceeded = true), () => (saved = true));
+      hidden.next({});
+
+      expect(saved).toBeTrue();
+      expect(proceeded).toBeFalse();
+    });
+
+    it("should route the host's own exit through the same guard", () => {
+      /** requestDiscard without save callback → "Discard Changes" → proceed() called */
       let proceeded = false;
       component.theForm.markAsDirty();
-      const hidden = modalRefWith('Close');
+      const hidden = modalRefWith('Discard');
 
       component.requestDiscard(() => (proceeded = true));
       hidden.next({});

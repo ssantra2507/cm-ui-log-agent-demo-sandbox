@@ -681,4 +681,56 @@ describe('UserReportDefinitionComponent', () => {
       expect(stored.drawerSelection).toEqual([]);
     });
   });
+
+  describe('requestClosePill dirty guard (AB#1807562)', () => {
+    /** Builds a minimal mock DefinitionDetailComponent surface with the two methods requestClosePill calls. */
+    const makeDetail = () => {
+      const savedSubject = new Subject<any>();
+      return {
+        requestDiscard: jasmine.createSpy('requestDiscard'),
+        onSave: jasmine.createSpy('onSave'),
+        saved: { subscribe: (fn: () => void) => savedSubject.subscribe(fn) },
+        _savedSubject: savedSubject,
+      };
+    };
+
+    beforeEach(() => fixture.detectChanges());
+
+    it('should delegate to detail.requestDiscard when a detail surface is open', () => {
+      const mockDetail = makeDetail();
+      (component as any).detail = () => mockDetail;
+      component.footerItemIndex = 7;
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      expect(mockDetail.requestDiscard).toHaveBeenCalled();
+      // closePill must not fire until the user picks an action
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should call closePill when requestDiscard invokes the proceed (Discard Changes) callback', () => {
+      const mockDetail = makeDetail();
+      (component as any).detail = () => mockDetail;
+      component.footerItemIndex = 7;
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      // Simulate user clicking Discard Changes — invoke the first (proceed) callback
+      const proceed: () => void = mockDetail.requestDiscard.calls.mostRecent().args[0];
+      proceed();
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
+    it('should call onSave(true) then closePill after saved emits when the save callback is invoked', () => {
+      const mockDetail = makeDetail();
+      (component as any).detail = () => mockDetail;
+      component.footerItemIndex = 7;
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      // Simulate user clicking Save Changes — invoke the second (save) callback
+      const save: () => void = mockDetail.requestDiscard.calls.mostRecent().args[1];
+      save();
+      expect(mockDetail.onSave).toHaveBeenCalledWith(true);
+      // closePill must not fire until saved emits
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+      // saved fires — the one-time subscriber closes the pill
+      mockDetail._savedSubject.next({ oid: 9, close: true });
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    });
+  });
 });

@@ -1244,29 +1244,36 @@ export class DefinitionDetailComponent {
   // --- Exit / save -------------------------------------------------------------------------------
 
   onCancel(): void {
-    this.requestDiscard(() => {
-      this.releaseReservedCode();
-      this.closed.emit();
-    });
+    this.requestDiscard(
+      () => { this.releaseReservedCode(); this.closed.emit(); },
+      () => this.onSave(true)
+    );
   }
 
   /**
    * The dirty guard the host also routes its own exits through, so the confirm and the pill's dirty
    * badge can never disagree — they read the same `isDirty()`.
+   *
+   * When `save` is provided (Cancel button path), the standard 3-button CM modal is shown.
+   * When omitted (pill-close path), "Save Changes" is excluded — navigating away mid-save is confusing.
    */
-  requestDiscard(proceed: () => void): void {
+  requestDiscard(proceed: () => void, save?: () => void): void {
     if (!this.isDirty()) {
       proceed();
       return;
     }
+    const saveButton = save
+      ? [{ text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save }]
+      : [];
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: 'Changes have not been saved.\n\nClose without saving ?',
+        message: 'Would you like to save your changes before closing this page?',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+          ...saveButton,
         ],
       },
       'message-dialog'
@@ -1274,8 +1281,10 @@ export class DefinitionDetailComponent {
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // CF-008 — Cancel and the modal's own dismiss both leave `value` unset, so the edits stay put.
-      if (messageRef?.content?.value === 'Close') {
+      if (messageRef?.content?.value === 'Discard') {
         proceed();
+      } else if (messageRef?.content?.value === 'Save') {
+        save?.();
       }
     });
   }
