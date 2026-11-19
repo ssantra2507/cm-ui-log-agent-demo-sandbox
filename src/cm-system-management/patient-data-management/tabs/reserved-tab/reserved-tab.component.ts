@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@angular/core';
 
 /**
  * Placeholder for a Patient / Encounter Data tab that has been **scaffolded but not implemented**
@@ -34,6 +34,7 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, ViewEncapsulation } from '@an
     </div>
   `,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class ReservedTabComponent {
   /** The tab's caption, used in the message and in the test id. */
