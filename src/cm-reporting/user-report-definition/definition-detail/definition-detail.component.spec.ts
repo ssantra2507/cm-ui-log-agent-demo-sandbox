@@ -196,7 +196,8 @@ describe('DefinitionDetailComponent', () => {
       component.onReportTypeChanged('Crystal');
       component.onSave(false);
       expect(mockReportingService.saveUserReportDefinition).not.toHaveBeenCalled();
-      expect(component.reportsError()).toBe('You must enter a Report before data can be saved.');
+      expect(component.reportsError()).toBe('Required');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     it('should toast an error when the save call fails', () => {
@@ -290,7 +291,7 @@ describe('DefinitionDetailComponent', () => {
       component.onReportTypeChanged('Crystal');
       pushRow('crystalReports', 'Report', { Name: 'R1' });
       pushRow('users', 'User', { OID: 4, Name: 'U1' });
-      component.reportsError.set('You must enter a Report before data can be saved.');
+      component.reportsError.set('Required');
 
       setData({ mode: 'create', definition: null });
 
