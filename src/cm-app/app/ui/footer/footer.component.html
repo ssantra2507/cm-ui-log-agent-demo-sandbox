@@ -1,4 +1,10 @@
 <div class="bottom-bar">
+  @if (canScrollLeft()) {
+  <button type="button" class="pill-scroll-btn" aria-label="Scroll open items left" (click)="scrollPills(-1)">
+    <i class="si-chevron-left si-sm"></i>
+  </button>
+  }
+  <div class="pill-scroller" #pillScroller (scroll)="updateOverflowState()" (wheel)="onWheel($event)">
   @for (openitem of this.getItemList(); track openItemsTracking(i, openitem); let i = $index) {
   <div
     class="page-pill"
@@ -43,6 +49,12 @@
       </div>
     </ng-container>
   </div>
+  }
+  </div>
+  @if (canScrollRight()) {
+  <button type="button" class="pill-scroll-btn" aria-label="Scroll open items right" (click)="scrollPills(1)">
+    <i class="si-chevron-right si-sm"></i>
+  </button>
   }
   <div class="progress-spinner-container"></div>
   <a href="" id="h_link" target="_blank" class="d-none"></a>
