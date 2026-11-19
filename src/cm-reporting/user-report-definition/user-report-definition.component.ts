@@ -34,7 +34,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FormFooterComponent, FormFooterTestIds } from 'src/cm-core/layout/form-footer/form-footer.component';
-import { DefinitionListComponent } from './definition-list/definition-list.component';
+import { DefinitionListComponent, DefinitionListViewState } from './definition-list/definition-list.component';
 import {
   DefinitionDetailComponent,
   DefinitionDetailData,
@@ -52,6 +52,9 @@ export interface UserReportDefinitionPillState extends PillEntity {
   functionCode: string;
   searchTerm: string;
   pageNumber: number;
+  /** List sort column ('' = unsorted) and direction (1 asc, -1 desc). */
+  sortField?: string;
+  sortOrder?: number;
   viewMode: UserReportDefinitionView;
   detailMode?: 'create' | 'edit';
   /** OID of the record the detail surface was open on; 0 for a new one. */
@@ -65,6 +68,16 @@ export interface UserReportDefinitionPillState extends PillEntity {
    * framework's and is read by the framework; this one is what `restoreDetail` reads back.
    */
   heldLockId?: number;
+  /**
+   * Crystal File Maintenance drawer open/closed state (AB#1807561).
+   *
+   * The drawer is destroyed with the rest of the component on a pill hide (navigate Home), so it has to
+   * be persisted here or it comes back closed regardless of what the user left open — the same class of
+   * bug already fixed on the sibling `ReporTrackGroupDefinitionComponent`'s `sheetOpen` under AB#1722252.
+   */
+  drawerOpen?: boolean;
+  /** Drawer's selected filenames, when `drawerOpen` is true (AB#1807561 follow-up). */
+  drawerSelection?: string[];
 }
 
 /**
@@ -148,9 +161,20 @@ export class UserReportDefinitionComponent
   readonly loadFailed = signal(false);
   readonly listSearchTerm = signal('');
   readonly listPage = signal(1);
+  readonly listSortField = signal('');
+  readonly listSortOrder = signal(1);
 
   readonly detailData = signal<DefinitionDetailData | null>(null);
   readonly drawerOpen = signal(false);
+
+  /**
+   * Crystal File Maintenance drawer's current selection, by filename (AB#1807561 follow-up).
+   *
+   * Pushed up by `CrystalFileMaintenanceComponent.selectionChanged` and read back by its
+   * `restoredSelection` input — the drawer itself re-fetches its row list on every mount, so the host is
+   * the only place this can survive a pill hide/restore.
+   */
+  readonly drawerSelection = signal<string[]>([]);
 
   /**
    * The live detail surface, when one is showing.
@@ -248,7 +272,10 @@ export class UserReportDefinitionComponent
       if (storedData) {
         this.listSearchTerm.set(storedData.searchTerm ?? '');
         this.listPage.set(storedData.pageNumber || 1);
+        this.listSortField.set(storedData.sortField ?? '');
+        this.listSortOrder.set(storedData.sortOrder || 1);
         this.restoreDetail(storedData);
+        this.restoreDrawer(storedData);
       }
     }
 
@@ -295,6 +322,31 @@ export class UserReportDefinitionComponent
     this.viewMode.set('detail');
   }
 
+  /**
+   * Re-open the Crystal File Maintenance drawer the user left open (AB#1807561), including its selection
+   * (follow-up).
+   *
+   * `CrystalFileMaintenanceComponent` fetches its own file list fresh in its `ngOnInit`, independent of
+   * this component's record/lock state, so re-opening it here is safe at any point in `initializePill`
+   * (unlike a restore that depends on the detail record being hydrated first). The selection is re-applied
+   * by the drawer itself once that fetch resolves (`restoredSelection` input, matched by filename — see
+   * that input's doc for why not `oid`). Mirrors `ReporTrackGroupDefinitionComponent.restoreSheet`'s rail
+   * re-claim.
+   */
+  private restoreDrawer(storedData: UserReportDefinitionPillState): void {
+    if (!storedData.drawerOpen) {
+      return;
+    }
+    this.drawerSelection.set(storedData.drawerSelection ?? []);
+    this.drawerOpen.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
+  }
+
+  /** Pushed up by the drawer on every selection change, so it survives a pill hide/restore. */
+  onDrawerSelectionChanged(fileNames: string[]): void {
+    this.drawerSelection.set(fileNames);
+  }
+
   // --- List -------------------------------------------------------------------------------------
 
   loadDefinitions(): void {
@@ -319,9 +371,11 @@ export class UserReportDefinitionComponent
   }
 
   /** Pushed up by the list so the host can persist it without reaching into that component. */
-  onListViewStateChanged(state: { searchTerm: string; pageNumber: number }): void {
+  onListViewStateChanged(state: DefinitionListViewState): void {
     this.listSearchTerm.set(state.searchTerm);
     this.listPage.set(state.pageNumber);
+    this.listSortField.set(state.sortField);
+    this.listSortOrder.set(state.sortOrder);
   }
 
   onNewDefinition(): void {
@@ -486,6 +540,7 @@ export class UserReportDefinitionComponent
     // drawer that was never open is a harmless no-op, whereas skipping it leaves the layout suppressing
     // Favorites for a drawer that no longer exists.
     this.drawerOpen.set(false);
+    this.drawerSelection.set([]);
     this.sidebarService.setScheduleSidebarStatus(false);
     // Nothing is pending once the form is gone, so the pill's badge comes off with it — otherwise it
     // would outlive the form that justified it.
@@ -552,6 +607,9 @@ export class UserReportDefinitionComponent
       this.onDrawerClosed();
       return;
     }
+    // A fresh, user-initiated open (as opposed to `restoreDrawer`) always starts with nothing selected —
+    // clear whatever a prior open/close in this same page lifetime left behind.
+    this.drawerSelection.set([]);
     this.drawerOpen.set(true);
     // Claim the rail in the same breath as opening. This is what closes an already-open Favorites rail —
     // without it both render over each other and the drawer's own chrome wins only by z-order.
@@ -576,6 +634,7 @@ export class UserReportDefinitionComponent
    */
   onDrawerClosed(): void {
     this.drawerOpen.set(false);
+    this.drawerSelection.set([]);
     // Hand the rail back, so the layout can restore a Favorites rail this drawer displaced.
     this.sidebarService.setScheduleSidebarStatus(false);
     this.reportingService.primeCrystalReports().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
@@ -637,12 +696,20 @@ export class UserReportDefinitionComponent
       functionCode: this.functionCode(),
       searchTerm: this.listSearchTerm(),
       pageNumber: this.listPage(),
+      sortField: this.listSortField(),
+      sortOrder: this.listSortOrder(),
       viewMode: this.viewMode(),
       detailMode: this.detailMode,
       detailOid: this.detailOid,
       detailState,
       // Carried so the restored surface reuses THIS lock instead of taking a second one.
       heldLockId: inDetail ? this.lockId : 0,
+      // AB#1807561 — read directly off the signal, not a cached snapshot: unlike the detail surface's
+      // dirty-flag teardown, nothing in `ngOnDestroy` resets `drawerOpen` before this runs.
+      drawerOpen: this.drawerOpen(),
+      // Same reasoning — `drawerSelection` is only ever cleared by `onDrawerClosed`/`onFileMaintenanceRequested`,
+      // never by teardown, so it's safe to read live here too (AB#1807561 follow-up).
+      drawerSelection: this.drawerSelection(),
     } as UserReportDefinitionPillState;
   }
 }

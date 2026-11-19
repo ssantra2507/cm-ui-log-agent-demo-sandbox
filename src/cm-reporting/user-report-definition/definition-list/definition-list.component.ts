@@ -27,6 +27,14 @@ interface ListColumn {
   width: string;
 }
 
+/** Search / page / sort position, pushed up to the host so it survives a pill switch. */
+export interface DefinitionListViewState {
+  searchTerm: string;
+  pageNumber: number;
+  sortField: string;
+  sortOrder: number;
+}
+
 /**
  * Surface 1 — the User Report Definition landing list.
  *
@@ -58,12 +66,14 @@ export class DefinitionListComponent {
   /** Restored from the pill's session state so a re-open lands where the user left the list. */
   readonly initialSearchTerm = input<string>('');
   readonly initialPage = input<number>(1);
+  readonly initialSortField = input<string>('');
+  readonly initialSortOrder = input<number>(1);
 
   readonly rowSelected = output<UserReportDefnRow>();
   readonly newDefinition = output<void>();
   readonly deleteRequested = output<UserReportDefnRow>();
   /** Pushed up so the host can persist it for pill restore without reaching into this component. */
-  readonly viewStateChanged = output<{ searchTerm: string; pageNumber: number }>();
+  readonly viewStateChanged = output<DefinitionListViewState>();
 
   readonly testIds = UserReportDefinitionTestIds;
 
@@ -111,6 +121,8 @@ export class DefinitionListComponent {
         this.seeded = true;
         this.searchTerm.set(this.initialSearchTerm() ?? '');
         this.currentPage.set(this.initialPage() || 1);
+        this.sortField = this.initialSortField() ?? '';
+        this.sortOrder = this.initialSortOrder() || 1;
       }
       this.project(incoming);
     });
@@ -128,10 +140,14 @@ export class DefinitionListComponent {
     const sorted = this.applySort(filtered);
     this.filteredRows.set(sorted);
     this.totalCount.set(sorted.length);
-    // Clamp: a filter or a delete can leave the current page past the end of the result set.
-    const lastPage = Math.max(1, Math.ceil(sorted.length / this.pageSize()));
-    if (this.currentPage() > lastPage) {
-      this.currentPage.set(lastPage);
+    // Clamp: a filter or a delete can leave the current page past the end of the result set. Skipped
+    // while nothing has been fetched yet — on pill restore the first projection runs against `[]` before
+    // `loadDefinitions` returns, and clamping there would throw the restored page away.
+    if (source.length > 0) {
+      const lastPage = Math.max(1, Math.ceil(sorted.length / this.pageSize()));
+      if (this.currentPage() > lastPage) {
+        this.currentPage.set(lastPage);
+      }
     }
     this.updatePageView();
   }
@@ -143,7 +159,12 @@ export class DefinitionListComponent {
   }
 
   private publishViewState(): void {
-    this.viewStateChanged.emit({ searchTerm: this.searchTerm(), pageNumber: this.currentPage() });
+    this.viewStateChanged.emit({
+      searchTerm: this.searchTerm(),
+      pageNumber: this.currentPage(),
+      sortField: this.sortField,
+      sortOrder: this.sortOrder,
+    });
   }
 
   private applySort(rows: UserReportDefnRow[]): UserReportDefnRow[] {
