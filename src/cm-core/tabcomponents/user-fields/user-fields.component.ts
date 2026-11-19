@@ -28,6 +28,7 @@ import { ControlDataType, RadioControlDataType, UserFieldsModel } from 'src/cm-m
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
+import { DxClickCacheService } from 'src/cm-services/core/dx-click-cache.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BehaviorSubject, combineLatest, filter, firstValueFrom, interval, Subscription, takeWhile, tap, timer } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -176,6 +177,9 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
    * formly's per-type component cache - see `releaseFormlyTypeRefs`.
    */
   private readonly formlyConfig = inject(FormlyConfig, { optional: true });
+
+  /** Releases DevExtreme's last-click cache on destroy so the click that closed this form can't pin it. */
+  private readonly dxClickCache = inject(DxClickCacheService);
 
   /**
    * Set in `ngOnDestroy`. Fields still have deferred work in flight when this component goes away — the
@@ -436,6 +440,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     this.enteredTab = true;
     this.timerSubscription?.unsubscribe();
     this.releaseFormlyTypeRefs();
+    this.dxClickCache.releaseIfDetached();
   }
 
   /**
