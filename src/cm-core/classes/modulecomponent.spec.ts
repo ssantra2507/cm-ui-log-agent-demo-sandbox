@@ -7,7 +7,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { of, BehaviorSubject, Subject, throwError } from 'rxjs';
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, AccessLogApplication, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { IDEntity, PillEntity } from 'src/cm-model/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -956,6 +956,80 @@ describe('ModuleComponent', () => {
         expect(rows.openRow).not.toHaveBeenCalled();
       });
 
+      // AB#1778958 follow-up: Member Relations / Medical History / Infection Control / Infection Result build their own
+      // Create / Modify rows from this.accessLog - it must carry the record's identity even though no Access row is posted
+      it('should still stamp the row identity onto the log for a new record, without posting or setting an Action', () => {
+        const log: any = { Action: AccessLogAction.Access, FunctionCode: null, PatientOID: 0, EncounterOID: 0 };
+        const theData = { OID: 0, PatientOID: 100, EncounterOID: 200, EventNo: 'EV1', Name: 'Focus', NonPTName: 'NP' };
+
+        component.accessLogAdd(AccessLogAction.Access, log, MidasFunctions.EE, theData);
+
+        expect(rows.openRow).not.toHaveBeenCalled();
+        expect(accesslogService.addAuditLog).not.toHaveBeenCalled();
+        expect(accesslogService.setAccessLogAction).not.toHaveBeenCalled();
+        expect(log.FunctionCode).toBe(MidasFunctions.EE);
+        expect(log.PatientOID).toBe(100);
+        expect(log.EncounterOID).toBe(200);
+        expect(log.GenericID).toBe('EV1');
+        expect(log.FocusName).toBe('Focus');
+        expect(log.NonPatientName).toBe('NP');
+        expect(log.Application).toBe(AccessLogApplication.Web);
+        expect(log.Action).toBe(AccessLogAction.Access);
+        expect(component.AccessLogID).toBe(0);
+      });
+
+      it('should stamp the identity when the record is new by formState (a form-specific new marker)', () => {
+        const log: any = { FunctionCode: null, PatientOID: 0 };
+        component.formState = 'New' as any;
+
+        component.accessLogAdd(AccessLogAction.Access, log, fn, { OID: 52, PatientOID: 7 });
+
+        expect(rows.openRow).not.toHaveBeenCalled();
+        expect(log.FunctionCode).toBe(fn);
+        expect(log.PatientOID).toBe(7);
+      });
+
+      it('should use an overridden isNewAccessLogRecord and pass newRegName through to the shaping', () => {
+        spyOn<any>(component, 'isNewAccessLogRecord').and.returnValue(true);
+        const shape = spyOn<any>(component, 'shapeAccessLogRow').and.callThrough();
+        const log: any = {};
+        const theData = { OID: 9, PatientOID: 3 };
+
+        component.accessLogAdd(AccessLogAction.Access, log, fn, theData, 'Reg Name');
+
+        expect(shape).toHaveBeenCalledOnceWith(log, AccessLogAction.Access, fn, theData, 'Reg Name');
+        expect(rows.openRow).not.toHaveBeenCalled();
+      });
+
+      it('should leave the log untouched when the Access request is skipped for any other reason', () => {
+        const shape = spyOn<any>(component, 'shapeAccessLogRow').and.callThrough();
+        const log: any = { FunctionCode: null };
+
+        component.accessLogAdd(AccessLogAction.Access, log, fn, undefined);
+        rows.hasOpenRows.and.returnValue(true);
+        component.accessLogAdd(AccessLogAction.Access, log, fn, { OID: 0, PatientOID: 7 });
+        rows.hasOpenRows.and.returnValue(false);
+        component.AccessLogID = 5;
+        component.accessLogAdd(AccessLogAction.Access, log, fn, { OID: 0, PatientOID: 7 });
+
+        expect(shape).not.toHaveBeenCalled();
+        expect(log.FunctionCode).toBeNull();
+      });
+
+      it('should let a later self-built save row carry the identity stamped on open', () => {
+        component.accessLog = { ...component.accessLog, FunctionCode: null, PatientOID: 0 } as any;
+        component.accessLogAdd(AccessLogAction.Access, component.accessLog, MidasFunctions.MRE, { OID: 0, PatientOID: 100 });
+
+        component.accessLog.Action = AccessLogAction.Create;
+        component.accessLog.OID = 31;
+        component['postSaveAccessRow'](component.accessLog).subscribe();
+
+        const [, row] = rows.openRow.calls.mostRecent().args;
+        expect(row.FunctionCode).toBe(MidasFunctions.MRE);
+        expect(row.PatientOID).toBe(100);
+        expect(row.Action).toBe(AccessLogAction.Create);
+      });
+
       it('should add no second Access row on a re-read (row already open, id known, or page closed)', () => {
         rows.hasOpenRows.and.returnValue(true);
         component.accessLogAdd(AccessLogAction.Access, {} as any, fn, { OID: 52 });
@@ -1086,6 +1160,220 @@ describe('ModuleComponent', () => {
       it('should otherwise be new only when OID is 0', () => {
         expect(component['isNewAccessLogRecord']({ OID: 0 }, fn)).toBeTrue();
         expect(component['isNewAccessLogRecord']({ OID: 3 }, fn)).toBeFalse();
+      });
+    });
+
+    describe('shapeAccessLogRow', () => {
+      const shape = (functionCode: any, theData: any, action = AccessLogAction.Access, log: any = {}, newRegName?: string) => {
+        component['shapeAccessLogRow'](log, action, functionCode, theData, newRegName);
+        return log;
+      };
+
+      it('should stamp the default identity from the data', () => {
+        const log = shape(MidasFunctions.EE, {
+          OID: 5,
+          EncounterOID: 0,
+          PatientOID: 8,
+          EventNo: 'E1',
+          NonPTName: 'NP',
+          Name: 'N',
+        });
+        expect(log).toEqual(
+          jasmine.objectContaining({
+            GenericID: 'E1',
+            EncounterOID: 5, // falls back to the record OID
+            PatientOID: 8,
+            FunctionCode: MidasFunctions.EE,
+            NonPatientName: 'NP',
+            FocusName: 'N',
+            Application: AccessLogApplication.Web,
+          })
+        );
+      });
+
+      it('should tolerate missing data', () => {
+        const log = shape(MidasFunctions.EE, undefined);
+        expect(log.FunctionCode).toBe(MidasFunctions.EE);
+        expect(log.PatientOID).toBeUndefined();
+      });
+
+      it('should only fill a registration PatientOID that is still 0', () => {
+        component.functionCode = MidasFunctions.REG;
+        expect(shape(MidasFunctions.REG, { OID: 0, PatientOID: 4 }, undefined, { PatientOID: 0 }).PatientOID).toBe(4);
+        expect(shape(MidasFunctions.REG, { OID: 0, PatientOID: 4 }, undefined, { PatientOID: 9 }).PatientOID).toBe(9);
+      });
+
+      it('should put newRegName on a saved registration only', () => {
+        component.functionCode = MidasFunctions.REG;
+        expect(shape(MidasFunctions.REG, { OID: 3, NonPTName: 'x' }, undefined, {}, 'New Name').NonPatientName).toBe(
+          'New Name'
+        );
+        expect(shape(MidasFunctions.REG, { OID: 0, NonPTName: 'x' }, undefined, {}, 'New Name').NonPatientName).toBe('x');
+      });
+
+      [MidasFunctions.CME, MidasFunctions.CMI].forEach((code) => {
+        it(`should key ${code} by ClaimNo with no non-patient name`, () => {
+          expect(shape(code, { OID: 5, EncounterOID: 6, ClaimNo: 'C1', NonPTName: 'NP' })).toEqual(
+            jasmine.objectContaining({ GenericID: 'C1', NonPatientName: null, IncorrectPatientOID: 0, EncounterOID: 6 })
+          );
+          expect(shape(code, { OID: 5 }).EncounterOID).toBe(0);
+        });
+      });
+
+      [MidasFunctions.EMHE, MidasFunctions.EMHI].forEach((code) => {
+        it(`should key ${code} by the employee`, () => {
+          expect(shape(code, { OID: 5, PatientOID: 8, Employee: { OID: 11, Code: 'EMP1' } })).toEqual(
+            jasmine.objectContaining({
+              EmployeeOID: 11,
+              GenericID: 'EMP1',
+              EncounterOID: 0,
+              PatientOID: 0,
+              IncorrectPatientOID: 0,
+            })
+          );
+        });
+      });
+
+      [MidasFunctions.WKCPE, MidasFunctions.WKCPI].forEach((code) => {
+        it(`should key ${code} by the employee and file number`, () => {
+          expect(shape(code, { OID: 5, PatientOID: 8, FileNo: 'F1', Employee: { OID: 12 } })).toEqual(
+            jasmine.objectContaining({ EmployeeOID: 12, GenericID: 'F1', EncounterOID: 0, PatientOID: 0 })
+          );
+        });
+      });
+
+      it('should log an open Discharge with no end date as Create, but not a Modify, an ended or a new one', () => {
+        expect(shape(MidasFunctions.DC, { OID: 5 }, AccessLogAction.Access, { Action: AccessLogAction.Access }).Action).toBe(
+          AccessLogAction.Create
+        );
+        expect(shape(MidasFunctions.DC, { OID: 5 }, AccessLogAction.Modify, { Action: AccessLogAction.Modify }).Action).toBe(
+          AccessLogAction.Modify
+        );
+        expect(
+          shape(MidasFunctions.DC, { OID: 5, EndDate: '2026-01-01' }, AccessLogAction.Access, {
+            Action: AccessLogAction.Access,
+          }).Action
+        ).toBe(AccessLogAction.Access);
+        expect(shape(MidasFunctions.DC, { OID: 0 }, AccessLogAction.Access, { Action: AccessLogAction.Access }).Action).toBe(
+          AccessLogAction.Access
+        );
+      });
+
+      it('should log Focus Inquiry with no encounter', () => {
+        expect(shape(MidasFunctions.FCI, { OID: 5, EncounterOID: 6 }).EncounterOID).toBe(0);
+      });
+
+      [MidasFunctions.RE, MidasFunctions.PRE, MidasFunctions.RI, MidasFunctions.PRI].forEach((code) => {
+        it(`should blank the Action of a non-patient ${code} only`, () => {
+          expect(shape(code, { OID: 5, NonPTName: 'NP' }, undefined, { Action: AccessLogAction.Access }).Action).toBeNull();
+          expect(shape(code, { OID: 5 }, undefined, { Action: AccessLogAction.Access }).Action).toBe(AccessLogAction.Access);
+        });
+      });
+
+      [MidasFunctions.MRE, MidasFunctions.MRI].forEach((code) => {
+        it(`should key ${code} by the focus id and name`, () => {
+          expect(shape(code, { OID: 5, EventNo: 'E', Name: 'N', FocusIDNumber: 'F9', FocusName: 'Focus' })).toEqual(
+            jasmine.objectContaining({ GenericID: 'F9', FocusName: 'Focus' })
+          );
+        });
+      });
+
+      [MidasFunctions.RIND, MidasFunctions.MIND].forEach((code) => {
+        it(`should log a ${code} close as Access and keep any other Action`, () => {
+          expect(shape(code, { OID: 5 }, AccessLogAction.Cancel).Action).toBe(AccessLogAction.Access);
+          const log = shape(code, { OID: 5 }, AccessLogAction.Modify);
+          expect(log.Action).toBe(AccessLogAction.Modify);
+          expect(log.FunctionCode).toBe(code);
+        });
+      });
+
+      it('should log a Report Definition by its name only', () => {
+        expect(shape(MidasFunctions.RPTRK, { OID: 5, PatientOID: 8, EventNo: 'E', Name: 'Rpt', NonPTName: 'NP' })).toEqual(
+          jasmine.objectContaining({
+            ReportName: 'Rpt',
+            EncounterOID: 0,
+            PatientOID: 0,
+            IncorrectPatientOID: 0,
+            NonPatientName: null,
+            FocusName: null,
+            GenericID: null,
+          })
+        );
+        expect(shape(MidasFunctions.RPTRK, { OID: 5 }).ReportName).toBe('');
+      });
+
+      [MidasFunctions.SD, MidasFunctions.SCM, MidasFunctions.CS].forEach((code) => {
+        it(`should log System Security ${code} under its function code with no patient`, () => {
+          expect(shape(code, { OID: 5, PatientOID: 8, NonPTName: 'NP' })).toEqual(
+            jasmine.objectContaining({
+              GenericID: code,
+              EncounterOID: 0,
+              PatientOID: 0,
+              EmployeeOID: 0,
+              IncorrectPatientOID: 0,
+              NonPatientName: null,
+            })
+          );
+        });
+      });
+
+      it('should key User Definition by the user record', () => {
+        expect(shape(MidasFunctions.DP, { OID: 14, PatientOID: 8, user: { UserID: 'jdoe' } })).toEqual(
+          jasmine.objectContaining({
+            UserDefinitionOID: 14,
+            GenericID: 'jdoe',
+            EncounterOID: 0,
+            PatientOID: 0,
+            EmployeeOID: 0,
+            IncorrectPatientOID: 0,
+            NonPatientName: null,
+          })
+        );
+        expect(shape(MidasFunctions.DP, {})).toEqual(jasmine.objectContaining({ UserDefinitionOID: 0, GenericID: '' }));
+      });
+
+      it('should key Indicator Profile Definition by the profile code', () => {
+        expect(shape(MidasFunctions.DINP, { OID: 5, PatientOID: 8, profile: { Code: 'P1' } })).toEqual(
+          jasmine.objectContaining({
+            GenericID: 'P1',
+            EncounterOID: 0,
+            PatientOID: 0,
+            EmployeeOID: 0,
+            IncorrectPatientOID: 0,
+            NonPatientName: null,
+          })
+        );
+        expect(shape(MidasFunctions.DINP, { OID: 5 }).GenericID).toBe('');
+      });
+
+      [MidasFunctions.STP, MidasFunctions.STPW].forEach((code) => {
+        it(`should log Rule & Indicator Processing ${code} under its launch code`, () => {
+          expect(shape(code, { OID: 5, PatientOID: 8, NonPTName: 'NP' })).toEqual(
+            jasmine.objectContaining({
+              GenericID: code,
+              EncounterOID: 0,
+              PatientOID: 0,
+              EmployeeOID: 0,
+              IncorrectPatientOID: 0,
+              NonPatientName: null,
+            })
+          );
+        });
+      });
+
+      it('should key Worklist Rule Definition by the rule code', () => {
+        expect(shape(MidasFunctions.STDW, { OID: 5, PatientOID: 8, Code: 'R1', Name: 'Desc', NonPTName: 'NP' })).toEqual(
+          jasmine.objectContaining({
+            GenericID: 'R1',
+            FocusName: null,
+            EncounterOID: 0,
+            PatientOID: 0,
+            EmployeeOID: 0,
+            IncorrectPatientOID: 0,
+            NonPatientName: null,
+          })
+        );
+        expect(shape(MidasFunctions.STDW, { OID: 5 }).GenericID).toBe('');
       });
     });
 
