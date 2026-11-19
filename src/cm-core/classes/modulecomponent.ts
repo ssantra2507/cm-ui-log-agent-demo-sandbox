@@ -1332,9 +1332,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         theData === null ||
         this.accessLogEntryClosed ||
         this.AccessLogID > 0 ||
-        this.accessLogRows.hasOpenRows(this.accessLogScope) ||
-        this.isNewAccessLogRecord(theData, functionCode)
+        this.accessLogRows.hasOpenRows(this.accessLogScope)
       ) {
+        return;
+      }
+      if (this.isNewAccessLogRecord(theData, functionCode)) {
+        // no row for a new record, but its identity still goes on the log - a form that posts its own Create /
+        // Modify row builds it from this.accessLog (AB#1778958: Member Relations rows with no Function)
+        this.shapeAccessLogRow(accessLog, action, functionCode, theData, newRegName);
         return;
       }
     }
@@ -1369,6 +1374,66 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     const isOpenRow = requestedAction === AccessLogAction.Access || requestedAction === AccessLogAction.None;
     const isDelete = !isOpenRow && action === AccessLogAction.Delete;
 
+    this.shapeAccessLogRow(accessLog, action, functionCode, theData, newRegName);
+
+    // When user logged out automatically, its happening before page leave, so we cannot add a log
+    if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
+      //To check adding logs without Action and details
+      if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
+        // AB#1778958: every row is an entry row in the page's scope and stays open until the page closes. A row
+        // logged after the page already closed its rows (Save & Close cleans up before logging) is closed as it is
+        // written. A save / delete row carries the record's OID, never an ^MPLOG id.
+        if (isClose) {
+          // the Access exit of a row posted outside the ledger (OID = AccessLogID, EntryLog false)
+          this.accesslogService.addAuditLog(accessLog).subscribe({
+            error: (err) => console.error('Error adding audit log', err),
+          });
+          return;
+        }
+        const scope = this.accessLogEntryClosed ? null : this.accessLogScope;
+        const row: AccessLog = isOpenRow
+          ? { ...accessLog, EntryLog: true }
+          : { ...accessLog, EntryLog: true, DataSaved: true, OID: theData?.OID ?? null };
+        // a Delete takes over the page's open Access row, as legacy (the form's entry row is exited as Delete)
+        if (
+          isDelete &&
+          scope &&
+          this.accessLogRows.retagAccessRow(scope, {
+            ...row,
+            OID: this.AccessLogID,
+            DataDeletedUsingFunction: true,
+          })
+        ) {
+          return;
+        }
+        this.accessLogRows.openRow(scope, row).subscribe({
+          next: (response) => {
+            // only the page's open row is its AccessLogID
+            if (isOpenRow && !this.AccessLogID) {
+              this.AccessLogID = response;
+              this.accessLogIdInLedger = !!scope;
+            }
+          },
+          error: () => {
+            // logged by the service
+          },
+        });
+      }
+    }
+  }
+
+  /** shapeAccessLogRow - stamps the row identity (function code, patient, encounter, generic id...) onto the log, with
+   * each function code's own rules. AB#1778958: it also runs when a new record's Access row is skipped, because the
+   * forms that post their own Create / Modify rows (Member Relations, Medical History, Infection Control, Infection
+   * Result) build them from this.accessLog - unshaped, those rows went out with no Function.
+   */
+  private shapeAccessLogRow(
+    accessLog: AccessLog,
+    action: AccessLogAction,
+    functionCode: MidasFunctions,
+    theData,
+    newRegName?: string
+  ): void {
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
     accessLog.EncounterOID = theData?.EncounterOID || theData?.OID;
@@ -1535,51 +1600,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.IncorrectPatientOID = 0;
         accessLog.NonPatientName = null;
         break;
-    }
-
-    // When user logged out automatically, its happening before page leave, so we cannot add a log
-    if (this.authenticationService.isUserLoggedIn() || this.authenticationService.loggedIn) {
-      //To check adding logs without Action and details
-      if (accessLog.Action !== null && (accessLog.PatientOID !== undefined || accessLog.PatientOID !== null)) {
-        // AB#1778958: every row is an entry row in the page's scope and stays open until the page closes. A row
-        // logged after the page already closed its rows (Save & Close cleans up before logging) is closed as it is
-        // written. A save / delete row carries the record's OID, never an ^MPLOG id.
-        if (isClose) {
-          // the Access exit of a row posted outside the ledger (OID = AccessLogID, EntryLog false)
-          this.accesslogService.addAuditLog(accessLog).subscribe({
-            error: (err) => console.error('Error adding audit log', err),
-          });
-          return;
-        }
-        const scope = this.accessLogEntryClosed ? null : this.accessLogScope;
-        const row: AccessLog = isOpenRow
-          ? { ...accessLog, EntryLog: true }
-          : { ...accessLog, EntryLog: true, DataSaved: true, OID: theData?.OID ?? null };
-        // a Delete takes over the page's open Access row, as legacy (the form's entry row is exited as Delete)
-        if (
-          isDelete &&
-          scope &&
-          this.accessLogRows.retagAccessRow(scope, {
-            ...row,
-            OID: this.AccessLogID,
-            DataDeletedUsingFunction: true,
-          })
-        ) {
-          return;
-        }
-        this.accessLogRows.openRow(scope, row).subscribe({
-          next: (response) => {
-            // only the page's open row is its AccessLogID
-            if (isOpenRow && !this.AccessLogID) {
-              this.AccessLogID = response;
-              this.accessLogIdInLedger = !!scope;
-            }
-          },
-          error: () => {
-            // logged by the service
-          },
-        });
-      }
     }
   }
 
