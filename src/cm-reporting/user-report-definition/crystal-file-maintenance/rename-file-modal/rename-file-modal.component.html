@@ -4,27 +4,28 @@
     <sympl-icon name="si-x" size="md" aria-label="Close" class="cursor-pointer" (click)="close()"></sympl-icon>
   </header>
 
-  <div class="dialog-body">
-    <label class="field-label" for="renameFileInput">New File Name</label>
-    <!-- A native input: this is one free-text field with no dictionary, validation set or secure-comment
-         behaviour behind it, which is what the `cm-core` controls exist to carry. -->
-    <input
+  <!-- AB#1807573 — same field markup as the host form's Name (`definition-detail.component.html`);
+       `form-icon-wrapper` is what reveals `cm-text`'s clear x on focus. -->
+  <div class="dialog-body form-icon-wrapper">
+    <label class="field-label required" for="renameFileInput">New File Name</label>
+    <cm-text
       id="renameFileInput"
-      type="text"
-      class="form-control"
-      autocomplete="off"
-      [(ngModel)]="newName"
+      name="renameFileName"
+      ngDefaultControl
+      [formControl]="nameControl"
+      [maxlength]="maxLength"
+      [showMaxLengthError]="false"
+      [cmclass]="validationMessage ? 'form-icon-field-invalid' : 'form-icon-field'"
       (keyup.enter)="confirm()"
-    />
+    ></cm-text>
+    @if (validationMessage) {
+      <span class="text-invalid pt-1 d-block mt-1" role="alert">{{ validationMessage }}</span>
+    }
   </div>
 
   <footer class="popup-footer d-flex justify-content-end gap-3">
     <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
-    <sympl-primary-button
-      text="Confirm"
-      size="sm"
-      [attr.disabled]="canConfirm ? null : ''"
-      (click)="confirm()"
-    ></sympl-primary-button>
+    <!-- Never disabled: a click on an empty or invalid name is how the user is told why (AB#1807573). -->
+    <sympl-primary-button text="Confirm" size="sm" (click)="confirm()"></sympl-primary-button>
   </footer>
 </section>

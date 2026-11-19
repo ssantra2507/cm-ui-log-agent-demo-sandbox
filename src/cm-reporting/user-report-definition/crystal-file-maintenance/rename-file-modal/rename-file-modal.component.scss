@@ -27,9 +27,16 @@
     margin: 1rem 0 1.5rem;
   }
 
+  // Same label as the host form (`definition-detail.component.scss`): the padding is the gutter the global
+  // `.required::before` asterisk sits in.
   .field-label {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
     display: block;
+    font-weight: 700;
     margin-bottom: 0.25rem;
+
+    &.required {
+      padding-left: 10px;
+    }
   }
 }

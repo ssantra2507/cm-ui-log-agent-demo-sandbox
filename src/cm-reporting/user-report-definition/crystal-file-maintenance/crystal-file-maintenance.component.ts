@@ -435,7 +435,7 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   private openRenameModal(row: FileRowState): void {
     const modalOptions = Utilities.getModalOptions<RenameFileModalComponent>(
       { modalData: { currentName: row.name } },
-      'rename-file-dialog'
+      'modal-dialog-centered rename-file-dialog'
     );
     const modalRef = this.modalService.show(RenameFileModalComponent, modalOptions);
     // Cancel / X / backdrop never emit, so there is no affirmative-value sentinel to test here (CF-008):

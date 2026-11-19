@@ -869,8 +869,11 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
       expect(modalService.show).toHaveBeenCalled();
       const options = modalService.show.calls.mostRecent().args[1] as {
         initialState: { modalData: { currentName: string } };
+        class: string;
       };
       expect(options.initialState.modalData.currentName).toBe('a.rpt');
+      // AB#1807573 — centred, and the class `modal.scss` right-sizes the dialog by.
+      expect(options.class).toBe('modal-dialog-centered rename-file-dialog');
     });
 
     /** Verifies dismissing the dialog (Cancel / X) never reaches the server. */

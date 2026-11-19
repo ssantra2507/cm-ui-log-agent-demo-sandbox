@@ -8,6 +8,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
+import type { AbstractControl } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -20,6 +21,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { FileViewerComponent } from 'src/cm-core/modal/fileviewer/fileviewer.component';
 import {
   MessageAction,
@@ -312,6 +314,21 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
 
   /** Draft text of the in-progress rename. */
   public editingName: string = '';
+
+  /**
+   * AB#1807573 — legacy parity: legacy renames via the Windows ListView label edit, capped at 259 characters.
+   * Bound to the rename field's `maxchar` so typing hard-stops.
+   */
+  public readonly fileNameMaxLength = 259;
+
+  /** AB#1807573 — the file-name character rule (`^ ~ \` plus the Windows-reserved set), as Crystal Rename. */
+  private readonly fileNameValidator = new CMValidators().noInvalidFormNameCharacters();
+
+  /** AB#1807573 — inline error under the rename field, or `''`; {@link commitRename} refuses while set. */
+  public get renameError(): string {
+    const invalid = this.fileNameValidator({ value: this.editingName } as AbstractControl)?.invalidCacheCharacters;
+    return invalid ? CMValidators.noInvalidCacheCharactersErrMsg(invalid) : '';
+  }
 
   /**
    * CF-021 containment. The rename editor is this grid's click-to-select master/detail edit, so the
@@ -1339,6 +1356,11 @@ export class FileManagerComponent extends CleanUpComponent implements OnInit {
     // Legacy cancels the edit outright on an empty label, restoring the old name (:1807-1810).
     if (newName.length === 0 || newName === row.Name) {
       this.cancelRename();
+      return;
+    }
+
+    // AB#1807573 — an invalid character keeps the edit open with its message; nothing is sent.
+    if (this.renameError) {
       return;
     }
 
