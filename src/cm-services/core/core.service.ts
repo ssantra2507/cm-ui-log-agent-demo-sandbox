@@ -279,15 +279,23 @@ export class CoreService {
   ): UserFormForm {
     this.theModel = theModel;
 
-    if (extScreenData?.RootField?.Fields) {
-      const data = extScreenData.Data ?? [];
-      const fieldTypes = this.flattenArray(extScreenData.RootField.Fields);
+    try {
+      if (extScreenData?.RootField?.Fields) {
+        const data = extScreenData.Data ?? [];
+        const fieldTypes = this.flattenArray(extScreenData.RootField.Fields);
 
-      // Update new form value to match model to send back to cache.
-      this.buildData(Object.keys(theForm.controls), data, theForm, fieldTypes, theModel);
-      this.buildDetachedData(detachedControls, data, theForm, fieldTypes, theModel);
+        // Update new form value to match model to send back to cache.
+        this.buildData(Object.keys(theForm.controls), data, theForm, fieldTypes, theModel);
+        this.buildDetachedData(detachedControls, data, theForm, fieldTypes, theModel);
 
-      extScreenData.Data = data;
+        extScreenData.Data = data;
+      }
+    } finally {
+      // Only the synchronous build helpers above read `this.theModel`. Holding it afterwards kept the last User
+      // Fields model on this root service, and ngx-formly turns model properties (e.g. `isRequired`) into
+      // getter/setters whose closures reference that form's field configs, FormControls and, through their
+      // EventEmitters' DestroyRef, the whole destroyed User Fields view and DOM (AB#1804700).
+      this.theModel = null;
     }
 
     return extScreenData;
