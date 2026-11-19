@@ -2184,6 +2184,32 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['openPanel']()).toBeNull();
     });
 
+    // AB#1808354: switching to a DIFFERENT row must not abandon the currently open row's unresolved error.
+    it('should not switch to a different row while the open Display properties panel has an unresolved error', () => {
+      component['addIndicatorRow']();
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      const openedRow = component['panelRow']();
+      component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+
+      component['openDisplayProperties'](1);
+
+      expect(component['panelRow']()).toBe(openedRow);
+      expect(component['openPanel']()).toBe('properties');
+    });
+
+    it('should switch to a different row once the open Display properties panel has no error', () => {
+      component['addIndicatorRow']();
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      component['displayPropertiesPanel'] = { hasErrors: () => false } as never;
+
+      component['openDisplayProperties'](1);
+
+      expect(component['panelRow']()).toBe(component['indicators'].at(1) as never);
+      expect(component['openPanel']()).toBe('properties');
+    });
+
     it('selectedIndicatorIndex/selectedCrosstabIndex should reflect only the matching open panel', () => {
       component['addIndicatorRow']();
       component['openDisplayProperties'](0);
@@ -2464,6 +2490,56 @@ describe('IndicatorProfileEditorComponent', () => {
       component['readOnly'].set(true);
       component.saveForm();
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
+    });
+
+    // AB#1808354: Save / Save & close must not persist, or close the Display properties panel, while it has
+    // an unresolved inline error — the same gate AB#1783045 gives the panel's own header X and the row-click
+    // toggle (openDisplayProperties, tested under 'Panel toggling').
+    describe('Display properties panel gate (AB#1808354)', () => {
+      beforeEach(() => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['openDisplayProperties'](0);
+      });
+
+      it('should block Save and keep the panel open while it has an unresolved inline error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+        toastServiceMock.genericToast.calls.reset();
+
+        component.saveForm();
+
+        expect(component['openPanel']()).toBe('properties');
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should block Save & close too while the panel has an unresolved error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBe('properties');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should close the panel and continue saving once it has no error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => false } as never;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBeNull();
+        expect(profileServiceMock.set).toHaveBeenCalled();
+      });
+
+      it('should continue saving when the panel is open but its ViewChild is not yet resolved', () => {
+        component['displayPropertiesPanel'] = undefined;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBeNull();
+        expect(profileServiceMock.set).toHaveBeenCalled();
+      });
     });
 
     it('should block the save with no rows at all, showing only the inline message and no toast', () => {
