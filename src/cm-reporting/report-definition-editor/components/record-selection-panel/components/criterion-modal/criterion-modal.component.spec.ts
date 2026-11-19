@@ -505,6 +505,10 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
         expect(component.valueError('value1')).toBe('Required');
         component.onText('value1', detail('~'));
         expect(component.valueError('value1')).toBe('Cannot contain ~');
+        component.onText('value1', detail('~^\\'));
+        expect(component.valueError('value1')).toBe('Cannot contain ^, ~, or \\');
+        component.onText('value1', detail('a^b\\'));
+        expect(component.valueError('value1')).toBe('Cannot contain ^ or \\');
       });
 
       it('resolves a date shortcut on a date field and keeps other text as typed', () => {
@@ -708,14 +712,18 @@ describe('CriterionModalComponent (legacy SelectionCriteria.vb)', () => {
           expect(component.valueError('value2')).toBe('');
         });
 
-        it('onValueBlur marks the value blurred, so invalid characters show', () => {
+        it('invalid characters show live while typing; onValueBlur still marks the value blurred', () => {
           pick(lastName);
           component.onMode('now');
-          component.onText('value1', detail('~'));
+          component.onText('value1', detail('abc'));
           expect(component.valueError('value1')).toBe('');
+          component.onText('value1', detail('~'));
+          expect(component.valueError('value1')).toBe('Cannot contain ~');
+          component.onText('value1', detail('~^\\'));
+          expect(component.valueError('value1')).toBe('Cannot contain ^, ~, or \\');
           component.onValueBlur('value1');
           expect(component.blurred().has('value1')).toBeTrue();
-          expect(component.valueError('value1')).toBe('Cannot contain ~');
+          expect(component.valueError('value1')).toBe('Cannot contain ^, ~, or \\');
         });
 
         it('onListBlur marks only that list row blurred, so only it shows its date error', () => {

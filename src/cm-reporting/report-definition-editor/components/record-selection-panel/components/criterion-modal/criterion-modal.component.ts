@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, FormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -128,7 +128,8 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
   private toastService = inject(ToastNotificationService);
-  private readonly dateSyntax = inject(CMValidators).dateSyntaxValidator();
+  private readonly cv = inject(CMValidators);
+  private readonly dateSyntax = this.cv.dateSyntaxValidator();
 
   readonly testIds = CriterionModalTestIds;
 
@@ -600,7 +601,7 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
     }
     const bad = texts.find((v) => INVALID_CACHE_CHARACTERS.test(v));
     if (bad) {
-      return `Cannot contain ${bad.match(INVALID_CACHE_CHARACTERS)[0]}`;
+      return this.invalidCharsMessage(bad);
     }
     if (this.isRange()) {
       return this.dateError('value1') || this.dateError('value2');
@@ -644,24 +645,36 @@ export class CriterionModalComponent implements OnInit, OnDestroy {
 
   /** Field-level value error for `[errorMessage]` (red border + text under the field), after a save attempt. */
   valueError(target: 'value1' | 'value2' | 'list', index = 0): string {
+    if (!this.valueEditable() || this.picksTerms()) {
+      return '';
+    }
+    const text = (target === 'list' ? this.listValues()[index] : this[target]()) ?? '';
+    // `^ ~ \` show live while typing, as every other Cache-bound text field (`CMValidators.noInvalidCacheCharacters`).
+    const invalid = this.invalidCharsMessage(text);
+    if (invalid) {
+      return invalid;
+    }
     const submitted = this.submitted();
     const blurKey = target === 'list' ? `list-${index}` : target;
-    if ((!submitted && !this.blurred().has(blurKey)) || !this.valueEditable() || this.picksTerms()) {
+    if (!submitted && !this.blurred().has(blurKey)) {
       return '';
     }
     if (target === 'list') {
-      const list = this.listValues();
-      const item = list[index] ?? '';
-      if (index === 0 && !list.some((v) => v.trim())) {
+      if (index === 0 && !this.listValues().some((v) => v.trim())) {
         return submitted ? 'Required' : '';
       }
-      return item.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${item.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError('list', index);
+      return this.dateError('list', index);
     }
-    const text = this[target]();
     if (!text.trim()) {
       return submitted ? 'Required' : '';
     }
-    return text.match(INVALID_CACHE_CHARACTERS) ? `Cannot contain ${text.match(INVALID_CACHE_CHARACTERS)[0]}` : this.dateError(target);
+    return this.dateError(target);
+  }
+
+  /** Same rule and message as every other Cache-bound field: `CMValidators.noInvalidCacheCharacters` + `noInvalidCacheCharactersErrMsg`. */
+  private invalidCharsMessage(text: string): string {
+    const result = this.cv.noInvalidCacheCharacters()({ value: text } as AbstractControl);
+    return result ? CMValidators.noInvalidCacheCharactersErrMsg(result.invalidCacheCharacters) : '';
   }
 
   /** Dictionary-term value error, under the chosen-values list. */
