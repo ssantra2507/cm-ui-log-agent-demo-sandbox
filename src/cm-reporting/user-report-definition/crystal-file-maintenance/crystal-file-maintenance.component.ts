@@ -5,6 +5,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
   inject,
+  input,
   OnInit,
   output,
   signal,
@@ -67,6 +68,20 @@ interface FileRowState extends CrystalReportFileRow {
 export class CrystalFileMaintenanceComponent implements OnInit {
   /** The host re-primes the Crystal report lookup set on close (3.12), so it needs to know. */
   readonly closed = output<void>();
+
+  /**
+   * Selection to re-apply once `load()`'s fetch comes back (AB#1807561 follow-up).
+   *
+   * Keyed by **filename**, not `oid`: `oid` here is a plain file-folder listing value (legacy
+   * `ServerClasses.FileFolder_Item.OID`), not a persisted record id, and every other action that targets
+   * a specific file (`commitRename`, `beginDelete`, `isReferenced`) already keys off the name — the thing
+   * the server's own referenced-file guard tests — rather than trusting `oid` to be stable across two
+   * separate `folderGet()` calls.
+   */
+  readonly restoredSelection = input<readonly string[]>([]);
+
+  /** Pushed up on every selection change so the host can persist it across a pill hide/restore. */
+  readonly selectionChanged = output<string[]>();
 
   private readonly fileService = inject(CrystalReportFileService);
   private readonly toastService = inject(ToastNotificationService);
@@ -134,6 +149,9 @@ export class CrystalFileMaintenanceComponent implements OnInit {
 
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
+  /** Set after the first `load()` resolves, so a later reload (rename/delete/import) never re-applies `restoredSelection`. */
+  private restoredSelectionApplied = false;
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.returnPortalledMenu();
@@ -178,7 +196,15 @@ export class CrystalFileMaintenanceComponent implements OnInit {
           this.endBusy();
           this.loadFailed.set(false);
           this.maxReached.set(folder.maxReached);
-          this.rows.set(folder.rows.map((row) => ({ ...row, selected: false })));
+          // Re-apply the restored selection (AB#1807561 follow-up) ONLY on the first load — a later reload
+          // (after rename/delete/import) must go back to nothing selected, same as before this change,
+          // since the files that drove that selection no longer exist as pre-ticked rows the user asked for.
+          const toRestore = this.restoredSelectionApplied ? [] : this.restoredSelection();
+          this.restoredSelectionApplied = true;
+          this.rows.set(folder.rows.map((row) => ({ ...row, selected: toRestore.includes(row.name) })));
+          // Keep the host's cache in sync with what's actually on screen — a reload that wipes selection
+          // (rename/delete/import) must also wipe whatever the host would otherwise persist later.
+          this.emitSelectionChanged();
           // A reload after a delete can leave the current page past the end of a now-shorter list,
           // which would render an empty grid at a valid-looking page number.
           this.clampPage();
@@ -251,12 +277,19 @@ export class CrystalFileMaintenanceComponent implements OnInit {
 
   toggleRow(row: FileRowState): void {
     this.rows.set(this.rows().map((item) => (item.oid === row.oid ? { ...item, selected: !item.selected } : item)));
+    this.emitSelectionChanged();
   }
 
   toggleAll(): void {
     const select = !this.allSelected();
     const onPage = new Set(this.pagedRows().map((row) => row.oid));
     this.rows.set(this.rows().map((item) => (onPage.has(item.oid) ? { ...item, selected: select } : item)));
+    this.emitSelectionChanged();
+  }
+
+  /** Pushed up by filename (see `restoredSelection`'s doc), so the host can persist it across a pill hide. */
+  private emitSelectionChanged(): void {
+    this.selectionChanged.emit(this.selectedRows().map((row) => row.name));
   }
 
   // --- Import ------------------------------------------------------------------------------------
@@ -266,14 +299,14 @@ export class CrystalFileMaintenanceComponent implements OnInit {
    * `replace = false`, and only on an `AlreadyExists` result confirm and call again with `true`.
    */
   onFileChosen(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input?.files?.[0];
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl?.files?.[0];
     if (!file) {
       return;
     }
     this.importFile(file, file.name, false);
     // Reset the input so re-choosing the same file fires `change` again.
-    input.value = '';
+    inputEl.value = '';
   }
 
   private importFile(file: Blob, originalFileName: string, replace: boolean): void {
