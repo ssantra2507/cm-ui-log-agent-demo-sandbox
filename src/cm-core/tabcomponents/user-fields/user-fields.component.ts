@@ -426,6 +426,11 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
     // this component and its whole form reachable after it is gone.
     this.rulesService.releaseContext(this);
     this.rulesService.clearGridFieldState();
+    // Drop the root service's cached grid rows (FormGroups of this form). Through their controls' callbacks and the
+    // field configs they reach this form's field components, ElementRefs and LViews, i.e. the whole destroyed User
+    // Fields view and grid DOM (AB#1804700: ~25.7k detached nodes in a Focus Definition heap snapshot). Otherwise only
+    // reset by the next getFields(); the next grid rule re-reads it lazily from the live context.
+    this.rulesService.setGridControls('', true);
     this.subSink.unsubscribe();
     this.visibilityChangeSubscription?.unsubscribe();
     this.uiControlService.GenericUF.next(null);

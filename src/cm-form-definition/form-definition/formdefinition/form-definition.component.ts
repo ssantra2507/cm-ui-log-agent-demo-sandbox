@@ -46,7 +46,7 @@ import {
   warningMessages,
 } from 'src/cm-core/classes/constant';
 import { countInlineErrors, showProblemsFoundToast } from 'src/cm-core/classes/grid-messages';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ModuleComponent, neverReuseRoute } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
@@ -533,7 +533,9 @@ export class FormDefinitionComponent
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.isDataLoaded = false;
     this.fieldTabService.formType = '';
-    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    // Shared module-level function, not an inline arrow: the root Router would otherwise keep this component (and
+    // its fields tab's DevExtreme grid) alive after close (AB#1804700).
+    this.router.routeReuseStrategy.shouldReuseRoute = neverReuseRoute;
     this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
     this.initializePageTracking({

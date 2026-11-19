@@ -40,7 +40,7 @@ import {
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { ModuleComponent, neverReuseRoute } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
@@ -234,7 +234,9 @@ export class FocusEntryComponent
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setclikedsaveformStatus(false);
-    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    // Shared module-level function, not an inline arrow: the root Router would otherwise keep this component alive
+    // after close (AB#1804700).
+    this.router.routeReuseStrategy.shouldReuseRoute = neverReuseRoute;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
