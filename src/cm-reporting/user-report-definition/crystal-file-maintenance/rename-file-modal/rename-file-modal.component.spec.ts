@@ -7,6 +7,7 @@ describe('RenameFileModalComponent', () => {
   let component: RenameFileModalComponent;
   let fixture: ComponentFixture<RenameFileModalComponent>;
   let modalRef: jasmine.SpyObj<BsModalRef>;
+  let emitted: string[];
 
   beforeEach(async () => {
     modalRef = jasmine.createSpyObj('BsModalRef', ['hide']);
@@ -20,6 +21,8 @@ describe('RenameFileModalComponent', () => {
     fixture = TestBed.createComponent(RenameFileModalComponent);
     component = fixture.componentInstance;
     component.modalData = { currentName: 'a.rpt' };
+    emitted = [];
+    component.confirmed.subscribe((name) => emitted.push(name));
   });
 
   it('should create', () => {
@@ -29,7 +32,7 @@ describe('RenameFileModalComponent', () => {
   /** Verifies the field opens on the current name, so a small edit does not mean retyping it. */
   it('should seed the field with the current name', () => {
     fixture.detectChanges();
-    expect(component.newName).toBe('a.rpt');
+    expect(component.nameControl.value).toBe('a.rpt');
   });
 
   /** Verifies the `?? ''` guard when the dialog is shown without initial state. */
@@ -37,48 +40,121 @@ describe('RenameFileModalComponent', () => {
     component.modalData = undefined as unknown as { currentName: string };
     fixture.detectChanges();
 
-    expect(component.newName).toBe('');
+    expect(component.nameControl.value).toBe('');
   });
 
-  /** Verifies Confirm stays gated on a non-blank name — whitespace is not a file name. */
-  it('should not allow confirming a blank name', () => {
-    fixture.detectChanges();
-    component.newName = '   ';
-
-    expect(component.canConfirm).toBeFalse();
+  /** Verifies the field is capped at legacy's 259 characters (AB#1807573). */
+  it('should cap the name at 259 characters', () => {
+    expect(component.maxLength).toBe(259);
   });
 
   /** Verifies Confirm emits the trimmed name and closes. */
   it('should emit the trimmed name and hide on confirm', () => {
     fixture.detectChanges();
-    const emitted: string[] = [];
-    component.confirmed.subscribe((name) => emitted.push(name));
+    component.nameControl.setValue('  renamed.rpt  ');
 
-    component.newName = '  renamed.rpt  ';
     component.confirm();
 
     expect(emitted).toEqual(['renamed.rpt']);
     expect(modalRef.hide).toHaveBeenCalled();
   });
 
-  /** Verifies a blank confirm is inert — nothing emitted, dialog stays open. */
-  it('should do nothing when confirm runs on a blank name', () => {
-    fixture.detectChanges();
-    const emitted: string[] = [];
-    component.confirmed.subscribe((name) => emitted.push(name));
+  describe('Required (AB#1807573)', () => {
+    /** Verifies an untouched empty field shows no error — `Required` is on demand, not a greeting. */
+    it('should not show Required before Confirm is clicked', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('');
 
-    component.newName = '';
+      expect(component.validationMessage).toBe('');
+    });
+
+    /** Verifies a blank Confirm shows Required and keeps the dialog open without emitting. */
+    it('should show Required and stay open when confirming a blank name', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('   ');
+
+      component.confirm();
+
+      expect(component.validationMessage).toBe('Required');
+      expect(emitted).toEqual([]);
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    /** Verifies the Confirm button is never disabled — the click is how the user is told why. */
+    it('should never disable the Confirm button', () => {
+      component.nameControl.setValue('');
+      fixture.detectChanges();
+
+      const confirmButton: HTMLElement = fixture.nativeElement.querySelector('sympl-primary-button');
+      expect(confirmButton.hasAttribute('disabled')).toBeFalse();
+    });
+  });
+
+  describe('invalid characters (AB#1807573)', () => {
+    /** Verifies the reported `~^\` input is named back to the user while typing. */
+    it('should show the offending Cache characters live', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('~^\\');
+
+      expect(component.validationMessage).toBe('Cannot contain ^, ~, or \\');
+    });
+
+    /** Verifies the Windows-reserved file-name characters are rejected too. */
+    it('should reject Windows-reserved file-name characters', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('a/b:c');
+
+      expect(component.validationMessage).toBe('Cannot contain / or :');
+    });
+
+    /** Verifies an invalid name never reaches the caller — no "Renamed successfully" toast. */
+    it('should refuse to confirm a name with invalid characters', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('~^\\');
+
+      component.confirm();
+
+      expect(emitted).toEqual([]);
+      expect(modalRef.hide).not.toHaveBeenCalled();
+    });
+
+    /** Verifies the inline error is rendered under the field. */
+    it('should render the error under the field', () => {
+      fixture.detectChanges();
+      component.nameControl.setValue('bad~name');
+      fixture.detectChanges();
+
+      const error: HTMLElement = fixture.nativeElement.querySelector('.text-invalid[role="alert"]');
+      expect(error?.textContent?.trim()).toBe('Cannot contain ~');
+    });
+  });
+
+  /** Verifies a seeded name already past the limit cannot be confirmed (typing is hard-stopped by maxlength). */
+  it('should refuse to confirm a name longer than 259 characters', () => {
+    fixture.detectChanges();
+    component.nameControl.setValue('a'.repeat(260));
+
     component.confirm();
 
+    // The refusal is never silent: the over-length reason is shown under the field.
+    expect(component.validationMessage).toBe('Cannot exceed 259 characters.');
     expect(emitted).toEqual([]);
     expect(modalRef.hide).not.toHaveBeenCalled();
+  });
+
+  /** Verifies a 259-character name is accepted. */
+  it('should confirm a name of exactly 259 characters', () => {
+    fixture.detectChanges();
+    component.nameControl.setValue('a'.repeat(259));
+
+    component.confirm();
+
+    expect(emitted).toEqual(['a'.repeat(259)]);
   });
 
   /** Verifies Cancel/X hides without emitting — the caller must never rename on a dismissal (CF-008). */
   it('should hide without emitting on close', () => {
     fixture.detectChanges();
-    const emitted: string[] = [];
-    component.confirmed.subscribe((name) => emitted.push(name));
 
     component.close();
 

@@ -132,6 +132,71 @@ describe('ProfileDetailModalComponent', () => {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // AB#1806448 — the ceiling only ever ratchets DOWN as the user edits an over-limit Description, and never
+  // back up, not even to the original loaded length.
+  // ---------------------------------------------------------------------------
+  describe('Description max length ratchet', () => {
+    const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
+
+    it('should lower nameMaxLength as the Description is shortened', () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.nameMaxLength = longName.length;
+      component.ngOnInit();
+      const shortened = longName.slice(0, -1);
+      component['form'].get('Name')?.setValue(shortened);
+      expect(component.nameMaxLength).toBe(shortened.length);
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeFalse();
+    });
+
+    it('should reject retyping back to the original length once lowered', () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.nameMaxLength = longName.length;
+      component.ngOnInit();
+      const name = component['form'].get('Name');
+      name?.setValue(longName.slice(0, -1));
+      name?.setValue(longName); // attempt to retype the deleted character
+      expect(name?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should never ratchet below the 50-character floor', () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.nameMaxLength = longName.length;
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('Short');
+      expect(component.nameMaxLength).toBe(50);
+      component['form'].get('Name')?.setValue('x'.repeat(50));
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeFalse();
+      component['form'].get('Name')?.setValue('x'.repeat(51));
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should be a no-op for a profile already at the 50-character limit', () => {
+      component.name = 'A short name';
+      component.code = 'PROF-001';
+      component.nameMaxLength = 50;
+      component.ngOnInit();
+      component['form'].get('Name')?.setValue('A slightly longer but still valid profile name');
+      expect(component.nameMaxLength).toBe(50);
+      component['form'].get('Name')?.setValue('x'.repeat(51));
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should not fire on the initial patch from name/code/title (emitEvent: false)', () => {
+      component.name = longName;
+      component.code = 'DV-12-3-1';
+      component.nameMaxLength = longName.length;
+      component.ngOnInit();
+      // If the initial patch had fired the ratchet, nameMaxLength would already be stuck at longName.length
+      // regardless — the real signal is that the control is valid at the full loaded length, unmoved.
+      expect(component['form'].get('Name')?.hasError('maxlength')).toBeFalse();
+      expect(component.nameMaxLength).toBe(longName.length);
+    });
+  });
+
   describe('ngOnInit', () => {
     // Patches the form from the modal's inputs (set before ngOnInit runs, same as Utilities.getModalOptions does).
     it('should patch the form from name/code/title', () => {

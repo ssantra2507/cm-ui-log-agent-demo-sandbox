@@ -239,7 +239,7 @@ export class DefinitionDetailComponent {
   readonly theForm: UntypedFormGroup = this.fb.group({
     // D-8 — labelled `Name`, per Figma. D-13 — a plain text field, no magnifier: selecting a term must
     // never load another record over the open one, so there is no term to select.
-    name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+    name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(80)]],
     // Code is MANDATORY here by product direction, which re-aligns this form with
     // `MaintenanceBaseForm.vb`:109 (`SetMandatory(txtCode, True)`) and away from `UserReportDefn.vb`:103's
     // local override — a divergence from legacy on this one screen, deliberately taken. MaxLength 15 and
@@ -339,7 +339,10 @@ export class DefinitionDetailComponent {
   // control in the expanded row has a matching collapsed column, so a value is never invisible when the
   // row is closed.
   readonly questionColumns: Array<customTable> = [
-    { tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true }, formControl: 'Prompt' },
+    {
+      tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true },
+      formControl: 'Prompt',
+    },
     { tableHeader: { headerName: 'Type', headerCssClass: 'typeWidth' }, formControl: 'PromptType' },
     { tableHeader: { headerName: 'SQL View Name', headerCssClass: 'typeWidth' }, formControl: 'SQLViewName' },
     { tableHeader: { headerName: 'SQL Column Name', headerCssClass: 'typeWidth' }, formControl: 'SQLColumnName' },
@@ -408,8 +411,9 @@ export class DefinitionDetailComponent {
 
     // When the name is cleared (e.g. via the cm-text clear button) after an auto-code was reserved,
     // release the code and clear the field — a code without a name must not persist.
-    this.theForm.get('name')?.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.theForm
+      .get('name')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
         if (!String(value ?? '').trim() && this.reservedCode()) {
           this.releaseReservedCode();
@@ -492,9 +496,7 @@ export class DefinitionDetailComponent {
     // Group mode stores the group's name in the same `ReporTrackName` slot as a report/document, so it
     // is moved onto the right control only after the mode is known.
     if (this.isGroup() && defn?.ReporTrackName) {
-      this.theForm
-        .get('group')
-        ?.setValue(DefinitionDetailComponent.toTerm(defn.ReporTrackName), { emitEvent: false });
+      this.theForm.get('group')?.setValue(DefinitionDetailComponent.toTerm(defn.ReporTrackName), { emitEvent: false });
       this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
     }
 
@@ -1242,29 +1244,36 @@ export class DefinitionDetailComponent {
   // --- Exit / save -------------------------------------------------------------------------------
 
   onCancel(): void {
-    this.requestDiscard(() => {
-      this.releaseReservedCode();
-      this.closed.emit();
-    });
+    this.requestDiscard(
+      () => { this.releaseReservedCode(); this.closed.emit(); },
+      () => this.onSave(true)
+    );
   }
 
   /**
    * The dirty guard the host also routes its own exits through, so the confirm and the pill's dirty
    * badge can never disagree — they read the same `isDirty()`.
+   *
+   * When `save` is provided (Cancel button path), the standard 3-button CM modal is shown.
+   * When omitted (pill-close path), "Save Changes" is excluded — navigating away mid-save is confusing.
    */
-  requestDiscard(proceed: () => void): void {
+  requestDiscard(proceed: () => void, save?: () => void): void {
     if (!this.isDirty()) {
       proceed();
       return;
     }
+    const saveButton = save
+      ? [{ text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save }]
+      : [];
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: 'Changes have not been saved.\n\nClose without saving ?',
+        message: 'Would you like to save your changes before closing this page?',
         icon: MessageIcon.warning,
         responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'Discard Changes', value: 'Discard', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+          ...saveButton,
         ],
       },
       'message-dialog'
@@ -1272,8 +1281,10 @@ export class DefinitionDetailComponent {
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // CF-008 — Cancel and the modal's own dismiss both leave `value` unset, so the edits stay put.
-      if (messageRef?.content?.value === 'Close') {
+      if (messageRef?.content?.value === 'Discard') {
         proceed();
+      } else if (messageRef?.content?.value === 'Save') {
+        save?.();
       }
     });
   }
@@ -1287,14 +1298,11 @@ export class DefinitionDetailComponent {
     this.submittedInvalid.set(true);
     updateFormValidity(this.theForm);
 
-    // Crystal mode requires at least one report row — legacy's own wording.
+    // Crystal mode requires at least one report row (AB#1807787 — the repo-standard mandatory-field
+    // message and the common failed-save toast, matching every other field on this form).
     if (this.isCrystal() && this.currentReportRows().length === 0) {
-      this.reportsError.set('You must enter a Report before data can be saved.');
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'You must enter a Report before data can be saved.\nAny changes made to the data on this form were not saved.',
-        'error'
-      );
+      this.reportsError.set('Required');
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
     if (this.theForm.invalid) {
@@ -1463,8 +1471,8 @@ export class DefinitionDetailComponent {
     const reporTrackName = this.isGroup()
       ? value.group?.Name ?? ''
       : this.isReporTrackItem()
-        ? value.reportName?.Name ?? ''
-        : '';
+      ? value.reportName?.Name ?? ''
+      : '';
 
     return {
       OID: oid,

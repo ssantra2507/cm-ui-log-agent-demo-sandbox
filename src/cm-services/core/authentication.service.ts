@@ -22,7 +22,8 @@ import {
   User,
   UserLoginStatus,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, lastValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, lastValueFrom, of } from 'rxjs';
+import { catchError, switchMap, take, timeout } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -30,11 +31,16 @@ import { MidasUser } from 'src/cm-model/public-api';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { OpenitemsService } from '../app/openitems.service';
 import { CoreService } from '../core/core.service';
+import { AccessLogRowsService } from './accesslog-rows.service';
 import { CommonPropertiesService } from './common-properties.service';
 import { EnvironmentService, UIUXEnvironmentConfigurationExtended } from './environment.service';
 import { LocalStorageService } from './local-storage.service';
 import { SessionStorageService } from './session-storage.service';
 import { ToastNotificationService } from './toast-notification.service';
+
+/** AB#1778958: the longest a user logout waits for the open pages' access-log exits to be sent before ending the
+ * session anyway (ms). */
+const ACCESS_LOG_CLOSE_WAIT_MS = 3000;
 
 export enum LogoutReason {
   Manual,
@@ -103,6 +109,15 @@ export class AuthenticationService {
    * instance), not just a modal reopen. Cleared automatically on logout by `CMCleanup`'s
    * `sessionStorage.clear()`, so a new login never inherits a stale previous session's flag. */
   private readonly emergencyAccessStorageKey = 'EmergencyAccessActive';
+  /** Emergency Access state change observable (Task G, AB#1778217). Emits when EA activates (true) or ends
+   * (false). Consumed by User Definition to reload the record so session-merged roles/privacy profile appear. */
+  private emergencyAccessState = new BehaviorSubject<boolean>(false);
+  /** Observable for Emergency Access state changes */
+  readonly emergencyAccessState$ = this.emergencyAccessState.asObservable();
+  /** True while the pre-logout Emergency Access end call is in flight. */
+  private emergencyAccessRevokePending = false;
+  /** Upper bound on how long logout waits for the Emergency Access end call. */
+  private readonly emergencyAccessRevokeTimeoutMs = 5000;
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
   /** Timed Out Property */
@@ -123,6 +138,11 @@ export class AuthenticationService {
   idleCloseForms: boolean;
   /** Site Parameter urlData */
   private urlData: string;
+  /** AB#1778958: closes the open pages' access-log rows on logout - resolved when first used (through the injector
+   * this service already holds), so it adds no construction-time dependency */
+  private get accessLogRows(): AccessLogRowsService {
+    return this.injector.get(AccessLogRowsService);
+  }
   samlResultNameSessionID = new BehaviorSubject({ NameID: '', SessionIndex: '' });
   /** Integration observable */
   samlResultNameSessionID$ = this.samlResultNameSessionID.asObservable();
@@ -167,6 +187,11 @@ export class AuthenticationService {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
 
+    // Task G (AB#1778217): Initialize EA state observable with current state from sessionStorage
+    // so subscriptions get the correct initial value (handles opening User Definition when EA is already active)
+    const currentEAState = this.sessionStorage.getItemAsValue<boolean>(this.emergencyAccessStorageKey, false);
+    this.emergencyAccessState.next(currentEAState);
+
     // Configure Idle (GUI Auto-Logout)
     idle.setTimeout(this.idleTimeoutWarning);
     idle.setInterrupts(DEFAULT_INTERRUPTSOURCES);
@@ -176,9 +201,11 @@ export class AuthenticationService {
         const userID = this.getUser()?.Code;
 
         if (nameId && userID) {
-          this.authService.logout().subscribe(() => {
-            this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
-          });
+          this.revokeEmergencyAccess()
+            .pipe(switchMap(() => this.authService.logout()))
+            .subscribe(() => {
+              this.logoutOktaUser(LogoutReason.SessionExpired); // fires only once
+            });
         }
       }
     });
@@ -572,16 +599,24 @@ export class AuthenticationService {
     return result;
   }
 
-  public setUserToken(authResult: AuthResult, loginUI = true): void {
+  // reinitIdle defaults to loginUI so existing callers (fresh login: true; guest/RDE login: false)
+  // keep their current behavior unchanged; EA re-apply is the only caller that needs to diverge
+  // (stay logged in, but skip the idle/keepalive restart).
+  public setUserToken(authResult: AuthResult, loginUI = true, reinitIdle: boolean = loginUI): void {
     this.loggedIn = loginUI;
     this.environmentService.ApiToken = authResult.Token;
     this.openItemsService.midasUserCode = authResult.User.Code;
     this.openItemsService.initializeItemList();
+
+    // Task G (AB#1778217): authResult.User already has ActiveRoles/ActivePrivacyProfile from IRIS
+    // (they're in the User model at lines 50-51), just store it directly
+    this.setUser(authResult.User as MidasUser);
     this.midasUser = authResult.User as MidasUser;
+
     this.configureKeepAlive();
     this.cacheSiteAuthType();
 
-    if (loginUI) {
+    if (reinitIdle) {
       this.setIdleParameters();
     }
   }
@@ -648,7 +683,19 @@ export class AuthenticationService {
    * @returns Observable to the re-login AuthResult (new token/session)
    */
   public activateEmergencyAccess(reason: string): Observable<AuthResult> {
-    return this.authService.activateEmergencyAccess(reason);
+    // Format timestamp in user's local timezone (matches legacy's Date.Now which ran on the user's machine).
+    // This ensures the email notification reflects the user's actual local time (e.g., IST), not the server's
+    // timezone (e.g., CST when server is in US). Format matches legacy: "MM/dd/yyyy h:mm tt".
+    const now = new Date();
+    const activatedOn = now.toLocaleString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
+    return this.authService.activateEmergencyAccess({ Reason: reason, ActivatedOn: activatedOn });
   }
 
   /** End Emergency Access for the current user — legacy's Tools > "End Emergency Access" (AB#1778217). Same
@@ -666,13 +713,14 @@ export class AuthenticationService {
    * @param isActive whether this call was an activation (true) or an end (false)
    */
   public applyEmergencyAccessResult(authResult: AuthResult, isActive: boolean): void {
-    if (authResult?.Token) {
-      this.environmentService.ApiToken = authResult.Token;
-    }
-    if (authResult?.User) {
-      this.setUser(authResult.User as MidasUser);
-    }
+    // Task G (AB#1778217): Use setUserToken to properly store the user with ActiveRoles/ActivePrivacyProfile
+    // setUserToken() is what actually assigns to this.midasUser; setUser() only mutates in place.
+    // true = stay logged in (the EA re-login never logged the user out); false = don't reinit idle/keepalive.
+    this.setUserToken(authResult, true, false);
+
     this.sessionStorage.setItem<boolean>(this.emergencyAccessStorageKey, isActive);
+    // Task G (AB#1778217): Emit state change so User Definition can reload and show session-merged roles
+    this.emergencyAccessState.next(isActive);
   }
 
   /** Whether Emergency Access is currently active for this session (AB#1778217).
@@ -680,6 +728,22 @@ export class AuthenticationService {
    */
   public isEmergencyAccessActive(): boolean {
     return this.sessionStorage.getItemAsValue<boolean>(this.emergencyAccessStorageKey, false);
+  }
+
+  /** Ends an active Emergency Access without re-login, ahead of the server logout. Never errors, so logout
+   * always proceeds.
+   * @returns Observable that emits once the end call settles (immediately when EA is not active)
+   */
+  private revokeEmergencyAccess(): Observable<unknown> {
+    if (!this.isEmergencyAccessActive()) {
+      return of(null);
+    }
+    // Clear first so a repeated logout or the CMCleanup fallback does not send a second end.
+    this.sessionStorage.setItem<boolean>(this.emergencyAccessStorageKey, false);
+    return this.authService.endEmergencyAccess().pipe(
+      timeout(this.emergencyAccessRevokeTimeoutMs),
+      catchError(() => of(null))
+    );
   }
 
   /** saveChangedPassword will save an updated password
@@ -700,6 +764,43 @@ export class AuthenticationService {
    *  and removes data from session storage and then routes to the login page.
    */
   public logout(logoutReason: LogoutReason = LogoutReason.CodeFlow): void {
+    if (this.emergencyAccessRevokePending) {
+      return;
+    }
+    // EA must end before the server logout drops the session it needs.
+    if (this.isEmergencyAccessActive()) {
+      this.emergencyAccessRevokePending = true;
+      this.revokeEmergencyAccess().subscribe(() => {
+        this.emergencyAccessRevokePending = false;
+        this.logout(logoutReason);
+      });
+      return;
+    }
+    // AB#1778958: close the access-log rows of every open page while the session is still valid (a user logout).
+    // After a timeout / expiry / 401 the session is already gone, so the rows are dropped without posting.
+    if ((logoutReason === LogoutReason.CodeFlow || logoutReason === LogoutReason.Manual) && this.midasUser) {
+      // The exits must reach the server BEFORE the session is ended: authService.logout() (or the SSO redirect that
+      // follows it) would otherwise race them, and an exit that arrives after the session is gone fails with a 401
+      // or is cancelled by the page navigation - leaving the row with a blank Date/Time Out. Wait for the exits,
+      // but never longer than ACCESS_LOG_CLOSE_WAIT_MS: a slow or failing server must not keep the user signed in.
+      // With no open rows this completes synchronously, so logout is unchanged for a user with nothing open.
+      this.accessLogRows
+        .closeAllScopes()
+        .pipe(
+          timeout(ACCESS_LOG_CLOSE_WAIT_MS),
+          catchError(() => of(undefined)),
+          take(1)
+        )
+        .subscribe(() => this.performLogout(logoutReason));
+      return;
+    }
+    this.accessLogRows.discardAllScopes();
+    this.performLogout(logoutReason);
+  }
+
+  /** The logout itself - clears the session and routes to the login page. `logout` runs it once the open pages'
+   * access-log rows have been closed (or dropped). */
+  private performLogout(logoutReason: LogoutReason): void {
     if (this.getSessionId()) {
       localStorage.setItem('LOGOUT_SESSION', this.getSessionId().toString());
       localStorage.setItem('doc-viewer-session', Date.now().toString()); // using timestamp as value
@@ -921,6 +1022,10 @@ export class AuthenticationService {
     //  If user is launching RDE do not log out user but retain relevant session items
     this.openItemsService.clearItemList();
     const midasUser = this.commonProperties.getMidasUser();
+    // Fallback for any logout path that did not end Emergency Access first; must run before the clear.
+    if (logout && this.isEmergencyAccessActive()) {
+      this.revokeEmergencyAccess().subscribe();
+    }
     this.sessionStorage.clear();
     this.localStorage.removeItem('isLoggedInTab');
     this.localStorage.removeItem('isRDELogin');

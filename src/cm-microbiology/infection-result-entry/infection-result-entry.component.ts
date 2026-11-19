@@ -1115,12 +1115,13 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
+    // Match Medical History: establish the save state from the record that was loaded. AB#1778958: before the Access
+    // log, so a new result writes no row and an existing one opened after Add New still does.
+    this.formState = result?.OID ? 'Modify' : 'New';
+
     if (result && logAccess) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
     }
-
-    // Match Medical History: establish the save state from the record that was loaded.
-    this.formState = result?.OID ? 'Modify' : 'New';
 
     if (!result) {
       this.isLoading = false;
@@ -1460,7 +1461,8 @@ export class InfectionResultEntryComponent
     this.accessLog.DataSaved = true;
     this.accessLog.OID = this.theData?.OID ?? null;
     this.formState = 'Modify';
-    return this.accesslogService.addAuditLog(this.accessLog);
+    // AB#1778958: its own entry row, open until the page closes (closed with the page's other rows)
+    return this.postSaveAccessRow(this.accessLog);
   }
 
   /**

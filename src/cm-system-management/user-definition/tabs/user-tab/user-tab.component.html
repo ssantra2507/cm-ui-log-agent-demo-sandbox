@@ -15,6 +15,7 @@
           formControlName="PrivacyProfile"
           fieldLabelText="Privacy Profile"
           [placeholder]="'Search profile...'"
+          [filter]="privacyProfileDictFilter"
           [readonly]="isInquiry"
           [attr.data-testid]="testIds.privacyProfile"
         ></cm-dictionary>
@@ -94,6 +95,7 @@
           [items]="roles"
           [selectedOIDs]="selectedRoleOIDs"
           [disabled]="isInquiry"
+          [disabledOIDs]="disabledRoleOIDs"
           [testId]="testIds.roles"
           (selectedOIDsChange)="onRolesChange($event)"
         ></cm-access-grid>
@@ -127,7 +129,7 @@
           [showAllToggle]="false"
           [items]="users"
           [selectedOIDs]="selectedUserOIDs"
-          [disabled]="isInquiry"
+          [disabled]="isInquiry || isDistributedEARole"
           [testId]="testIds.roles"
           (selectedOIDsChange)="onUsersChange($event)"
         ></cm-access-grid>

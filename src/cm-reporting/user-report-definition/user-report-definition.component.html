@@ -62,6 +62,8 @@
             [loadFailed]="loadFailed()"
             [initialSearchTerm]="listSearchTerm()"
             [initialPage]="listPage()"
+            [initialSortField]="listSortField()"
+            [initialSortOrder]="listSortOrder()"
             (rowSelected)="onRowSelected($event)"
             (newDefinition)="onNewDefinition()"
             (deleteRequested)="onRowMenu($event)"
@@ -99,7 +101,11 @@
 
   <div class="edit-sidebar-area" [class.visible]="drawerOpen()">
     @if (drawerOpen()) {
-      <cm-crystal-file-maintenance (closed)="onDrawerClosed()"></cm-crystal-file-maintenance>
+      <cm-crystal-file-maintenance
+        [restoredSelection]="drawerSelection()"
+        (selectionChanged)="onDrawerSelectionChanged($event)"
+        (closed)="onDrawerClosed()"
+      ></cm-crystal-file-maintenance>
     }
   </div>
 </div>

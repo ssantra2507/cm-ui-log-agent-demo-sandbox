@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClient, HttpRequest } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -23,6 +23,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { OpenitemsService } from '../app/openitems.service';
+import { AccessLogRowsService } from './accesslog-rows.service';
 import { CoreService } from '../core/core.service';
 import { CommonPropertiesService } from './common-properties.service';
 import { EnvironmentService } from './environment.service';
@@ -106,6 +107,7 @@ function buildMocks() {
     'getHyperLinkFromEmailAccessToken',
     'getIsLoggedInFlag',
     'validateWinAuthToken',
+    'endEmergencyAccess',
   ]);
 
   const openItemsMock = jasmine.createSpyObj('OpenitemsService', [
@@ -199,6 +201,15 @@ describe('AuthenticationService', () => {
         { provide: IndexDbService, useValue: mocks.indexDBMock },
         { provide: ToastNotificationService, useValue: mocks.toastServiceMock },
         { provide: ActivatedRoute, useValue: mocks.activatedRouteMock },
+        // AB#1778958: logout() closes / drops the open pages' access-log rows through this ledger
+        {
+          provide: AccessLogRowsService,
+          useValue: (() => {
+            const rowsMock = jasmine.createSpyObj('AccessLogRowsService', ['closeAllScopes', 'discardAllScopes']);
+            rowsMock.closeAllScopes.and.returnValue(of(undefined)); // nothing open: completes at once
+            return rowsMock;
+          })(),
+        },
       ],
     });
 
@@ -1303,6 +1314,29 @@ describe('AuthenticationService', () => {
       service.CMCleanup(true);
       expect(mocks.commonPropertiesMock.setMidasUser).not.toHaveBeenCalled();
     });
+
+    // Fallback for any logout path that did not end Emergency Access first (AB#1778217) — must run
+    // before sessionStorage.clear() wipes the EmergencyAccessActive flag.
+    describe('Emergency Access fallback revoke', () => {
+      it('should end Emergency Access when logout=true and EA is active', () => {
+        mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+        mocks.authServiceMock.endEmergencyAccess.and.returnValue(of({}));
+        service.CMCleanup(true);
+        expect(mocks.authServiceMock.endEmergencyAccess).toHaveBeenCalled();
+      });
+
+      it('should NOT end Emergency Access when logout=false, even if EA is active', () => {
+        mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+        service.CMCleanup(false);
+        expect(mocks.authServiceMock.endEmergencyAccess).not.toHaveBeenCalled();
+      });
+
+      it('should NOT end Emergency Access when logout=true but EA is not active', () => {
+        mocks.sessionStorageMock.getItemAsValue.and.returnValue(false);
+        service.CMCleanup(true);
+        expect(mocks.authServiceMock.endEmergencyAccess).not.toHaveBeenCalled();
+      });
+    });
   });
 
   // ─── isEmergencyAccessActive / applyEmergencyAccessResult ───────────────────
@@ -1323,15 +1357,25 @@ describe('AuthenticationService', () => {
   describe('applyEmergencyAccessResult', () => {
     const authResult: AuthResult = { Token: 'new-tok', User: { ...mockMidasUser } } as any;
 
-    it('should set environmentService.ApiToken from the result Token', () => {
+    // Task G (AB#1778217): delegates to setUserToken rather than setting ApiToken/calling setUser directly,
+    // so authResult.User's ActiveRoles/ActivePrivacyProfile (already populated by IRIS) are stored the same
+    // way a normal login stores them, not re-derived here.
+    it('should set environmentService.ApiToken from the result Token (via setUserToken)', () => {
       service.applyEmergencyAccessResult(authResult, true);
       expect(mocks.environmentServiceMock.ApiToken).toBe('new-tok');
     });
 
-    it('should call setUser with the result User', () => {
+    it('should call setUser with the result User (via setUserToken)', () => {
       spyOn(service, 'setUser');
       service.applyEmergencyAccessResult(authResult, true);
       expect(service.setUser).toHaveBeenCalledWith(authResult.User as MidasUser);
+    });
+
+    // reinitIdle = false: the EA re-login never logs the user out, so idle/keepalive must not restart
+    it('should delegate to setUserToken with reinitIdle=false', () => {
+      spyOn(service, 'setUserToken');
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(service.setUserToken).toHaveBeenCalledWith(authResult, true, false);
     });
 
     it('should persist isActive=true to sessionStorage under the EmergencyAccessActive key', () => {
@@ -1344,16 +1388,14 @@ describe('AuthenticationService', () => {
       expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', false);
     });
 
-    it('should NOT set ApiToken when authResult has no Token', () => {
-      mocks.environmentServiceMock.ApiToken = 'unchanged';
-      service.applyEmergencyAccessResult({ Token: null, User: null } as any, false);
-      expect(mocks.environmentServiceMock.ApiToken).toBe('unchanged');
-    });
-
-    it('should NOT call setUser when authResult has no User', () => {
-      spyOn(service, 'setUser');
-      service.applyEmergencyAccessResult({ Token: 'tok', User: null } as any, false);
-      expect(service.setUser).not.toHaveBeenCalled();
+    // emergencyAccessState$ (Task G) notifies User Definition to reload session-merged roles/privacy profile
+    it('should emit the new state on emergencyAccessState$', () => {
+      let emitted: boolean | undefined;
+      service.emergencyAccessState$.subscribe((value) => (emitted = value));
+      service.applyEmergencyAccessResult(authResult, true);
+      expect(emitted).toBeTrue();
+      service.applyEmergencyAccessResult(authResult, false);
+      expect(emitted).toBeFalse();
     });
   });
 
@@ -1952,6 +1994,18 @@ describe('AuthenticationService', () => {
       expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
       expect(sloService.logoutOktaUser).not.toHaveBeenCalled();
     });
+
+    // the cross-tab SLO path is a third terminal logout path (alongside logout() and CMCleanup's
+    // fallback) that must end Emergency Access before the server logout drops the session (AB#1778217)
+    it('should end Emergency Access before the server logout when EA is active', () => {
+      mocks.sessionStorageMock.getItemAsString.and.callFake((key: string) => (key === 'NameID' ? 'NAME-1' : null));
+      mocks.sessionStorageMock.getItemAsValue.and.returnValue(true);
+      mocks.authServiceMock.endEmergencyAccess.and.returnValue(of({}));
+      sloService['midasUser'] = { ...mockMidasUser } as MidasUser;
+      storageHandler(new StorageEvent('storage', { key: 'sloLogout' }));
+      expect(mocks.authServiceMock.endEmergencyAccess).toHaveBeenCalled();
+      expect(mocks.authServiceMock.logout).toHaveBeenCalled();
+    });
   });
 
   // ─── userLogin ───────────────────────────────────────────────────────────────
@@ -2069,6 +2123,83 @@ describe('AuthenticationService', () => {
       spyOn(service, 'isPrevieMode').and.returnValue(false);
     });
 
+    describe('access-log rows (AB#1778958)', () => {
+      let rows: AccessLogRowsService;
+      beforeEach(() => {
+        rows = TestBed.inject(AccessLogRowsService);
+        (rows.closeAllScopes as jasmine.Spy).calls.reset();
+        (rows.discardAllScopes as jasmine.Spy).calls.reset();
+      });
+
+      [LogoutReason.Manual, LogoutReason.CodeFlow].forEach((reason) => {
+        it(`should close every open page's rows on a user logout (${LogoutReason[reason]})`, () => {
+          service.logout(reason);
+          expect(rows.closeAllScopes).toHaveBeenCalledTimes(1);
+          expect(rows.discardAllScopes).not.toHaveBeenCalled();
+        });
+      });
+
+      [LogoutReason.Timeout, LogoutReason.SessionExpired, LogoutReason.Unauthorized].forEach((reason) => {
+        it(`should drop the rows without posting when the session is already gone (${LogoutReason[reason]})`, () => {
+          service.logout(reason);
+          expect(rows.discardAllScopes).toHaveBeenCalledTimes(1);
+          expect(rows.closeAllScopes).not.toHaveBeenCalled();
+        });
+      });
+
+      it('should drop the rows when a user logout has no signed-in user to post under', () => {
+        service['midasUser'] = null;
+        service.logout(LogoutReason.Manual);
+        expect(rows.discardAllScopes).toHaveBeenCalledTimes(1);
+        expect(rows.closeAllScopes).not.toHaveBeenCalled();
+      });
+
+      it('should end the session at once when no row is open', () => {
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should not end the session until the exits have been sent', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        exitsSent.next();
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should end the session only once, however the exits report back', () => {
+        const exitsSent = new Subject<void>();
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(exitsSent);
+
+        service.logout(LogoutReason.Manual);
+        exitsSent.next();
+        exitsSent.next();
+        exitsSent.complete();
+
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+
+      it('should still end the session when the exits never finish (waits no longer than the cap)', fakeAsync(() => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(NEVER);
+
+        service.logout(LogoutReason.Manual);
+        tick(2999);
+        expect(mocks.authServiceMock.logout).not.toHaveBeenCalled();
+
+        tick(1);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      }));
+
+      it('should still end the session when closing the rows fails', () => {
+        (rows.closeAllScopes as jasmine.Spy).and.returnValue(throwError(() => new Error('boom')));
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.logout).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('should set timedOut=true for LogoutReason.Timeout', () => {
       service.logout(LogoutReason.Timeout);
       expect(service.timedOut).toBeTrue();
@@ -2174,6 +2305,52 @@ describe('AuthenticationService', () => {
       expect(mocks.authServiceMock.getIsLoggedInFlag).not.toHaveBeenCalled();
       expect(service.CMCleanup).toHaveBeenCalledWith(true);
       expect(mocks.routerMock.navigate).toHaveBeenCalledWith(['/login'], jasmine.anything());
+    });
+
+    // Emergency Access must end before the server logout drops the session it needs
+    // (MainMDIForm.vb:3872-3874's own ordering constraint, ported).
+    describe('Emergency Access revoke (AB#1778217)', () => {
+      beforeEach(() => {
+        // Three reads of isEmergencyAccessActive() happen on the happy path: logout()'s own check, then
+        // revokeEmergencyAccess()'s own re-check (both true), then the re-entrant logout() call after the
+        // revoke settles — that one must see it cleared, or this mock would recurse forever.
+        mocks.sessionStorageMock.getItemAsValue.and.returnValues(true, true, false);
+        mocks.authServiceMock.endEmergencyAccess.and.returnValue(of({}));
+      });
+
+      it('should end Emergency Access before proceeding with the normal logout flow', () => {
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.endEmergencyAccess).toHaveBeenCalled();
+        expect(service.CMCleanup).toHaveBeenCalledWith(true);
+      });
+
+      it('should clear the EmergencyAccessActive flag before calling the server end', () => {
+        service.logout(LogoutReason.Manual);
+        expect(mocks.sessionStorageMock.setItem).toHaveBeenCalledWith('EmergencyAccessActive', false);
+      });
+
+      it('should drop a second logout() call while the revoke is still in flight', () => {
+        const pendingEnd = new Subject<unknown>();
+        mocks.authServiceMock.endEmergencyAccess.and.returnValue(pendingEnd.asObservable());
+        service.logout(LogoutReason.Manual);
+        mocks.routerMock.navigate.calls.reset();
+        service.logout(LogoutReason.Manual); // dropped — emergencyAccessRevokePending is true
+        expect(mocks.routerMock.navigate).not.toHaveBeenCalled();
+        pendingEnd.next({});
+        pendingEnd.complete();
+      });
+
+      it('should proceed with logout even if the Emergency Access end call errors', () => {
+        mocks.authServiceMock.endEmergencyAccess.and.returnValue(throwError(() => new Error('boom')));
+        service.logout(LogoutReason.Manual);
+        expect(service.CMCleanup).toHaveBeenCalledWith(true);
+      });
+
+      it('should NOT call endEmergencyAccess when Emergency Access is not active', () => {
+        mocks.sessionStorageMock.getItemAsValue.and.returnValue(false);
+        service.logout(LogoutReason.Manual);
+        expect(mocks.authServiceMock.endEmergencyAccess).not.toHaveBeenCalled();
+      });
     });
 
     // The IdP-reports-signed-out arm (`window.location.href = signonurl`, authentication.service.ts:641-642)

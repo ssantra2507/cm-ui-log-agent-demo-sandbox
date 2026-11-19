@@ -286,6 +286,8 @@
                   label="File name"
                   [hideLabel]="true"
                   [value]="editingName"
+                  [maxchar]="fileNameMaxLength"
+                  [errorMessage]="renameError"
                   [disabled]="isBusy"
                   (symplvalue)="onRenameInput($event.detail)"
                   (keyup.enter)="commitRename(row)"

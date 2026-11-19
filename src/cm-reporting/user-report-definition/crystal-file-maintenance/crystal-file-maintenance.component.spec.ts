@@ -161,6 +161,71 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
     });
   });
 
+  // ---------------------------------------------------------------- RESTORED SELECTION (AB#1807561 follow-up)
+  describe('restoredSelection', () => {
+    /** Verifies a matching filename comes back pre-ticked on the very first load. */
+    it('should pre-select rows whose name is in restoredSelection on the first load', () => {
+      fixture.componentRef.setInput('restoredSelection', ['b.rpt']);
+      initWithTwoRows();
+
+      expect(component.rows()[0].selected).toBeFalse();
+      expect(component.rows()[1].selected).toBeTrue();
+      expect(component.selectedRows().length).toBe(1);
+    });
+
+    /** Verifies a restored name with no matching row is simply never selected — no crash, no leftover. */
+    it('should ignore a restored filename that no longer exists', () => {
+      fixture.componentRef.setInput('restoredSelection', ['deleted.rpt']);
+      initWithTwoRows();
+
+      expect(component.selectedRows().length).toBe(0);
+    });
+
+    /** Verifies the default (no restore requested) behaves exactly as before — nothing pre-selected. */
+    it('should select nothing when restoredSelection is left at its default', () => {
+      initWithTwoRows();
+
+      expect(component.rows()[0].selected).toBeFalse();
+      expect(component.rows()[1].selected).toBeFalse();
+    });
+
+    /** Verifies restoration is a one-shot: a later reload (e.g. after a rename) must not re-apply it. */
+    it('should NOT re-apply restoredSelection on a second load', () => {
+      fixture.componentRef.setInput('restoredSelection', ['a.rpt']);
+      initWithTwoRows();
+      expect(component.rows()[0].selected).toBeTrue();
+
+      // A second load (as `load()` runs after rename/delete/import) always resets to nothing selected,
+      // even though the input is still carrying the original restore value.
+      component.load();
+
+      expect(component.rows()[0].selected).toBeFalse();
+      expect(component.selectedRows().length).toBe(0);
+    });
+
+    /** Verifies the host's cache is kept in sync with what the first load actually applied. */
+    it('should emit the restored selection once the first load resolves', () => {
+      fixture.componentRef.setInput('restoredSelection', ['b.rpt']);
+      const emitted: string[][] = [];
+      component.selectionChanged.subscribe((names) => emitted.push(names));
+      initWithTwoRows();
+
+      expect(emitted).toEqual([['b.rpt']]);
+    });
+
+    /** Verifies a reload that wipes selection also tells the host, so its cache doesn't go stale. */
+    it('should emit an empty selection when a reload resets it', () => {
+      fixture.componentRef.setInput('restoredSelection', ['a.rpt']);
+      initWithTwoRows();
+      const emitted: string[][] = [];
+      component.selectionChanged.subscribe((names) => emitted.push(names));
+
+      component.load();
+
+      expect(emitted).toEqual([[]]);
+    });
+  });
+
   // ---------------------------------------------------------------- CLIENT-SIDE SEARCH
   describe('search (client-side)', () => {
     const initWithNamedRows = () => {
@@ -347,6 +412,40 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
       component.toggleAll();
 
       expect(component.selectedRows().length).toBe(0);
+    });
+
+    /** Verifies toggleRow pushes the current selection, by filename, up to the host (AB#1807561 follow-up). */
+    it('should emit the selected filenames on toggleRow', () => {
+      initWithTwoRows();
+      const emitted: string[][] = [];
+      component.selectionChanged.subscribe((names) => emitted.push(names));
+
+      component.toggleRow(component.rows()[0]);
+
+      expect(emitted).toEqual([['a.rpt']]);
+    });
+
+    /** Verifies toggleAll pushes the full selected-filename list up to the host. */
+    it('should emit every selected filename on toggleAll', () => {
+      initWithTwoRows();
+      const emitted: string[][] = [];
+      component.selectionChanged.subscribe((names) => emitted.push(names));
+
+      component.toggleAll();
+
+      expect(emitted).toEqual([['a.rpt', 'b.rpt']]);
+    });
+
+    /** Verifies toggleAll's clear-all pass emits an empty selection. */
+    it('should emit an empty selection when toggleAll clears everything', () => {
+      initWithTwoRows();
+      component.toggleAll();
+      const emitted: string[][] = [];
+      component.selectionChanged.subscribe((names) => emitted.push(names));
+
+      component.toggleAll();
+
+      expect(emitted).toEqual([[]]);
     });
   });
 
@@ -770,8 +869,11 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
       expect(modalService.show).toHaveBeenCalled();
       const options = modalService.show.calls.mostRecent().args[1] as {
         initialState: { modalData: { currentName: string } };
+        class: string;
       };
       expect(options.initialState.modalData.currentName).toBe('a.rpt');
+      // AB#1807573 — centred, and the class `modal.scss` right-sizes the dialog by.
+      expect(options.class).toBe('modal-dialog-centered rename-file-dialog');
     });
 
     /** Verifies dismissing the dialog (Cancel / X) never reaches the server. */

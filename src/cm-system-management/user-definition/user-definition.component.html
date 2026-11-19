@@ -52,6 +52,12 @@
           type="info"
           message="This user is deactivated: the User ID and password are cleared. Enter a User ID and password and Save to reactivate. The Locked Out setting is separate and is not changed by deactivating."
         ></sympl-message-bar>
+        } @if (isDistributedEARole()) {
+        <sympl-message-bar
+          type="info"
+          message="This is the distributed Emergency Access Role. Its membership and identity are protected, but you may edit its securities to make them more restrictive."
+          [attr.data-testid]="testIds.distributedEARoleMessage"
+        ></sympl-message-bar>
         }
 
         <!--
@@ -73,7 +79,7 @@
                   <cm-text
                     id="userName"
                     formControlName="Name"
-                    [readonly]="isInquiryMode"
+                    [readonly]="isInquiryMode || isDistributedEARole()"
                     (onblur)="onNameBlur()"
                     [cmclass]="nameHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.name"
@@ -97,7 +103,7 @@
                   <cm-text
                     id="userId"
                     formControlName="UserID"
-                    [readonly]="isInquiryMode"
+                    [readonly]="isInquiryMode || isDistributedEARole()"
                     (onblur)="onUserIdBlur()"
                     [cmclass]="userIdHasError() ? 'form-icon-field-invalid' : 'form-icon-field'"
                     [attr.data-testid]="testIds.userId"
@@ -246,7 +252,7 @@
                         [text]="deactivateButtonText()"
                         icon="si-ban"
                         size="sm"
-                        [disabled]="isDeactivated() || isInquiryMode"
+                        [disabled]="isDeactivated() || isInquiryMode || isDistributedEARole()"
                         (click)="onDeactivate()"
                         [attr.data-testid]="testIds.deactivate"
                       ></sympl-tertiary-button>
@@ -313,9 +319,11 @@
                     [roles]="roles()"
                     [dashboards]="dashboards()"
                     [users]="users()"
+                    [disabledRoleOIDs]="disabledRoleOIDs()"
                     [selectedRoleOIDs]="selectedRoleOIDs()"
                     [selectedUserOIDs]="selectedUserOIDs()"
                     [selectedDashboardOIDs]="selectedDashboardOIDs()"
+                    [isDistributedEARole]="isDistributedEARole()"
                   ></cm-user-definition-user-tab>
                 </sympl-tab>
 
@@ -336,6 +344,7 @@
                     [excludedNamePrefixes]="excludedTreeBranches"
                     [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
                     [refreshTrigger]="formPatchRevision()"
+                    [isDistributedEARole]="isDistributedEARole()"
                     (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
                   ></cm-user-definition-system-tab>
                 </sympl-tab>

@@ -64,7 +64,9 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
   public title = '';
   public profileOID = 0;
   public isInquiry = false;
-  /** Description max length from the editor — 50, or an opened non-MIDAS profile's loaded name length. */
+  /** Description max length from the editor — 50, or an opened DataVision-origin profile's loaded name
+   * length. Starts here but only ever ratchets DOWN while the dialog is open — see the `valueChanges`
+   * subscription in `ngOnInit` (AB#1806448). */
   public nameMaxLength = 50;
   /** Set by the dialog on Apply; null when closed any other way. */
   public result: ProfileDetailResult | null = null;
@@ -119,6 +121,25 @@ export class ProfileDetailModalComponent implements OnInit, OnDestroy {
     if (this.isInquiry) {
       this.form.disable({ emitEvent: false });
     }
+
+    // AB#1806448: a DV-origin Name can open here longer than 50 (`nameMaxLength` passed in above the
+    // DESCRIPTION_MAX_LENGTH floor). From this point the limit only ever ratchets DOWN, never back up —
+    // deleting characters lowers the ceiling (and the live `[maxlength]` the template binds `cm-text` to)
+    // to match, and once lowered the user can never retype past it, not even back to the original length.
+    // A limit already at or below 50 never moves (floor), so this is a no-op for every ordinary profile.
+    // `emitEvent: false` above means the initial patch doesn't trigger this — only the user's own typing does.
+    this.subSink.sink = this.form.get('Name')?.valueChanges.subscribe((value) => {
+      const ratchetedLimit = Math.max(50, `${value ?? ''}`.length);
+      if (ratchetedLimit < this.nameMaxLength) {
+        this.nameMaxLength = ratchetedLimit;
+        this.form.get('Name')?.setValidators([
+          Validators.required,
+          this.cv.noInvalidCacheCharacters(),
+          Validators.maxLength(ratchetedLimit),
+        ]);
+        this.form.get('Name')?.updateValueAndValidity({ emitEvent: false });
+      }
+    });
     // AB#1783026 follow-up: deliberately NOT seeding lastCheckedCode to the incoming Code here. This
     // modal is opened (openProfileDetail) with whatever Code the inline header currently holds —
     // which may *already* be a known duplicate the header's own check flagged. Seeding lastCheckedCode

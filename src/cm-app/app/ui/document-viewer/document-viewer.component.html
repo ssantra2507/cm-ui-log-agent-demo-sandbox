@@ -6,7 +6,7 @@
   subtitle="This may take some time. Please wait a while."
   [progress]="progress"
 ></app-loader>
-} @if (!loading && !error && outputOption !== 'pdf') {
+} @if (!loading && !error && outputOption !== 'pdf' && outputOption !== 'word') {
 <div id="documentViewerScreen">
   <div class="row">
     <div class="col-md-12">

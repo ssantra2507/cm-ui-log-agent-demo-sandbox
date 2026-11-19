@@ -692,6 +692,12 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           this.filePath = this.files[0];
                           this.numOfDocuments = response?.length;
                           if (response && response.length > 0) {
+                            // AB#1807971: single pdf downloads directly, same as single word export below.
+                            if (this.outputOption === 'pdf' && response.length === 1) {
+                              this.loading = false;
+                              this.downloadMergedPdf([this.files[0]]).catch(() => undefined);
+                              return;
+                            }
                             // A multi-episode WORD EXPORT (not a plain View, which still pages through the
                             // iframe below) needs the picker too, same as pdf — without it, it silently
                             // downloaded only `files[0]` and dropped the rest.

@@ -126,6 +126,13 @@ th.actions-col {
   text-align: left;
 }
 
+// AB#1807573 — CF-022 `max-width: 0` (as `report-document-list.component.scss`): the cell takes the width the
+// fixed columns leave and no more, so a long name ellipsizes instead of scrolling the table sideways.
+.details-col {
+  width: 100%;
+  max-width: 0;
+}
+
 .file-name {
   @include typography-content('bodysm', --alloy-alias-color-text-default);
 }

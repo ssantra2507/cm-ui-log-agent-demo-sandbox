@@ -1289,12 +1289,12 @@ export class NeonatalComponent
   private accessLogApi(action: AccessLogAction, oid: number = null): void {
     this.accessLog.Action = action;
     this.accessLog.OID = oid;
-    // AB#1778958: the save is its own finished row (AccessLogService closes it as it is written). It inherited
-    // EntryLog/DataSaved from the page's last post, so it was an entry that never got a Date/Time Out, or an exit
-    // against the record OID. Not on subSink, so a Save & Close teardown cannot cancel it.
+    // AB#1778958: the save is its own entry row, open until the page closes (then closed with the page's other
+    // rows, sharing the close time as Date/Time Out). Never an exit against the record OID. Not on subSink, so a
+    // Save & Close teardown cannot cancel it.
     this.accessLog.EntryLog = true;
     this.accessLog.DataSaved = true;
-    this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+    this.postSaveAccessRow(this.accessLog).subscribe((response) => {
       this.neonatalaccesslogID = response;
     });
   }

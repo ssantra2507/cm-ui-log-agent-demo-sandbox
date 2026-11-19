@@ -626,23 +626,53 @@ export class IndicatorProfileEditorComponent
   }
 
   /**
-   * Description's max length: 50 for MIDAS profiles and for Create/Duplicate (`isNewRecord`). A profile opened via
-   * Open/Edit whose `Product` isn't "MIDAS" (e.g. DataVision, `Product: ""`) has a name from outside MIDAS that can
-   * be longer — its limit is the length of the name it loaded with (55 → 55, 65 → 65), never below 50. Taken from
-   * the loaded profile, not the form, so it doesn't shrink as the user edits. Required and the
-   * IRIS-illegal-character check stay on regardless.
+   * Description's max length: 50 for Create/Duplicate (`isNewRecord`) always. For Open/Edit of an existing
+   * record, the limit is whatever is greater of 50 and the length of the name it actually loaded with
+   * (55 → 55, 65 → 65), never below 50 — purely length-based, with no `Product`/`Code` distinction (AB#1806448:
+   * an earlier version gated this on `Product === 'MIDAS'`/`Code` starting `DV-`, but the formal requirement is
+   * simply "an existing profile's already-saved title", regardless of origin — and `Product` isn't a reliable
+   * signal anyway: confirmed live against the FQA database that real DataVision-coded profiles come back with
+   * `Product: "MIDAS"`). Taken from the loaded profile, not the form, so it doesn't shrink as the user edits.
+   * Required and the IRIS-illegal-character check stay on regardless.
    */
   private applyDescriptionMaxLength(): void {
-    const isMidasProduct = `${this.loadedProfile?.Product ?? ''}`.trim().toUpperCase() === 'MIDAS';
     // Trimmed: a stored name can carry trailing spaces the user never sees (cm-text trims them too), which would
     // otherwise leave room for that many extra characters (e.g. 55 shown, 63 allowed).
     const loadedNameLength = `${this.loadedProfile?.Name ?? ''}`.trim().length;
-    const limit =
-      this.isNewRecord || isMidasProduct ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
+    const limit = this.isNewRecord ? DESCRIPTION_MAX_LENGTH : Math.max(DESCRIPTION_MAX_LENGTH, loadedNameLength);
     this.descriptionMaxLength.set(limit);
     const name = this.theForm.get('Name');
     name?.setValidators([Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(limit)]);
     name?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * Ratchets the Description limit DOWN to match a shorter length — never up, and never below
+   * DESCRIPTION_MAX_LENGTH. `candidate` may be a raw current-value length (from `applyProfileDetail`, after
+   * the modal applies a shortened Name) or an already-computed limit being restored verbatim (from
+   * `assignDataFromStorage`'s stored `descriptionMaxLength`) — `Math.max` makes both safe, since a real
+   * limit is always already ≥ DESCRIPTION_MAX_LENGTH.
+   *
+   * Two callers, same reason: a value that's already been ratcheted down must not spring back up to the
+   * original loaded length when something *else* recomputes the ceiling from scratch — `applyProfileDetail`
+   * re-opening the "Indicator profile detail" modal (its own ratchet in `profile-detail-modal.component.ts`
+   * only protects one continuous session inside that modal), and a pill round-trip across module navigation,
+   * whose `patchForm` → `applyDescriptionMaxLength` recomputes from `loadedProfile` (the original, unratcheted
+   * server value) with no idea a prior Apply already shortened it (AB#1806448, requirement 3c: "the user can
+   * only retain or reduce the original title length, not increase it").
+   */
+  private ratchetDescriptionMaxLengthDown(candidate: number): void {
+    const ratchetedLimit = Math.max(DESCRIPTION_MAX_LENGTH, candidate);
+    if (ratchetedLimit < this.descriptionMaxLength()) {
+      this.descriptionMaxLength.set(ratchetedLimit);
+      const name = this.theForm.get('Name');
+      name?.setValidators([
+        Validators.required,
+        this.customValidators.noInvalidCacheCharacters(),
+        Validators.maxLength(ratchetedLimit),
+      ]);
+      name?.updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private replaceRows(array: UntypedFormArray, rows: UntypedFormGroup[]): void {
@@ -812,8 +842,9 @@ export class IndicatorProfileEditorComponent
       description: this.loadedProfile?.Name || (this.profileOID > 0 ? '' : this.newRecordLabel()),
     });
 
-    if (!fromStorage) {
-      // Access on first open only; a pill restore is not a new access.
+    // Access on first open only; a pill restore is not a new access. AB#1778958: a new profile writes no row on open
+    // (and none on Cancel); its first save writes the Create.
+    if (!fromStorage && !this.isNewRecord) {
       this.postIndicatorProfileAccessLog(AccessLogAction.Access, this.theData);
     }
 
@@ -1615,8 +1646,9 @@ export class IndicatorProfileEditorComponent
     this.openPanel.set('settings');
   }
 
-  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, unless
-   *  that panel has an unresolved inline error (AB#1783045), same gate as its own header X
+  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, and
+   *  clicking a DIFFERENT row switches to it — neither is allowed while the open panel has an unresolved
+   *  inline error (AB#1783045 / AB#1808354), same gate as the panel's own header X
    *  ({@link DisplayPropertiesPanelComponent.onClose}). */
   protected openDisplayProperties(index: number): void {
     const row = this.indicators.at(index) as UntypedFormGroup;
@@ -1628,6 +1660,11 @@ export class IndicatorProfileEditorComponent
         return;
       }
       this.closePanel();
+      return;
+    }
+    // Switching to a DIFFERENT row must not abandon this row's unresolved inline error either — same gate
+    // as re-clicking the same row / the header X (AB#1783045), now applied to the row-switch path too.
+    if (this.openPanel() === 'properties' && this.displayPropertiesPanel?.hasErrors()) {
       return;
     }
     // A draft belongs to the row it was typed on — opening any row starts clean.
@@ -2015,6 +2052,7 @@ export class IndicatorProfileEditorComponent
       this.acceptedDuplicateName = `${result.name ?? ''}`.trim();
       this.theForm.get('Name')?.setValue(result.name);
       this.theForm.get('Name')?.markAsDirty();
+      this.ratchetDescriptionMaxLengthDown(`${result.name ?? ''}`.trim().length);
     }
     if (result.title !== this.theForm.get('ProfileTitle')?.value) {
       this.theForm.get('ProfileTitle')?.setValue(result.title);
@@ -2124,15 +2162,15 @@ export class IndicatorProfileEditorComponent
     accessLog.NonPatientName = null;
     accessLog.EntryLog = true;
     accessLog.OID = 0;
-    // AB#1778958: a save/delete is a finished row (AccessLogService closes it as it is written); the Access row is
-    // the page's entry row, closed by the base class's close
+    // AB#1778958: every row (the page's Access, each save / delete) is an entry row in the page's rows, open until the
+    // page closes and then closed with the others (sharing the close time as Date/Time Out)
     accessLog.DataSaved = action !== AccessLogAction.Access;
 
     if (accessLog.Action === null) {
       return;
     }
 
-    this.accesslogService.addAuditLog(accessLog).subscribe({
+    this.postSaveAccessRow(accessLog).subscribe({
       next: (logID: number) => {
         if (action === AccessLogAction.Access && !this.AccessLogID) {
           this.AccessLogID = logID;
@@ -2160,6 +2198,15 @@ export class IndicatorProfileEditorComponent
    */
   public saveForm(saveAndClose: boolean = false): void {
     if (this.readOnly() || this.saveInFlight()) {
+      return;
+    }
+    // AB#1808354: Save / Save & close must not persist, or close the Display properties panel, while it shows
+    // an unresolved inline error — the same gate AB#1783045 already gives the panel's own header X and the
+    // row-click toggle (openDisplayProperties); closePanelIfProperties below was the one closer that skipped it.
+    if (this.openPanel() === 'properties' && this.displayPropertiesPanel?.hasErrors()) {
+      this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
       return;
     }
     this.closePanelIfProperties();
@@ -2699,6 +2746,7 @@ export class IndicatorProfileEditorComponent
       propertiesDraft:
         panel === 'properties' ? (this.panelSnapshot.panel ? this.panelSnapshot.draft ?? null : this.propertiesDraft) : null,
       crosstabExpandedOIDs: this.crosstabExpandedOIDs,
+      descriptionMaxLength: this.descriptionMaxLength(),
     } as IndicatorProfileDefinitionStorageEntity;
   }
 
@@ -2735,6 +2783,12 @@ export class IndicatorProfileEditorComponent
     }
     if (this.loaded) {
       this.patchForm(stored.formValue);
+      // AB#1806448: patchForm's own applyDescriptionMaxLength just recomputed the ceiling from
+      // loadedProfile (the original, un-ratcheted server value) — reassert any reduction a prior Apply
+      // already committed before this pill round-trip, so navigating away and back can't undo it.
+      if (typeof stored.descriptionMaxLength === 'number' && stored.descriptionMaxLength > 0) {
+        this.ratchetDescriptionMaxLengthDown(stored.descriptionMaxLength);
+      }
       // The unconfirmed Copy From pick rides formValue (like Worklist Rule Definition's CopyFrom field).
       const copyFrom = this.toCopyFromTerm((stored.formValue as { CopyFrom?: unknown })?.CopyFrom);
       if (copyFrom && !this.headerConfirmed()) {

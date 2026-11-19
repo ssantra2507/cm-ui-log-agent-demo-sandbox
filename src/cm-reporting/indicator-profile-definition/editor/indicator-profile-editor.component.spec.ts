@@ -830,9 +830,11 @@ describe('IndicatorProfileEditorComponent', () => {
 
   });
   // ---------------------------------------------------------------------------
-  // Description 50-char limit — on Open/Edit only MIDAS profiles keep it; Create/Duplicate always do.
+  // Description 50-char limit — AB#1806448: purely length-based, no Product/Code distinction. Create/Duplicate
+  // always cap at 50; Open/Edit of an existing record raises the cap to the loaded name's own length whenever
+  // that's already over 50, regardless of Product/Code (a profile tagged Product "MIDAS" included).
   // ---------------------------------------------------------------------------
-  describe('Description max length by Product', () => {
+  describe('Description max length (existing vs. new records)', () => {
     const longName = 'DV AHRQ Inpatient Quality Indicators (v2020):AHRQ Inpatient Quality Indicators (v2020) - ACA';
     const openWith = (product: string | undefined): void => {
       paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '1305' : null));
@@ -901,15 +903,12 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['descriptionMaxLength']()).toBe(longName.length);
     });
 
-    it('should keep the 50-character limit for an opened MIDAS profile', () => {
+    it('should ALSO raise the limit for an existing profile tagged Product "MIDAS" with an already-long name', () => {
+      // AB#1806448: Product is not a reliable signal — real DataVision-coded profiles come back with
+      // Product "MIDAS" too — so the limit is now purely the loaded name's own length, regardless of Product.
       openWith('MIDAS');
-      expect(component['descriptionMaxLength']()).toBe(50);
-      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeTrue();
-    });
-
-    it('should treat Product case- and space-insensitively (" midas ")', () => {
-      openWith(' midas ');
-      expect(component['descriptionMaxLength']()).toBe(50);
+      expect(component['descriptionMaxLength']()).toBe(longName.length);
+      expect(component['theForm'].get('Name')?.hasError('maxlength')).toBeFalse();
     });
 
     it('should still require Description and reject illegal characters on a non-MIDAS profile', () => {
@@ -941,11 +940,13 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
-    it('should block Save on Edit for a MIDAS profile whose name is over 50 characters', () => {
+    it('should let Save through on Edit for a Product "MIDAS" profile whose name is over 50 characters too', () => {
       openWith('MIDAS');
+      component['addIndicatorRow']();
+      component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
       toastServiceMock.genericToast.calls.reset();
       component.saveForm();
-      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     // Going Home and back restores the pill through patchForm — the non-MIDAS exemption must survive it.
@@ -963,6 +964,49 @@ describe('IndicatorProfileEditorComponent', () => {
       component['openProfileDetail']();
       const options = modalServiceMock.show.calls.mostRecent().args[1] as { initialState: { nameMaxLength: unknown } };
       expect(options.initialState.nameMaxLength).toBe(longName.length);
+    });
+
+    // AB#1806448: the ceiling must only ever ratchet DOWN, and must stick — both when the user revisits the
+    // "Indicator profile detail" modal in the same session, and across a module-navigation pill round trip.
+    describe('ratchet persistence (AB#1806448)', () => {
+      it('should ratchet the limit DOWN when applyProfileDetail applies a shortened Name, and reject retyping the original length', () => {
+        openWith('');
+        const shortened = longName.slice(0, -2); // 2 characters removed, matching the bug repro
+        component['applyProfileDetail']({ name: shortened, code: 'DV-12-3-1', title: '' });
+        const name = component['theForm'].get('Name');
+        expect(name?.value).toBe(shortened);
+        expect(component['descriptionMaxLength']()).toBe(shortened.length);
+        name?.setValue(longName);
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
+
+      it('should leave the ceiling at the loaded length when applyProfileDetail is given the name unchanged', () => {
+        openWith('');
+        component['applyProfileDetail']({ name: longName, code: 'DV-12-3-1', title: '' });
+        expect(component['descriptionMaxLength']()).toBe(longName.length);
+      });
+
+      it('should include descriptionMaxLength in the stored pill entity', () => {
+        openWith('');
+        const stored = component['getDataToStore']();
+        expect(stored.descriptionMaxLength).toBe(longName.length);
+      });
+
+      it('should keep a ratcheted-down limit after a pill round trip, not reset to the original loaded length', () => {
+        openWith('');
+        const shortened = longName.slice(0, -2);
+        component['applyProfileDetail']({ name: shortened, code: 'DV-12-3-1', title: '' });
+        const stored = component['getDataToStore']();
+        expect(stored.descriptionMaxLength).toBe(shortened.length);
+
+        // Simulate navigating away to another module and back — the pill restores from `stored`.
+        component['assignDataFromStorage'](stored);
+        expect(component['descriptionMaxLength']()).toBe(shortened.length);
+        const name = component['theForm'].get('Name');
+        expect(name?.value).toBe(shortened);
+        name?.setValue(longName);
+        expect(name?.hasError('maxlength')).toBeTrue();
+      });
     });
   });
 
@@ -2074,12 +2118,25 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(accessLogServiceMock.setAccessLogAction.calls.mostRecent().args[0]).toBe(AccessLogAction.Modify);
     });
 
-    it('ngOnInit should post Access on a fresh (non-restored) open', () => {
+    it('ngOnInit should post Access on a fresh (non-restored) open of an existing profile', () => {
+      accessLogServiceMock.setAccessLogAction.calls.reset();
+      paramMapGet.and.callFake((key: string) => (key === 'ProfileOID' ? '5' : null));
+      (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(false);
+      component.ngOnInit();
+      expect(accessLogServiceMock.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+      paramMapGet.and.returnValue(null);
+    });
+
+    it('ngOnInit should NOT post Access when opening a new profile (AB#1778958 - its first save is the Create)', () => {
       accessLogServiceMock.setAccessLogAction.calls.reset();
       paramMapGet.and.returnValue(null);
       (component['getOrInitializePill'] as jasmine.Spy).and.returnValue(false);
       component.ngOnInit();
-      expect(accessLogServiceMock.setAccessLogAction).toHaveBeenCalledWith(AccessLogAction.Access, 0, jasmine.any(Object));
+      expect(accessLogServiceMock.setAccessLogAction).not.toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        jasmine.anything(),
+        jasmine.anything()
+      );
     });
 
     it('ngOnInit should NOT post Access when restored from a pill (fromStorage)', () => {
@@ -2125,6 +2182,32 @@ describe('IndicatorProfileEditorComponent', () => {
       expect(component['openPanel']()).toBe('properties');
       component['openDisplayProperties'](0);
       expect(component['openPanel']()).toBeNull();
+    });
+
+    // AB#1808354: switching to a DIFFERENT row must not abandon the currently open row's unresolved error.
+    it('should not switch to a different row while the open Display properties panel has an unresolved error', () => {
+      component['addIndicatorRow']();
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      const openedRow = component['panelRow']();
+      component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+
+      component['openDisplayProperties'](1);
+
+      expect(component['panelRow']()).toBe(openedRow);
+      expect(component['openPanel']()).toBe('properties');
+    });
+
+    it('should switch to a different row once the open Display properties panel has no error', () => {
+      component['addIndicatorRow']();
+      component['addIndicatorRow']();
+      component['openDisplayProperties'](0);
+      component['displayPropertiesPanel'] = { hasErrors: () => false } as never;
+
+      component['openDisplayProperties'](1);
+
+      expect(component['panelRow']()).toBe(component['indicators'].at(1) as never);
+      expect(component['openPanel']()).toBe('properties');
     });
 
     it('selectedIndicatorIndex/selectedCrosstabIndex should reflect only the matching open panel', () => {
@@ -2407,6 +2490,56 @@ describe('IndicatorProfileEditorComponent', () => {
       component['readOnly'].set(true);
       component.saveForm();
       expect(profileServiceMock.deletedIndicators).not.toHaveBeenCalled();
+    });
+
+    // AB#1808354: Save / Save & close must not persist, or close the Display properties panel, while it has
+    // an unresolved inline error — the same gate AB#1783045 gives the panel's own header X and the row-click
+    // toggle (openDisplayProperties, tested under 'Panel toggling').
+    describe('Display properties panel gate (AB#1808354)', () => {
+      beforeEach(() => {
+        component['addIndicatorRow']();
+        component['indicators'].at(0).get('Indicator')?.setValue({ OID: 1, Name: 'Falls', Code: 'F' });
+        component['openDisplayProperties'](0);
+      });
+
+      it('should block Save and keep the panel open while it has an unresolved inline error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+        toastServiceMock.genericToast.calls.reset();
+
+        component.saveForm();
+
+        expect(component['openPanel']()).toBe('properties');
+        expect(component['submittedInvalid']).toBeTrue();
+        expect(toastServiceMock.genericToast).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should block Save & close too while the panel has an unresolved error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => true } as never;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBe('properties');
+        expect(profileServiceMock.set).not.toHaveBeenCalled();
+      });
+
+      it('should close the panel and continue saving once it has no error', () => {
+        component['displayPropertiesPanel'] = { hasErrors: () => false } as never;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBeNull();
+        expect(profileServiceMock.set).toHaveBeenCalled();
+      });
+
+      it('should continue saving when the panel is open but its ViewChild is not yet resolved', () => {
+        component['displayPropertiesPanel'] = undefined;
+
+        component.saveForm(true);
+
+        expect(component['openPanel']()).toBeNull();
+        expect(profileServiceMock.set).toHaveBeenCalled();
+      });
     });
 
     it('should block the save with no rows at all, showing only the inline message and no toast', () => {

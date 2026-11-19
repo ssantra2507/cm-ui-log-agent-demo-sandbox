@@ -79,6 +79,18 @@
   color: var(--alloy-alias-color-status-critical-strong);
 }
 
+// Alloy states a required field with an asterisk after its label (sympl-label.css); the app
+// convention leads with it instead (e.g. member-relations/general.component.scss `.required::before`).
+// Matches the same override used in standard-report-tab.component.scss and elsewhere.
+:host ::ng-deep .sympl-label__text--required::after {
+  content: none;
+}
+
+:host ::ng-deep .sympl-label__text--required::before {
+  content: '* ';
+  color: var(--alloy-alias-color-status-critical-strong);
+}
+
 // Form separator
 .form-separator {
   margin-top: 0.5rem;

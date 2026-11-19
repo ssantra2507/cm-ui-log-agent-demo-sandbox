@@ -64,7 +64,7 @@
           <td class="access-grid__check-col">
             <sympl-check-box
               [value]="isChecked(row.OID)"
-              [disabled]="disabled"
+              [disabled]="isRowDisabled(row.OID)"
               [attr.aria-label]="row.Name"
               (symplvalue)="toggleRow(row.OID, $event)"
               [attr.data-testid]="testId ? testId + '-row-' + rowIndex : null"

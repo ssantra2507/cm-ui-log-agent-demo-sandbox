@@ -1,7 +1,7 @@
 import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AccessLog, AccessLogAction, CoreService } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from './accesslog.service';
 
@@ -53,11 +53,11 @@ describe('AccessLogService', () => {
       expect(apiCoreServiceMock.addAccessLog).toHaveBeenCalledWith(accessLog);
     });
 
-    it('should return the observable produced by apiCoreService.addAccessLog', () => {
-      const mockObs = of({ id: 1 });
-      apiCoreServiceMock.addAccessLog.and.returnValue(mockObs as any);
-      const result = service.addAuditLog(GetDefaultAccessLog());
-      expect(result).toBe(mockObs);
+    it('should emit what apiCoreService.addAccessLog emits (the id passes through the close-on-write tap)', () => {
+      apiCoreServiceMock.addAccessLog.and.returnValue(of(41) as any);
+      let emitted: unknown;
+      service.addAuditLog(GetDefaultAccessLog()).subscribe((v) => (emitted = v));
+      expect(emitted).toBe(41);
     });
   });
 
@@ -92,11 +92,92 @@ describe('AccessLogService', () => {
       expect(posted.OID).toBe(4242);
     });
 
-    it('should return the observable produced by apiCoreService.addExitAccessLog', () => {
-      const mockObs = of({ id: 9 });
-      apiCoreServiceMock.addExitAccessLog.and.returnValue(mockObs as any);
-      const result = service.addNoActionAuditLog(GetDefaultAccessLog());
-      expect(result).toBe(mockObs);
+    it('should emit what apiCoreService.addExitAccessLog emits (the id passes through the close-on-write tap)', () => {
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(of(9) as any);
+      let emitted: unknown;
+      service.addNoActionAuditLog(GetDefaultAccessLog()).subscribe((v) => (emitted = v));
+      expect(emitted).toBe(9);
+    });
+  });
+
+  // ─── close-on-write / keepOpen (AB#1778958) ──────────────────────────────────
+
+  describe('addAuditLog – close on write vs keepOpen', () => {
+    const finished = (): AccessLog => ({ ...GetDefaultAccessLog(), EntryLog: true, DataSaved: true });
+
+    it('should post the exit (EntryLog false, OID = returned id) right after a finished-action row', () => {
+      apiCoreServiceMock.addAccessLog.and.returnValues(of(77) as any, of(0) as any);
+      service.addAuditLog(finished()).subscribe();
+
+      expect(apiCoreServiceMock.addAccessLog).toHaveBeenCalledTimes(2);
+      const exit = apiCoreServiceMock.addAccessLog.calls.argsFor(1)[0];
+      expect(exit.EntryLog).toBeFalse();
+      expect(exit.OID).toBe(77);
+      expect(exit.DataSaved).toBeTrue();
+    });
+
+    it('should NOT post an exit when keepOpen is true — the page closes the row later', () => {
+      apiCoreServiceMock.addAccessLog.and.returnValue(of(77) as any);
+      service.addAuditLog(finished(), true).subscribe();
+      expect(apiCoreServiceMock.addAccessLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT post an exit when the returned id is not positive', () => {
+      apiCoreServiceMock.addAccessLog.and.returnValue(of(0) as any);
+      service.addAuditLog(finished()).subscribe();
+      expect(apiCoreServiceMock.addAccessLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT post an exit for an unfinished row (Access, DataSaved false)', () => {
+      apiCoreServiceMock.addAccessLog.and.returnValue(of(77) as any);
+      service.addAuditLog({ ...GetDefaultAccessLog(), EntryLog: true, DataSaved: false }).subscribe();
+      expect(apiCoreServiceMock.addAccessLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should swallow a failed exit post (logged, not thrown)', () => {
+      spyOn(console, 'error');
+      apiCoreServiceMock.addAccessLog.and.returnValues(of(77) as any, throwError(() => new Error('x')) as any);
+      expect(() => service.addAuditLog(finished()).subscribe()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  describe('addNoActionAuditLog – close on write vs keepOpen', () => {
+    const finished = (): AccessLog => ({ ...GetDefaultAccessLog(), EntryLog: true, DataSaved: true });
+
+    it('should post the exit through addExitAccessLog (blank-Action door) for a finished row', () => {
+      apiCoreServiceMock.addExitAccessLog.and.returnValues(of(55) as any, of(0) as any);
+      service.addNoActionAuditLog(finished()).subscribe();
+
+      expect(apiCoreServiceMock.addExitAccessLog).toHaveBeenCalledTimes(2);
+      expect(apiCoreServiceMock.addAccessLog).not.toHaveBeenCalled();
+      const exit = apiCoreServiceMock.addExitAccessLog.calls.argsFor(1)[0];
+      expect(exit.EntryLog).toBeFalse();
+      expect(exit.OID).toBe(55);
+    });
+
+    it('should NOT post an exit when keepOpen is true', () => {
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(of(55) as any);
+      service.addNoActionAuditLog(finished(), true).subscribe();
+      expect(apiCoreServiceMock.addExitAccessLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should NOT post an exit when the returned id is not positive or the row is unfinished', () => {
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(of(0) as any);
+      service.addNoActionAuditLog(finished()).subscribe();
+      expect(apiCoreServiceMock.addExitAccessLog).toHaveBeenCalledTimes(1);
+
+      apiCoreServiceMock.addExitAccessLog.calls.reset();
+      apiCoreServiceMock.addExitAccessLog.and.returnValue(of(55) as any);
+      service.addNoActionAuditLog({ ...GetDefaultAccessLog(), EntryLog: true, DataSaved: false }).subscribe();
+      expect(apiCoreServiceMock.addExitAccessLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('should swallow a failed exit post (logged, not thrown)', () => {
+      spyOn(console, 'error');
+      apiCoreServiceMock.addExitAccessLog.and.returnValues(of(55) as any, throwError(() => new Error('x')) as any);
+      expect(() => service.addNoActionAuditLog(finished()).subscribe()).not.toThrow();
+      expect(console.error).toHaveBeenCalled();
     });
   });
 
@@ -176,8 +257,14 @@ describe('AccessLogService', () => {
       result = service.setAccessLogAction(AccessLogAction.Cancel, 77);
     });
 
-    it('should set Action to null', () => {
-      expect(result.Action).toBeNull();
+    // AB#1778958: closing with an entry row exits it as Access (Data Saved No); with no entry row there is nothing
+    // to close, so the empty (null Action) close is kept.
+    it('should set Action to Access when there is an entry row to close', () => {
+      expect(result.Action).toBe(AccessLogAction.Access);
+    });
+
+    it('should set Action to null when there is no entry row to close', () => {
+      expect(service.setAccessLogAction(AccessLogAction.Cancel, 0).Action).toBeNull();
     });
 
     it('should set DataSaved to false', () => {

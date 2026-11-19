@@ -1,6 +1,7 @@
 export * from './accessLog';
 export * from './accessLogAction';
 export * from './accessLogApplication';
+export * from './activateEmergencyAccessRequest';
 export * from './addParameters';
 export * from './agency';
 export * from './agencyAccreditation';
