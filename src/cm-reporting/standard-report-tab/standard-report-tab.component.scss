@@ -4,6 +4,18 @@
     color: var(--alloy-alias-color-status-critical-strong) !important;
 }
 
+// Alloy states a required field with an asterisk after its label (sympl-label.css); the app
+// convention leads with it instead (e.g. member-relations/general.component.scss `.required::before`).
+// Matches the same override already used elsewhere (e.g. preview-count-modal.component.scss).
+:host ::ng-deep .sympl-label__text--required::after {
+    content: none;
+}
+
+:host ::ng-deep .sympl-label__text--required::before {
+    content: '* ';
+    color: var(--alloy-alias-color-status-critical-strong);
+}
+
 .selection-criteria-form {
     ::ng-deep .ng-select.ng-select-single .ng-select-container {
         height: 38px;
