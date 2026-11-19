@@ -439,6 +439,30 @@ describe('UserReportDefinitionComponent', () => {
       component.onPreview();
       expect(onPreview).toHaveBeenCalled();
     });
+
+    // --- Drawer selection (AB#1807561 follow-up) ---------------------------------------------------
+
+    /** Verifies a fresh, user-initiated open never carries over a prior selection. */
+    it('should clear any leftover selection on a fresh open', () => {
+      component.drawerSelection.set(['stale.rpt']);
+      component.onFileMaintenanceRequested();
+      expect(component.drawerSelection()).toEqual([]);
+    });
+
+    /** Verifies closing the drawer also drops whatever selection it was carrying. */
+    it('should clear the selection on close', () => {
+      component.onFileMaintenanceRequested();
+      component.drawerSelection.set(['a.rpt']);
+      component.onDrawerClosed();
+      expect(component.drawerSelection()).toEqual([]);
+    });
+
+    /** Verifies the drawer's emitted selection is cached onto the host. */
+    it('should cache the selection pushed up by onDrawerSelectionChanged', () => {
+      component.onFileMaintenanceRequested();
+      component.onDrawerSelectionChanged(['a.rpt', 'b.rpt']);
+      expect(component.drawerSelection()).toEqual(['a.rpt', 'b.rpt']);
+    });
   });
 
   describe('help and teardown', () => {
@@ -537,6 +561,79 @@ describe('UserReportDefinitionComponent', () => {
       withExistingPill({ functionCode: 'RPD', searchTerm: '', pageNumber: 1, viewMode: 'list', detailState: { formValue: {} } });
       fixture.detectChanges();
       expect(component.viewMode()).toBe('list');
+    });
+
+    // --- Drawer restore (AB#1807561) -----------------------------------------------------------
+
+    /** Verifies the drawer re-opens from stored data, independent of viewMode (the button is available on both surfaces). */
+    it('should re-open the drawer from stored data while staying in list view', () => {
+      withExistingPill({ functionCode: 'RPD', searchTerm: '', pageNumber: 1, viewMode: 'list', drawerOpen: true });
+      fixture.detectChanges();
+      expect(component.viewMode()).toBe('list');
+      expect(component.drawerOpen()).toBeTrue();
+    });
+
+    /** Verifies the drawer stays closed when the stored flag is false or absent. */
+    it('should leave the drawer closed when drawerOpen is not set', () => {
+      withExistingPill({ functionCode: 'RPD', searchTerm: '', pageNumber: 1, viewMode: 'list' });
+      fixture.detectChanges();
+      expect(component.drawerOpen()).toBeFalse();
+    });
+
+    /** Verifies the rail broker is re-claimed on restore, exactly as a user-initiated open would. */
+    it('should re-claim the sidebar rail when restoring an open drawer', () => {
+      const setScheduleSidebarStatus = spyOn((component as any).sidebarService, 'setScheduleSidebarStatus');
+      withExistingPill({ functionCode: 'RPD', searchTerm: '', pageNumber: 1, viewMode: 'list', drawerOpen: true });
+      fixture.detectChanges();
+      expect(setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    /** Verifies the drawer's selection follow-up round-trips alongside drawerOpen. */
+    it('should restore the drawer selection alongside drawerOpen', () => {
+      withExistingPill({
+        functionCode: 'RPD',
+        searchTerm: '',
+        pageNumber: 1,
+        viewMode: 'list',
+        drawerOpen: true,
+        drawerSelection: ['a.rpt', 'b.rpt'],
+      });
+      fixture.detectChanges();
+      expect(component.drawerSelection()).toEqual(['a.rpt', 'b.rpt']);
+    });
+
+    /** Verifies a stored selection is NOT applied when the drawer itself wasn't open. */
+    it('should ignore a stored drawer selection when drawerOpen is false', () => {
+      withExistingPill({
+        functionCode: 'RPD',
+        searchTerm: '',
+        pageNumber: 1,
+        viewMode: 'list',
+        drawerSelection: ['a.rpt'],
+      });
+      fixture.detectChanges();
+      expect(component.drawerOpen()).toBeFalse();
+      expect(component.drawerSelection()).toEqual([]);
+    });
+  });
+
+  describe('getDataToStore (drawer persistence, AB#1807561)', () => {
+    beforeEach(() => fixture.detectChanges());
+
+    /** Verifies the open drawer's state is captured for the next pill hide/restore. */
+    it('should persist drawerOpen and drawerSelection when the drawer is open', () => {
+      component.onFileMaintenanceRequested();
+      component.onDrawerSelectionChanged(['a.rpt']);
+      const stored = (component as any).getDataToStore();
+      expect(stored.drawerOpen).toBeTrue();
+      expect(stored.drawerSelection).toEqual(['a.rpt']);
+    });
+
+    /** Verifies a closed drawer persists as closed with no leftover selection. */
+    it('should persist drawerOpen=false and an empty selection when the drawer is closed', () => {
+      const stored = (component as any).getDataToStore();
+      expect(stored.drawerOpen).toBeFalse();
+      expect(stored.drawerSelection).toEqual([]);
     });
   });
 });
