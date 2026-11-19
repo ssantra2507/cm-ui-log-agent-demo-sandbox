@@ -1559,6 +1559,45 @@ describe('Utilities', () => {
   });
 });
 
+describe('Utilities.dismantleWhenDetached', () => {
+  const buildTree = (): { root: HTMLElement; leaf: HTMLElement } => {
+    const root = document.createElement('div');
+    root.innerHTML = '<section><span><input id="leaf"></span><b>x</b></section><p>y</p>';
+    return { root, leaf: root.querySelector('#leaf') as HTMLElement };
+  };
+
+  it('unlinks every node of a detached tree', fakeAsync(() => {
+    const { root, leaf } = buildTree();
+    Utilities.dismantleWhenDetached(root);
+    tick(0);
+    expect(root.childNodes.length).toBe(0);
+    expect(leaf.parentNode).toBeNull();
+  }));
+
+  it('never touches a host that stays attached', fakeAsync(() => {
+    const { root, leaf } = buildTree();
+    document.body.appendChild(root);
+    Utilities.dismantleWhenDetached(root, 2);
+    tick(1000);
+    expect(leaf.isConnected).toBeTrue();
+    root.remove();
+  }));
+
+  it('waits for a host that leaves the page later', fakeAsync(() => {
+    const { root, leaf } = buildTree();
+    document.body.appendChild(root);
+    Utilities.dismantleWhenDetached(root);
+    tick(0);
+    root.remove();
+    tick(100);
+    expect(leaf.parentNode).toBeNull();
+  }));
+
+  it('ignores a missing host', () => {
+    expect(() => Utilities.dismantleWhenDetached(null)).not.toThrow();
+  });
+});
+
 describe('isEmpty', () => {
   it('should return true for empty object', () => {
     expect(isEmpty({})).toBeTrue();

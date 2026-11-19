@@ -1055,6 +1055,52 @@ export class Utilities {
     }
   }
 
+  /**
+   * Once a destroyed view's host has left the page, unlink every node in its subtree.
+   *
+   * A detached DOM tree is one connected object: any single node in it keeps all the others alive through
+   * its parent/child links. Alloy (`@symplr-ux/alloy-components`) keeps the newest instance of each
+   * component class reachable after removal (its `WatchAria`/`WatchHtmlEvent` decorators share one
+   * `MutationObserver` per class), so a single `sympl-toggle` or `sympl-tab` from a closed screen kept
+   * that screen's entire DOM — about 34k nodes for a Form Definition preview — until another instance of
+   * the same class was created. Unlinked, such a node keeps only itself.
+   *
+   * Call from `ngOnDestroy`. The host is usually still attached at that point (Angular removes it after
+   * the hook, ngx-bootstrap after its fade), so this waits for it to leave the page and never touches a
+   * node that is still connected. If it is still attached after the last retry it is left alone.
+   * @param host - the destroyed component's host element
+   * @param retries - how many 100 ms waits to allow for the host to be removed
+   */
+  public static dismantleWhenDetached(host: Node | null | undefined, retries = 10): void {
+    if (host) {
+      Utilities.scheduleDismantle(host, retries, 0);
+    }
+  }
+
+  private static scheduleDismantle(host: Node, retriesLeft: number, delay: number): void {
+    setTimeout(() => {
+      if (!host.isConnected) {
+        Utilities.dismantle(host);
+      } else if (retriesLeft > 0) {
+        Utilities.scheduleDismantle(host, retriesLeft - 1, 100);
+      }
+    }, delay);
+  }
+
+  /** Removes every descendant of `root` from its parent, depth-first, so no two nodes stay linked. */
+  private static dismantle(root: Node): void {
+    const stack: Node[] = [root];
+    while (stack.length) {
+      const node = stack.pop();
+      let child = node.lastChild;
+      while (child) {
+        node.removeChild(child);
+        stack.push(child);
+        child = node.lastChild;
+      }
+    }
+  }
+
   /** Release every RapidSpell textbox whose element is no longer attached to the page (AB#1804700). */
   public static pruneDetachedKeyotiTextBoxes(): void {
     Utilities.removeKeyotiEntries((id, element) => {

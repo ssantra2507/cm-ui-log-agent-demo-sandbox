@@ -2423,6 +2423,9 @@ export class FormDefinitionComponent
     // The lazy route's `BsModalService` outlives this pill and caches the button that opened its last modal
     // (the toolbar's `Preview form`); that detached button kept this whole destroyed screen alive.
     Utilities.releaseModalFocusElement(this.modalService);
+    // Alloy keeps its newest `sympl-tab` (and others) reachable after removal; unlinked, it no longer
+    // holds this screen's whole DOM.
+    Utilities.dismantleWhenDetached(this.elementRef?.nativeElement);
   }
 
   /**
