@@ -283,9 +283,30 @@ export class UserReportDefinitionComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event: closePillEventData) => {
         if (event?.id === this.footerItemIndex) {
-          this.closePill();
+          this.requestClosePill();
         }
       });
+  }
+
+  // Gate pill-close through the detail's dirty guard when a definition is open (AB#1807562).
+  // The list surface is never dirty, so close immediately when no detail is mounted.
+  private requestClosePill(): void {
+    const openDetail = this.detail();
+    if (openDetail) {
+      openDetail.requestDiscard(
+        () => this.closePill(),
+        () => {
+          // Subscribe once: after onDetailSaved handles the save result (returnToList), close the pill.
+          const sub = openDetail.saved.subscribe(() => {
+            sub.unsubscribe();
+            this.closePill();
+          });
+          openDetail.onSave(true);
+        }
+      );
+    } else {
+      this.closePill();
+    }
   }
 
   private closePill(): void {
