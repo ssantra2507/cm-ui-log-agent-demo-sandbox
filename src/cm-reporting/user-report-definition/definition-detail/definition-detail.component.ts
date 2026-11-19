@@ -239,7 +239,7 @@ export class DefinitionDetailComponent {
   readonly theForm: UntypedFormGroup = this.fb.group({
     // D-8 — labelled `Name`, per Figma. D-13 — a plain text field, no magnifier: selecting a term must
     // never load another record over the open one, so there is no term to select.
-    name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+    name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(80)]],
     // Code is MANDATORY here by product direction, which re-aligns this form with
     // `MaintenanceBaseForm.vb`:109 (`SetMandatory(txtCode, True)`) and away from `UserReportDefn.vb`:103's
     // local override — a divergence from legacy on this one screen, deliberately taken. MaxLength 15 and
@@ -339,7 +339,10 @@ export class DefinitionDetailComponent {
   // control in the expanded row has a matching collapsed column, so a value is never invisible when the
   // row is closed.
   readonly questionColumns: Array<customTable> = [
-    { tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true }, formControl: 'Prompt' },
+    {
+      tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true },
+      formControl: 'Prompt',
+    },
     { tableHeader: { headerName: 'Type', headerCssClass: 'typeWidth' }, formControl: 'PromptType' },
     { tableHeader: { headerName: 'SQL View Name', headerCssClass: 'typeWidth' }, formControl: 'SQLViewName' },
     { tableHeader: { headerName: 'SQL Column Name', headerCssClass: 'typeWidth' }, formControl: 'SQLColumnName' },
@@ -408,8 +411,9 @@ export class DefinitionDetailComponent {
 
     // When the name is cleared (e.g. via the cm-text clear button) after an auto-code was reserved,
     // release the code and clear the field — a code without a name must not persist.
-    this.theForm.get('name')?.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.theForm
+      .get('name')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
         if (!String(value ?? '').trim() && this.reservedCode()) {
           this.releaseReservedCode();
@@ -492,9 +496,7 @@ export class DefinitionDetailComponent {
     // Group mode stores the group's name in the same `ReporTrackName` slot as a report/document, so it
     // is moved onto the right control only after the mode is known.
     if (this.isGroup() && defn?.ReporTrackName) {
-      this.theForm
-        .get('group')
-        ?.setValue(DefinitionDetailComponent.toTerm(defn.ReporTrackName), { emitEvent: false });
+      this.theForm.get('group')?.setValue(DefinitionDetailComponent.toTerm(defn.ReporTrackName), { emitEvent: false });
       this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
     }
 
@@ -1463,8 +1465,8 @@ export class DefinitionDetailComponent {
     const reporTrackName = this.isGroup()
       ? value.group?.Name ?? ''
       : this.isReporTrackItem()
-        ? value.reportName?.Name ?? ''
-        : '';
+      ? value.reportName?.Name ?? ''
+      : '';
 
     return {
       OID: oid,
