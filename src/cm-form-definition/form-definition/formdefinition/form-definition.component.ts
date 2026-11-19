@@ -2420,6 +2420,9 @@ export class FormDefinitionComponent
     this.previewSubscriptions.unsubscribe();
     this.dxClickCache.releaseIfDetached();
     super.ngOnDestroy();
+    // The lazy route's `BsModalService` outlives this pill and caches the button that opened its last modal
+    // (the toolbar's `Preview form`); that detached button kept this whole destroyed screen alive.
+    Utilities.releaseModalFocusElement(this.modalService);
   }
 
   /**

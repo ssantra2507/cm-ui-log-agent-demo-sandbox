@@ -66,7 +66,9 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges, OnDest
     this.focusModal = new FormGroup({
       focusRestricationField: new FormControl({ value: this.focusRestrictionValue, disabled: this.disabled }),
     });
-    this.dictionaryService.getfocusOutObs().subscribe(() => {
+    // `DictionaryService` is root-provided: an untracked subscription kept this field, and through its
+    // injected `FormDefinitionComponent` the whole destroyed screen, alive after the pill closed.
+    this.subSink.sink = this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
     });
 

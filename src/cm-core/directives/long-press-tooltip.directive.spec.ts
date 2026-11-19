@@ -11,6 +11,7 @@ describe('LongPressDirective', () => {
   let mockRenderer: jasmine.SpyObj<Renderer2>;
   let documentClickHandler: ((event: Event) => void) | undefined;
   let windowResizeHandler: (() => void) | undefined;
+  let hostHandlers: Record<string, () => void>;
 
   beforeEach(() => {
     mockElementRef = {
@@ -31,7 +32,11 @@ describe('LongPressDirective', () => {
     } as unknown as NgZone;
 
     mockRenderer = jasmine.createSpyObj('Renderer2', ['listen']);
+    hostHandlers = {};
     mockRenderer.listen.and.callFake((target: any, eventName: string, callback: Function) => {
+      if (target === mockElementRef.nativeElement) {
+        hostHandlers[eventName] = callback as () => void;
+      }
       if (target === document && eventName === 'click') {
         documentClickHandler = callback as (event: Event) => void;
       }
@@ -77,12 +82,12 @@ describe('LongPressDirective', () => {
   });
 
   describe('ngOnDestroy', () => {
-    it('should remove the document click and window resize listeners', () => {
+    it('should remove the document click, window resize and host mouseenter/mouseleave listeners', () => {
       const unlisten = jasmine.createSpy('unlisten');
       mockRenderer.listen.and.returnValue(unlisten);
       directive.ngAfterViewInit();
       directive.ngOnDestroy();
-      expect(unlisten).toHaveBeenCalledTimes(2);
+      expect(unlisten).toHaveBeenCalledTimes(4);
     });
 
     it('should not unlisten twice when destroyed again', () => {
@@ -91,7 +96,7 @@ describe('LongPressDirective', () => {
       directive.ngAfterViewInit();
       directive.ngOnDestroy();
       directive.ngOnDestroy();
-      expect(unlisten).toHaveBeenCalledTimes(2);
+      expect(unlisten).toHaveBeenCalledTimes(4);
     });
 
     it('should cancel the pending title timer', fakeAsync(() => {
@@ -101,10 +106,11 @@ describe('LongPressDirective', () => {
       expect(mockElementRef.nativeElement.title).toEqual('');
     }));
 
-    it('should register mouseenter and mouseleave event listeners on nativeElement', () => {
+    it('should register mouseenter and mouseleave listeners on nativeElement via renderer', () => {
       directive.ngAfterViewInit();
-      expect(mockElementRef.nativeElement.addEventListener).toHaveBeenCalledWith('mouseenter', jasmine.any(Function));
-      expect(mockElementRef.nativeElement.addEventListener).toHaveBeenCalledWith('mouseleave', jasmine.any(Function));
+      expect(mockRenderer.listen).toHaveBeenCalledWith(mockElementRef.nativeElement, 'mouseenter', jasmine.any(Function));
+      expect(mockRenderer.listen).toHaveBeenCalledWith(mockElementRef.nativeElement, 'mouseleave', jasmine.any(Function));
+      expect(mockElementRef.nativeElement.addEventListener).not.toHaveBeenCalled();
     });
 
     it('should emit clickOutside and hideTooltip when document click is outside element', () => {
@@ -147,9 +153,7 @@ describe('LongPressDirective', () => {
     it('should call setBsTooltipVisibility on mouseenter', () => {
       directive.ngAfterViewInit();
 
-      const mouseenterCallback = mockElementRef.nativeElement.addEventListener.calls.allArgs()
-        .find((args: any[]) => args[0] === 'mouseenter')[1];
-      mouseenterCallback();
+      hostHandlers['mouseenter']();
 
       expect(mockUtils.setBsTooltipVisibility).toHaveBeenCalledWith(true);
     });
@@ -157,9 +161,7 @@ describe('LongPressDirective', () => {
     it('should call setBsTooltipVisibility on mouseleave', () => {
       directive.ngAfterViewInit();
 
-      const mouseleaveCallback = mockElementRef.nativeElement.addEventListener.calls.allArgs()
-        .find((args: any[]) => args[0] === 'mouseleave')[1];
-      mouseleaveCallback();
+      hostHandlers['mouseleave']();
 
       expect(mockUtils.setBsTooltipVisibility).toHaveBeenCalledWith(true);
     });
