@@ -177,6 +177,17 @@ modal-container .document-details {
 }
 
 /*
+ * AB#1807573 - Rename File (Crystal File Maintenance) — same shared `.modal-content` 490px min-height problem
+ * as Save As above: one field, so the default left empty space and a resize grip below the footer.
+ */
+.rename-file-dialog .modal-content {
+  min-height: auto;
+  height: auto;
+  resize: none;
+  border-bottom-right-radius: 10px;
+}
+
+/*
  * AB#1794539 (reopened) — Runtime criteria prompt ("Selection Criteria - <name>", the "Ask when
  * running" prompt opened from both the Document and Report Definition editors) has the same
  * shared `.modal-content` 490px min-height problem: its content (one field per prompt) is usually

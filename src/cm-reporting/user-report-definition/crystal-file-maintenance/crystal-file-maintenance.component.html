@@ -103,8 +103,9 @@
             </td>
             <!-- One "file details" cell rather than three columns: name on top, modified date and size
                  beneath, matching the design's row. Both sub-values are pre-formatted by the server.
-                 Rename is a modal (`cm-rename-file-modal`), so nothing here becomes editable. -->
-            <td>
+                 Rename is a modal (`cm-rename-file-modal`), so nothing here becomes editable.
+                 AB#1807573 — `details-col` bounds the cell so a long name ellipsizes. -->
+            <td class="details-col">
               <!-- CF-022 — truncation and the tooltip that reveals the full name, on the same element. -->
               <div
                 class="file-name text-ellipsis"
