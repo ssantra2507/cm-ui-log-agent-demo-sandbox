@@ -1646,8 +1646,9 @@ export class IndicatorProfileEditorComponent
     this.openPanel.set('settings');
   }
 
-  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, unless
-   *  that panel has an unresolved inline error (AB#1783045), same gate as its own header X
+  /** Row click on an indicator — opens its Display properties. Clicking the same row again closes it, and
+   *  clicking a DIFFERENT row switches to it — neither is allowed while the open panel has an unresolved
+   *  inline error (AB#1783045 / AB#1808354), same gate as the panel's own header X
    *  ({@link DisplayPropertiesPanelComponent.onClose}). */
   protected openDisplayProperties(index: number): void {
     const row = this.indicators.at(index) as UntypedFormGroup;
@@ -1659,6 +1660,11 @@ export class IndicatorProfileEditorComponent
         return;
       }
       this.closePanel();
+      return;
+    }
+    // Switching to a DIFFERENT row must not abandon this row's unresolved inline error either — same gate
+    // as re-clicking the same row / the header X (AB#1783045), now applied to the row-switch path too.
+    if (this.openPanel() === 'properties' && this.displayPropertiesPanel?.hasErrors()) {
       return;
     }
     // A draft belongs to the row it was typed on — opening any row starts clean.
@@ -2192,6 +2198,15 @@ export class IndicatorProfileEditorComponent
    */
   public saveForm(saveAndClose: boolean = false): void {
     if (this.readOnly() || this.saveInFlight()) {
+      return;
+    }
+    // AB#1808354: Save / Save & close must not persist, or close the Display properties panel, while it shows
+    // an unresolved inline error — the same gate AB#1783045 already gives the panel's own header X and the
+    // row-click toggle (openDisplayProperties); closePanelIfProperties below was the one closer that skipped it.
+    if (this.openPanel() === 'properties' && this.displayPropertiesPanel?.hasErrors()) {
+      this.submittedInvalid = true;
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      this.cd?.detectChanges();
       return;
     }
     this.closePanelIfProperties();
