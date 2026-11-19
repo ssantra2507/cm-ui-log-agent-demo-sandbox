@@ -1289,14 +1289,11 @@ export class DefinitionDetailComponent {
     this.submittedInvalid.set(true);
     updateFormValidity(this.theForm);
 
-    // Crystal mode requires at least one report row — legacy's own wording.
+    // Crystal mode requires at least one report row (AB#1807787 — the repo-standard mandatory-field
+    // message and the common failed-save toast, matching every other field on this form).
     if (this.isCrystal() && this.currentReportRows().length === 0) {
-      this.reportsError.set('You must enter a Report before data can be saved.');
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'You must enter a Report before data can be saved.\nAny changes made to the data on this form were not saved.',
-        'error'
-      );
+      this.reportsError.set('Required');
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
       return;
     }
     if (this.theForm.invalid) {
