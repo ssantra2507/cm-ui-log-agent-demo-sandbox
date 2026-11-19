@@ -2,7 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { UserReportDefnRow } from 'src/cm-services/reporting/reporting.service';
-import { DefinitionListComponent } from './definition-list.component';
+import { DefinitionListComponent, DefinitionListViewState } from './definition-list.component';
 
 describe('DefinitionListComponent', () => {
   let component: DefinitionListComponent;
@@ -99,6 +99,73 @@ describe('DefinitionListComponent', () => {
       setRows(manyRows());
 
       expect(component.currentPage()).toBe(1);
+    });
+
+    it('should honour the restored sort column and direction on the FIRST projection', () => {
+      fixture.componentRef.setInput('initialSortField', 'name');
+      fixture.componentRef.setInput('initialSortOrder', -1);
+      setRows(manyRows());
+
+      expect(component.sortField).toBe('name');
+      expect(component.sortOrder).toBe(-1);
+      expect(names()[0]).toBe('A25');
+    });
+
+    it('should default to unsorted ascending when no sort is restored', () => {
+      setRows([row(1, 'Beta'), row(2, 'alpha')]);
+
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
+      expect(names()).toEqual(['Beta', 'alpha']);
+    });
+
+    it('should fall back to ascending for a zero initialSortOrder', () => {
+      fixture.componentRef.setInput('initialSortField', 'name');
+      fixture.componentRef.setInput('initialSortOrder', 0);
+      setRows([row(1, 'Beta'), row(2, 'alpha')]);
+
+      expect(component.sortOrder).toBe(1);
+      expect(names()).toEqual(['alpha', 'Beta']);
+    });
+
+    it('should seed sort once only, so a later rows() does not undo the user’s own sort', () => {
+      fixture.componentRef.setInput('initialSortField', 'name');
+      setRows(manyRows());
+
+      component.onHeaderClick('code');
+      setRows(manyRows());
+
+      expect(component.sortField).toBe('code');
+    });
+
+    it('should keep the restored page while rows are still loading, then apply it once they arrive', () => {
+      fixture.componentRef.setInput('initialPage', 3);
+      setRows([]); // host has not finished loadDefinitions yet
+
+      expect(component.currentPage()).toBe(3);
+
+      setRows(manyRows());
+
+      expect(component.currentPage()).toBe(3);
+      expect(names()).toEqual(['A21', 'A22', 'A23', 'A24', 'A25']);
+    });
+
+    it('should not publish page 1 over the restored page while rows are still loading', () => {
+      const states: DefinitionListViewState[] = [];
+      component.viewStateChanged.subscribe((s) => states.push(s));
+      fixture.componentRef.setInput('initialPage', 3);
+      setRows([]);
+
+      expect(states.length).toBeGreaterThan(0);
+      expect(states.every((s) => s.pageNumber === 3)).toBeTrue();
+    });
+
+    it('should still clamp a restored page past the end once rows arrive', () => {
+      fixture.componentRef.setInput('initialPage', 9);
+      setRows([]);
+      setRows(manyRows());
+
+      expect(component.currentPage()).toBe(3);
     });
   });
 
@@ -258,14 +325,26 @@ describe('DefinitionListComponent', () => {
 
   describe('view state', () => {
     it('should publish the term and page for pill restore', () => {
-      const states: Array<{ searchTerm: string; pageNumber: number }> = [];
+      const states: DefinitionListViewState[] = [];
       component.viewStateChanged.subscribe((s) => states.push(s));
       setRows(manyRows());
 
       component.onSearchChange('a1');
       component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } as any }));
 
-      expect(states.pop()).toEqual({ searchTerm: 'a1', pageNumber: 2 });
+      expect(states.pop()).toEqual({ searchTerm: 'a1', pageNumber: 2, sortField: '', sortOrder: 1 });
+    });
+
+    it('should publish the sort column and direction for pill restore', () => {
+      const states: DefinitionListViewState[] = [];
+      component.viewStateChanged.subscribe((s) => states.push(s));
+      setRows(manyRows());
+
+      component.onHeaderClick('name');
+      component.onHeaderClick('name'); // descending
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } as any }));
+
+      expect(states.pop()).toEqual({ searchTerm: '', pageNumber: 2, sortField: 'name', sortOrder: -1 });
     });
   });
 

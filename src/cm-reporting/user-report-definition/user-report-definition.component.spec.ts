@@ -250,9 +250,16 @@ describe('UserReportDefinitionComponent', () => {
   describe('onListViewStateChanged', () => {
     it('should persist the search term and page number', () => {
       fixture.detectChanges();
-      component.onListViewStateChanged({ searchTerm: 'alpha', pageNumber: 3 });
+      component.onListViewStateChanged({ searchTerm: 'alpha', pageNumber: 3, sortField: '', sortOrder: 1 });
       expect(component.listSearchTerm()).toBe('alpha');
       expect(component.listPage()).toBe(3);
+    });
+
+    it('should persist the sort column and direction', () => {
+      fixture.detectChanges();
+      component.onListViewStateChanged({ searchTerm: '', pageNumber: 1, sortField: 'name', sortOrder: -1 });
+      expect(component.listSortField()).toBe('name');
+      expect(component.listSortOrder()).toBe(-1);
     });
   });
 
@@ -516,6 +523,23 @@ describe('UserReportDefinitionComponent', () => {
         jasmine.objectContaining({ functionCode: 'RPD', viewMode: 'detail' })
       );
     });
+
+    it('should persist the list page and sort on destroy so a pill switch keeps them', () => {
+      const setItem = jasmine.createSpy('setItem');
+      (component as any).sessionStorage = {
+        setItem,
+        removeItem: () => {},
+        getItemAsValue: () => null,
+        getItemAsString: () => null,
+      };
+      component.footerItemIndex = 3;
+      component.onListViewStateChanged({ searchTerm: 'alpha', pageNumber: 2, sortField: 'code', sortOrder: -1 });
+      component.ngOnDestroy();
+      expect(setItem).toHaveBeenCalledWith(
+        'OpenItems|3',
+        jasmine.objectContaining({ searchTerm: 'alpha', pageNumber: 2, sortField: 'code', sortOrder: -1, viewMode: 'list' })
+      );
+    });
   });
 
   describe('pill restore', () => {
@@ -535,6 +559,27 @@ describe('UserReportDefinitionComponent', () => {
       fixture.detectChanges();
       expect(component.listSearchTerm()).toBe('alpha');
       expect(component.listPage()).toBe(4);
+    });
+
+    it('should restore the list sort column and direction from session storage', () => {
+      withExistingPill({
+        functionCode: 'RPD',
+        searchTerm: '',
+        pageNumber: 2,
+        sortField: 'reportType',
+        sortOrder: -1,
+        viewMode: 'list',
+      });
+      fixture.detectChanges();
+      expect(component.listSortField()).toBe('reportType');
+      expect(component.listSortOrder()).toBe(-1);
+    });
+
+    it('should default to unsorted ascending for stored data saved before sort was persisted', () => {
+      withExistingPill({ functionCode: 'RPD', searchTerm: '', pageNumber: 1, viewMode: 'list' });
+      fixture.detectChanges();
+      expect(component.listSortField()).toBe('');
+      expect(component.listSortOrder()).toBe(1);
     });
 
     it('should re-open the detail surface from stored detailState without re-fetching or re-locking', () => {

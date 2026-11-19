@@ -34,7 +34,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FormFooterComponent, FormFooterTestIds } from 'src/cm-core/layout/form-footer/form-footer.component';
-import { DefinitionListComponent } from './definition-list/definition-list.component';
+import { DefinitionListComponent, DefinitionListViewState } from './definition-list/definition-list.component';
 import {
   DefinitionDetailComponent,
   DefinitionDetailData,
@@ -52,6 +52,9 @@ export interface UserReportDefinitionPillState extends PillEntity {
   functionCode: string;
   searchTerm: string;
   pageNumber: number;
+  /** List sort column ('' = unsorted) and direction (1 asc, -1 desc). */
+  sortField?: string;
+  sortOrder?: number;
   viewMode: UserReportDefinitionView;
   detailMode?: 'create' | 'edit';
   /** OID of the record the detail surface was open on; 0 for a new one. */
@@ -158,6 +161,8 @@ export class UserReportDefinitionComponent
   readonly loadFailed = signal(false);
   readonly listSearchTerm = signal('');
   readonly listPage = signal(1);
+  readonly listSortField = signal('');
+  readonly listSortOrder = signal(1);
 
   readonly detailData = signal<DefinitionDetailData | null>(null);
   readonly drawerOpen = signal(false);
@@ -267,6 +272,8 @@ export class UserReportDefinitionComponent
       if (storedData) {
         this.listSearchTerm.set(storedData.searchTerm ?? '');
         this.listPage.set(storedData.pageNumber || 1);
+        this.listSortField.set(storedData.sortField ?? '');
+        this.listSortOrder.set(storedData.sortOrder || 1);
         this.restoreDetail(storedData);
         this.restoreDrawer(storedData);
       }
@@ -364,9 +371,11 @@ export class UserReportDefinitionComponent
   }
 
   /** Pushed up by the list so the host can persist it without reaching into that component. */
-  onListViewStateChanged(state: { searchTerm: string; pageNumber: number }): void {
+  onListViewStateChanged(state: DefinitionListViewState): void {
     this.listSearchTerm.set(state.searchTerm);
     this.listPage.set(state.pageNumber);
+    this.listSortField.set(state.sortField);
+    this.listSortOrder.set(state.sortOrder);
   }
 
   onNewDefinition(): void {
@@ -687,6 +696,8 @@ export class UserReportDefinitionComponent
       functionCode: this.functionCode(),
       searchTerm: this.listSearchTerm(),
       pageNumber: this.listPage(),
+      sortField: this.listSortField(),
+      sortOrder: this.listSortOrder(),
       viewMode: this.viewMode(),
       detailMode: this.detailMode,
       detailOid: this.detailOid,
