@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
@@ -439,6 +439,312 @@ describe('FooterComponent', () => {
 
     it('should return an empty string when item is null', () => {
       expect(component.pillDescriptionText(null)).toBe('');
+    });
+  });
+
+  // ============================================================
+  // SCROLL OVERFLOW (open-items bar wider than the viewport)
+  // ============================================================
+  describe('SCROLL OVERFLOW', () => {
+    interface FakeScroller {
+      scrollLeft: number;
+      clientWidth: number;
+      scrollWidth: number;
+      scrollBy: jasmine.Spy;
+      querySelector: jasmine.Spy;
+    }
+
+    function fakeScroller(overrides: Partial<FakeScroller> = {}): FakeScroller {
+      return {
+        scrollLeft: 0,
+        clientWidth: 600,
+        scrollWidth: 1400,
+        scrollBy: jasmine.createSpy('scrollBy'),
+        querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+        ...overrides,
+      };
+    }
+
+    function useScroller(el: FakeScroller | null): void {
+      spyOn(component, 'pillScroller').and.returnValue(
+        (el ? { nativeElement: el } : undefined) as unknown as ElementRef<HTMLElement>
+      );
+    }
+
+    function wheel(deltaX: number, deltaY: number, deltaMode: number = WheelEvent.DOM_DELTA_PIXEL): WheelEvent {
+      return new WheelEvent('wheel', { deltaX, deltaY, deltaMode, cancelable: true });
+    }
+
+    describe('updateOverflowState', () => {
+      it('should do nothing when the scroller is not rendered', () => {
+        useScroller(null);
+        component.updateOverflowState();
+        expect(component.canScrollLeft()).toBeFalse();
+        expect(component.canScrollRight()).toBeFalse();
+      });
+
+      it('should show only the right chevron when scrolled to the start of overflowing pills', () => {
+        useScroller(fakeScroller({ scrollLeft: 0 }));
+        component.updateOverflowState();
+        expect(component.canScrollLeft()).toBeFalse();
+        expect(component.canScrollRight()).toBeTrue();
+      });
+
+      it('should show both chevrons when scrolled to the middle', () => {
+        useScroller(fakeScroller({ scrollLeft: 300 }));
+        component.updateOverflowState();
+        expect(component.canScrollLeft()).toBeTrue();
+        expect(component.canScrollRight()).toBeTrue();
+      });
+
+      it('should show only the left chevron when scrolled to the end (sub-pixel tolerance)', () => {
+        useScroller(fakeScroller({ scrollLeft: 799.5 }));
+        component.updateOverflowState();
+        expect(component.canScrollLeft()).toBeTrue();
+        expect(component.canScrollRight()).toBeFalse();
+      });
+
+      it('should hide both chevrons when all pills fit', () => {
+        useScroller(fakeScroller({ scrollWidth: 600 }));
+        component.updateOverflowState();
+        expect(component.canScrollLeft()).toBeFalse();
+        expect(component.canScrollRight()).toBeFalse();
+      });
+    });
+
+    describe('scrollPills', () => {
+      it('should smooth-scroll right by 80% of the visible width', () => {
+        const el = fakeScroller();
+        useScroller(el);
+        component.scrollPills(1);
+        expect(el.scrollBy).toHaveBeenCalledWith({ left: 480, behavior: 'smooth' });
+      });
+
+      it('should smooth-scroll left by 80% of the visible width', () => {
+        const el = fakeScroller();
+        useScroller(el);
+        component.scrollPills(-1);
+        expect(el.scrollBy).toHaveBeenCalledWith({ left: -480, behavior: 'smooth' });
+      });
+
+      it('should not throw when the scroller is not rendered', () => {
+        useScroller(null);
+        expect(() => component.scrollPills(1)).not.toThrow();
+      });
+    });
+
+    describe('onWheel', () => {
+      it('should map vertical wheel movement to horizontal scrolling when pills overflow', () => {
+        const el = fakeScroller({ scrollLeft: 100 });
+        useScroller(el);
+        const event = wheel(0, 50);
+        component.onWheel(event);
+        expect(el.scrollLeft).toBe(150);
+        expect(event.defaultPrevented).toBeTrue();
+      });
+
+      it('should convert line-mode deltas (e.g. Firefox mouse wheel) to pixels', () => {
+        const el = fakeScroller({ scrollLeft: 100 });
+        useScroller(el);
+        const event = wheel(0, 3, WheelEvent.DOM_DELTA_LINE);
+        component.onWheel(event);
+        expect(el.scrollLeft).toBe(148); // 100 + 3 lines * 16px
+        expect(event.defaultPrevented).toBeTrue();
+      });
+
+      it('should convert page-mode deltas to one visible width per page', () => {
+        const el = fakeScroller({ scrollLeft: 100 });
+        useScroller(el);
+        component.onWheel(wheel(0, 1, WheelEvent.DOM_DELTA_PAGE));
+        expect(el.scrollLeft).toBe(700); // 100 + 1 page * 600px
+      });
+
+      it('should leave the event alone when pills do not overflow', () => {
+        const el = fakeScroller({ scrollLeft: 0, scrollWidth: 600 });
+        useScroller(el);
+        const event = wheel(0, 50);
+        component.onWheel(event);
+        expect(el.scrollLeft).toBe(0);
+        expect(event.defaultPrevented).toBeFalse();
+      });
+
+      it('should leave a mostly-horizontal (trackpad) wheel event to the browser', () => {
+        const el = fakeScroller({ scrollLeft: 100 });
+        useScroller(el);
+        const event = wheel(40, 10);
+        component.onWheel(event);
+        expect(el.scrollLeft).toBe(100);
+        expect(event.defaultPrevented).toBeFalse();
+      });
+
+      it('should not throw when the scroller is not rendered', () => {
+        useScroller(null);
+        expect(() => component.onWheel(wheel(0, 50))).not.toThrow();
+      });
+    });
+
+    describe('revealSelectedPill', () => {
+      const reveal = (): void => component['revealSelectedPill']();
+
+      it('should scroll right so a selected pill past the right edge is fully visible', () => {
+        const el = fakeScroller({ scrollLeft: 0 });
+        el.querySelector.and.returnValue({ offsetLeft: 1000, offsetWidth: 200 });
+        useScroller(el);
+        reveal();
+        expect(el.querySelector).toHaveBeenCalledWith('.page-pill.selected');
+        expect(el.scrollLeft).toBe(600); // 1000 + 200 - 600
+      });
+
+      it('should scroll left so a selected pill past the left edge is fully visible', () => {
+        const el = fakeScroller({ scrollLeft: 700 });
+        el.querySelector.and.returnValue({ offsetLeft: 200, offsetWidth: 200 });
+        useScroller(el);
+        reveal();
+        expect(el.scrollLeft).toBe(200);
+      });
+
+      it('should not scroll when the selected pill is already fully visible', () => {
+        const el = fakeScroller({ scrollLeft: 100 });
+        el.querySelector.and.returnValue({ offsetLeft: 200, offsetWidth: 200 });
+        useScroller(el);
+        reveal();
+        expect(el.scrollLeft).toBe(100);
+      });
+
+      it('should not throw when no pill element is selected in the DOM', () => {
+        const el = fakeScroller({ scrollLeft: 50 });
+        useScroller(el);
+        expect(reveal).not.toThrow();
+        expect(el.scrollLeft).toBe(50);
+      });
+
+      it('should do nothing when the scroller is not rendered', () => {
+        useScroller(null);
+        expect(reveal).not.toThrow();
+      });
+    });
+
+    describe('onRendered (reveal on selection change)', () => {
+      const render = (): void => component['onRendered']();
+
+      function selectPill(id: number): void {
+        component.openitems = [buildItem({ id: 0 }), buildItem({ id, selected: true })];
+      }
+
+      function scrollerWithPillAt(offsetLeft: number): FakeScroller {
+        const el = fakeScroller({ scrollLeft: 0 });
+        el.querySelector.and.returnValue({ offsetLeft, offsetWidth: 200 });
+        useScroller(el);
+        return el;
+      }
+
+      it('should reveal a newly selected pill and refresh the chevrons', () => {
+        const el = scrollerWithPillAt(1000);
+        selectPill(5);
+        render();
+        expect(el.scrollLeft).toBe(600);
+        expect(component.canScrollLeft()).toBeTrue();
+        expect(component.canScrollRight()).toBeTrue();
+      });
+
+      it('should re-reveal against the narrower scroller once a chevron appears (pill not clipped)', () => {
+        const el = scrollerWithPillAt(1000);
+        selectPill(5);
+        render(); // aligned to the full 600px width; chevrons toggle on
+        el.clientWidth = 574; // next render: chevron buttons now take space
+        render();
+        expect(el.scrollLeft).toBe(626); // 1000 + 200 - 574: trailing edge fully visible
+      });
+
+      it('should stop re-revealing once the chevrons are stable so manual scrolling is not overridden', () => {
+        const el = scrollerWithPillAt(1000);
+        selectPill(5);
+        render(); // chevrons change -> another pass allowed
+        render(); // chevrons stable -> passes stop
+        el.scrollLeft = 0; // user scrolls back to the start
+        render(); // re-render with the same selection
+        expect(el.scrollLeft).toBe(0);
+        expect(el.querySelector).toHaveBeenCalledTimes(2);
+      });
+
+      it('should cap re-reveal passes even if the chevrons keep toggling', () => {
+        const el = scrollerWithPillAt(1000);
+        selectPill(5);
+        for (let i = 0; i < 6; i++) {
+          // force a chevron change on every render
+          component.canScrollLeft.set(false);
+          component.canScrollRight.set(false);
+          render();
+        }
+        expect(el.querySelector).toHaveBeenCalledTimes(3);
+      });
+
+      it('should reveal again when the selection changes', () => {
+        const el = scrollerWithPillAt(1000);
+        selectPill(5);
+        render();
+        render();
+        el.scrollLeft = 0;
+        selectPill(6);
+        render();
+        expect(el.scrollLeft).toBe(600);
+      });
+
+      it('should ignore a hidden selected item', () => {
+        const el = fakeScroller();
+        useScroller(el);
+        component.openitems = [buildItem({ id: 3, selected: true, isHidden: true })];
+        render();
+        expect(el.querySelector).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('render and resize hooks', () => {
+      it('should run the render handler after each render', () => {
+        const renderSpy = spyOn(component as unknown as { onRendered: () => void }, 'onRendered').and.callThrough();
+        const overflowSpy = spyOn(component, 'updateOverflowState').and.callThrough();
+        fixture.detectChanges();
+        expect(renderSpy).toHaveBeenCalled();
+        expect(overflowSpy).toHaveBeenCalled();
+      });
+
+      it('should refresh chevrons when the window is resized', () => {
+        fixture.detectChanges();
+        const overflowSpy = spyOn(component, 'updateOverflowState');
+        window.dispatchEvent(new Event('resize'));
+        expect(overflowSpy).toHaveBeenCalled();
+      });
+
+      it('should render the chevron buttons only while pills overflow on that side', () => {
+        spyOn(component, 'updateOverflowState'); // keep the signals as set below
+        const buttons = (): HTMLButtonElement[] =>
+          Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.pill-scroll-btn'));
+
+        fixture.detectChanges();
+        expect(buttons().length).toBe(0);
+
+        component.canScrollLeft.set(true);
+        component.canScrollRight.set(true);
+        fixture.detectChanges();
+        expect(buttons().map((b) => b.getAttribute('aria-label'))).toEqual([
+          'Scroll open items left',
+          'Scroll open items right',
+        ]);
+      });
+
+      it('should scroll in the matching direction when a chevron is clicked', () => {
+        spyOn(component, 'updateOverflowState');
+        const scrollSpy = spyOn(component, 'scrollPills');
+        component.canScrollLeft.set(true);
+        component.canScrollRight.set(true);
+        fixture.detectChanges();
+        const [left, right] = Array.from(
+          (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.pill-scroll-btn')
+        );
+        left.click();
+        right.click();
+        expect(scrollSpy.calls.allArgs()).toEqual([[-1], [1]]);
+      });
     });
   });
 });

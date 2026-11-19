@@ -14,6 +14,46 @@
   margin: 0px;
   border-left: #dadddc solid 1px;
   border-right: #dadddc solid 1px;
+  // Keep each pill at its full width inside the scroller instead of squeezing it to fit.
+  flex-shrink: 0;
+}
+
+/* Horizontal scroller for the pills. The bar has a fixed 38px height that several pages reserve
+   space for, so a native scrollbar (which takes height) can't fit. The scrollbar is hidden and
+   overflow is reached with the chevron buttons, the mouse wheel, and the selected pill being
+   scrolled into view automatically (see FooterComponent.revealSelectedPill). */
+.pill-scroller {
+  // Positioned so pill offsetLeft is measured from the scroller, not the fixed bar.
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.pill-scroll-btn {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-left: #dadddc solid 1px;
+  border-right: #dadddc solid 1px;
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: $alloy-dark-icon-color;
+  cursor: pointer;
+
+  .si-chevron-left:before,
+  .si-chevron-right:before {
+    background-color: #292e35;
+  }
 }
 
 .pill-row {
@@ -38,6 +78,11 @@
 .bottom-bar:has(.page-pill.page-pill-wrap-label) {
   height: auto;
   min-height: 38px;
+
+  .pill-scroller {
+    height: auto;
+    align-items: stretch;
+  }
 
   /* Only the wrapping pill needs to grow — but `.page-pill`'s own height: 100% now resolves against
      this bar's indefinite auto height, so every sibling pill (not just the wrapping one) collapsed to
@@ -102,7 +147,8 @@
 }
 
 .progress-spinner-container {
-  width: 100%;
+  // Must not compete with .pill-scroller for width, otherwise the scroller shrinks before it overflows.
+  flex: 0 0 auto;
   display: flex;
   flex-direction: row;
   justify-content: center;
