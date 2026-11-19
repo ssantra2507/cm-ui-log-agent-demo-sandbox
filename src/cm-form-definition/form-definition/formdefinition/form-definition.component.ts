@@ -10,6 +10,7 @@ import {
   AfterViewChecked,
   OnDestroy,
   ViewRef,
+  inject,
 } from '@angular/core';
 import { Location } from '@angular/common';
 import { EMPTY, Subscription, delay, forkJoin, mergeMap, of, retry, switchMap, take, tap } from 'rxjs';
@@ -71,6 +72,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FinalDataCheckError, FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { DxClickCacheService } from 'src/cm-services/core/dx-click-cache.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
@@ -139,6 +141,12 @@ export class FormDefinitionComponent
   implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
   readonly testIds: Readonly<Record<string, string>> = FormDefinitionTestIds;
+
+  /**
+   * Releases DevExtreme's last-click cache on destroy: the Cancel / Close click that leaves this page would
+   * otherwise keep the whole destroyed designer (and its 1000-row model) in memory until the next click.
+   */
+  private readonly dxClickCache = inject(DxClickCacheService);
 
 
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
@@ -2410,6 +2418,7 @@ export class FormDefinitionComponent
     this.hideSpinner();
     // `closePreviewModal` above only runs while logged in; release these either way.
     this.previewSubscriptions.unsubscribe();
+    this.dxClickCache.releaseIfDetached();
     super.ngOnDestroy();
   }
 
