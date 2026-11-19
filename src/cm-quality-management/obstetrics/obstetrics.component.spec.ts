@@ -145,7 +145,8 @@ describe('ObstetricsComponent', () => {
     (mockPatientService as any).expanded = false;
     (mockPatientService as any).patientLookupDetails = new BehaviorSubject<any>(null);
 
-    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount']);
+    mockModalService.getModalsCount.and.returnValue(0);
     (mockModalService as any).onHidden = new Subject();
     (mockModalService as any).onHide = new Subject();
 
@@ -1232,7 +1233,8 @@ describe('ObstetricsComponent', () => {
       component.theForm = component.obstetricsForm;
       component.obstetricsOID = 55;
       component.isInquiryMode = false;
-      mockModalService.show.and.returnValue({ onHidden: of(null) } as any);
+      // Real onHidden emits async, after the lookup; a sync of(null) would end the takeUntil before selection.
+      mockModalService.show.and.returnValue({ onHidden: new Subject() } as any);
     });
 
     it('should navigate to neonatal once a baby is selected', () => {
