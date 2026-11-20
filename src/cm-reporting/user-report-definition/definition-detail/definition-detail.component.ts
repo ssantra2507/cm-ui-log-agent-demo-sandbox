@@ -31,6 +31,7 @@ import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
 import { UserReportDefnUserQuestions } from 'projects/cm-midas-api/model/userReportDefnUserQuestions';
+import { DictTerm } from 'projects/cm-midas-api/model/dictTerm';
 import { UserReportDefnUsers } from 'projects/cm-midas-api/model/userReportDefnUsers';
 import { UserReportDefnCrystalReportNames } from 'projects/cm-midas-api/model/userReportDefnCrystalReportNames';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -108,6 +109,26 @@ const QUESTION_TABLE_ID = 'UserReportQuestions';
  */
 const NEW_LINE = 'New Line';
 const SAME_LINE = 'Same Line';
+
+/**
+ * AB#1775697 — the five hard-coded `UserReportDefnPromptType` terms, verbatim from
+ * `DictEnumLoad^mmUserReportDefn`:196-200 (`arr(OID) = Name_D1_Code`).
+ *
+ * The wire `PromptType.Name` must be the **Code**, not the lookup's display Name: `Set^mmUserReportDefn`:661
+ * stores `PromptType.Name` as-is, and `Get`:113 resolves it back to an OID through the CODE index
+ * (`"C",prompttype`). Legacy's grid column displays — and therefore saves — the Code
+ * (`UserReportDefn.resx`:222, `…^Code^…`). Sending the long Name stored text `Get` cannot resolve, so the
+ * row reloaded with `OID: 0` and `dictionaryRequiredValidator()` flagged a visibly-filled Type as Required;
+ * legacy `CalcWidth` (:737-751) and User Report Processing misread it too. OID 4 and 5 share the
+ * `Text Box` code — `Get`:116 tells them apart by `DataType = 'UP'`.
+ */
+const PROMPT_TYPES: ReadonlyArray<{ OID: number; Name: string; Code: string }> = [
+  { OID: 1, Name: 'ComboYN (Yes/No/NA Questions)', Code: 'ComboYN' },
+  { OID: 2, Name: 'Descriptive Text (Label)', Code: 'Label' },
+  { OID: 3, Name: 'List (multiple items)', Code: 'List' },
+  { OID: 4, Name: 'Text Box (includes dates)', Code: 'Text Box' },
+  { OID: 5, Name: 'Unevaluated Text (passed: not criteria)', Code: 'Text Box' },
+];
 
 /**
  * Surface 2 — the User Report Definition maintenance form (3.3–3.13).
@@ -557,7 +578,7 @@ export class DefinitionDetailComponent {
       // are sent. `cm-app-grid`'s `duplicateRow` clones `control.value` wholesale, which is exactly what
       // makes a duplicated row carry the Name as well as the OID (D-5) rather than an empty prompt type.
       PromptType: [
-        question?.PromptType ?? null,
+        DefinitionDetailComponent.toPromptTypeTerm(question?.PromptType),
         [Validators.required, this.customValidators.dictionaryRequiredValidator()],
       ],
       // These two are `cm-dictionary` controls, so their value must be a DictTermItem, NOT the bare name
@@ -604,6 +625,30 @@ export class DefinitionDetailComponent {
    */
   private static toTerm(name: string | null | undefined): DictTermItem | null {
     return name ? ({ Name: name, Code: '' } as DictTermItem) : null;
+  }
+
+  /**
+   * AB#1775697 — a loaded prompt type as the same full term the lookup picks (OID + display Name + Code).
+   * `Get` returns `{ OID, Name: <Code> }`; a row saved before this fix carries the long Name with `OID` blank
+   * (unresolvable by `Get`:113), so the stored text is also matched against the Names — which heals the row
+   * instead of leaving it stuck on Required. Unknown text is passed through untouched.
+   */
+  private static toPromptTypeTerm(term: DictTerm | null | undefined): DictTermItem | null {
+    if (!term) {
+      return null;
+    }
+    const oid = Number(term.OID ?? 0);
+    const text = String(term.Name ?? '').trim();
+    const match =
+      PROMPT_TYPES.find((type) => type.OID === oid) ??
+      PROMPT_TYPES.find((type) => type.Name === text || type.Code === text);
+    return (match ? { ...match } : term) as unknown as DictTermItem;
+  }
+
+  /** AB#1775697 — the text `Set^mmUserReportDefn`:661 must persist for a prompt type: its legacy Code. */
+  private static promptTypeWireName(term: DictTermItem | null): string {
+    const oid = Number(term?.OID ?? 0);
+    return PROMPT_TYPES.find((type) => type.OID === oid)?.Code ?? String(term?.Code || term?.Name || '');
   }
 
   /** The display/persisted text behind a dictionary-backed grid control. */
@@ -1518,8 +1563,13 @@ export class DefinitionDetailComponent {
             const promptType = row.PromptType as DictTermItem | null;
             return {
               Prompt: String(row.Prompt ?? ''),
-              // Rule 3 — both members. An OID-only DictTerm stores an EMPTY prompt type.
-              PromptType: { OID: promptType?.OID ?? 0, Name: promptType?.Name ?? '', Code: promptType?.Code ?? '' },
+              // Rule 3 — both members. An OID-only DictTerm stores an EMPTY prompt type, and the Name member
+              // must carry the legacy CODE, not the display Name (AB#1775697 — see `PROMPT_TYPES`).
+              PromptType: {
+                OID: promptType?.OID ?? 0,
+                Name: DefinitionDetailComponent.promptTypeWireName(promptType),
+                Code: promptType?.Code ?? '',
+              },
               DataType: String(row.DataType ?? ''),
               // The wire members are the bare NAMES; the controls hold DictTermItems so the dictionary can
               // render them, so unwrap here rather than stringifying an object into the payload.
