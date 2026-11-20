@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { TreeNode } from 'primeng/api';
 import { SystemSecurityTreeComponent, SYSTEM_MANAGER_SECURITY_OID } from './system-security-tree.component';
 import { UserDefnSystemSecurity, UserDefnTreeNodeDefinition } from 'src/cm-model/user-definition';
@@ -103,6 +103,49 @@ describe('SystemSecurityTreeComponent', () => {
 
       component.ngOnChanges();
       expect(findNode('Registration')?.expanded).toBeTrue();
+    });
+  });
+
+  describe('buildTree — root expand default (first-build-only, AB#1809346)', () => {
+    beforeEach(() => {
+      component.treeDefinitions = [makeDef(10, 'Care Management', 0, 1), makeDef(20, 'Registration', 10, 1)];
+      component.securities = [makeSecurity(20, 'Registration')];
+      component.selectedSecurityOIDs = [];
+    });
+
+    // null initialExpandedPositions (no restore) -> isRoot fallback applies, root opens
+    it('should expand root by default on a genuinely fresh first build (no restore)', () => {
+      component.initialExpandedPositions = null;
+      component.ngOnChanges();
+      expect(findNode('Care Management')?.expanded).toBeTrue();
+    });
+
+    // a restored snapshot that is genuinely empty (user collapsed everything, root included) must win
+    // over the isRoot default — this is the whole point of AB#1809346's fix
+    it('should honour a restored empty snapshot by leaving root collapsed', () => {
+      component.initialExpandedPositions = [];
+      component.ngOnChanges();
+      expect(findNode('Care Management')?.expanded).toBeFalse();
+    });
+
+    // a restored snapshot naming a non-root position is honoured without forcing root collapsed
+    it('should honour a restored snapshot that includes root and a non-root position', () => {
+      component.initialExpandedPositions = ['0>10', '10>20'];
+      component.ngOnChanges();
+      expect(findNode('Care Management')?.expanded).toBeTrue();
+      expect(findNode('Registration')?.expanded).toBeTrue();
+    });
+
+    // once the user (or a live toggle) has explicitly collapsed root, a same-instance rebuild must not
+    // silently reopen it — previousExpansion wins over isRoot, root included, "first time only"
+    it('should keep root collapsed on a rebuild after it was explicitly collapsed in this instance', () => {
+      component.ngOnChanges();
+      expect(findNode('Care Management')?.expanded).toBeTrue();
+      const root = findNode('Care Management');
+      root!.expanded = false;
+
+      component.ngOnChanges();
+      expect(findNode('Care Management')?.expanded).toBeFalse();
     });
   });
 
@@ -525,6 +568,266 @@ describe('SystemSecurityTreeComponent', () => {
       const node = { children: undefined, expanded: false } as TreeNode;
       component['onNodeLabelDblClick'](event, node);
       expect(node.expanded).toBeFalse();
+    });
+
+    // a genuine double-click always pushes the updated snapshot — bypasses onNodeToggle's suspect
+    // guard entirely, so it must emit even with nothing previously known
+    it('should emit the updated snapshot when toggling a node with children', () => {
+      const event = { stopPropagation: jasmine.createSpy(), preventDefault: jasmine.createSpy() } as unknown as MouseEvent;
+      const node = { children: [{ label: 'x' }], expanded: false } as TreeNode;
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+
+      component['onNodeLabelDblClick'](event, node);
+
+      expect(emissions.length).toBe(1);
+    });
+
+    // the no-children no-op must not emit anything either
+    it('should not emit when the node has no children', () => {
+      const event = { stopPropagation: jasmine.createSpy(), preventDefault: jasmine.createSpy() } as unknown as MouseEvent;
+      const node = { children: undefined, expanded: false } as TreeNode;
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+
+      component['onNodeLabelDblClick'](event, node);
+
+      expect(emissions.length).toBe(0);
+    });
+  });
+
+  describe('expandedPositionsChange emission (emitIfChanged, AB#1809346)', () => {
+    beforeEach(() => {
+      component.treeDefinitions = [makeDef(10, 'Care Management', 0, 1), makeDef(20, 'Registration', 10, 1)];
+      component.securities = [makeSecurity(20, 'Registration')];
+      component.selectedSecurityOIDs = [];
+    });
+
+    // the first-ever build has a real state (the isRoot default) that must become the host's baseline
+    it('should emit the first-build snapshot', () => {
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component.ngOnChanges();
+      expect(emissions).toEqual([['0>10']]);
+    });
+
+    // a rebuild that produces the exact same expand state must not re-emit (loop-guard — see
+    // lastEmittedPositions's own doc comment on why this matters)
+    it('should not re-emit when a rebuild produces an unchanged snapshot', () => {
+      component.ngOnChanges();
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component.ngOnChanges();
+      expect(emissions.length).toBe(0);
+    });
+
+    // length differs -> re-emit
+    it('should re-emit when the snapshot grows', () => {
+      component.ngOnChanges();
+      findNode('Registration')!.expanded = true;
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component.ngOnChanges();
+      expect(emissions.length).toBe(1);
+      expect(emissions[0].sort()).toEqual(['0>10', '10>20']);
+    });
+
+    // same length, different positions -> re-emit (exercises the .every(...) === false branch
+    // specifically, distinct from the length-mismatch branch above)
+    it('should re-emit when the snapshot has the same size but different positions', () => {
+      component.ngOnChanges();
+      findNode('Care Management')!.expanded = false;
+      findNode('Registration')!.expanded = true;
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component.ngOnChanges();
+      expect(emissions.length).toBe(1);
+      expect(emissions[0]).toEqual(['10>20']);
+    });
+
+    // treeDefinitions not loaded yet -> zero nodes -> must not emit at all, or a transient "nothing
+    // loaded" state would round-trip back as a false "user collapsed everything" restore (AB#1809346)
+    it('should not emit anything when the tree built to zero nodes', () => {
+      component.treeDefinitions = [];
+      component.securities = [];
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component.ngOnChanges();
+      expect(emissions.length).toBe(0);
+    });
+
+    // once real data arrives after an empty first build, the real build must still see a `null`
+    // baseline (never corrupted to `[]` by the skipped empty-build emission) and apply the isRoot default
+    it('should still apply the isRoot default on the real build after an earlier empty build', () => {
+      component.treeDefinitions = [];
+      component.securities = [];
+      component.ngOnChanges(); // empty build — must not emit, must not corrupt initialExpandedPositions
+
+      component.treeDefinitions = [makeDef(10, 'Care Management', 0, 1)];
+      component.ngOnChanges(); // real build
+      expect(findNode('Care Management')?.expanded).toBeTrue();
+    });
+  });
+
+  describe('active / scheduleFullResync (suspect-toggle correction on reactivation, AB#1809346)', () => {
+    beforeEach(() => {
+      component.treeDefinitions = [makeDef(10, 'Care Management', 0, 1), makeDef(20, 'Registration', 10, 1)];
+      component.securities = [makeSecurity(20, 'Registration')];
+      component.selectedSecurityOIDs = [];
+    });
+
+    // the very first build never schedules a resync, even if active starts true — nothing has been
+    // built yet to correct, and the first build already seeds correctly
+    it('should not schedule a resync on the very first build even when active starts true', fakeAsync(() => {
+      component.active = true;
+      component.ngOnChanges();
+      findNode('Registration')!.expanded = true;
+
+      tick(100);
+
+      expect(findNode('Registration')?.expanded).toBeTrue();
+    }));
+
+    // a false -> true transition AFTER an earlier build schedules a correction that re-asserts the
+    // last known-good snapshot once the (asynchronous) MutationObserver churn has had time to land
+    it('should correct a spurious node mutation back to the known-good snapshot on reactivation', fakeAsync(() => {
+      component.active = false;
+      component.ngOnChanges(); // build #1 — lastEmittedPositions = ['0>10'] (root only)
+
+      component.active = true;
+      component.ngOnChanges(); // false -> true transition, schedules the resync
+
+      // Simulate the spurious churn mutating a live node directly, bypassing onNodeToggle entirely —
+      // exactly what a MutationObserver-driven DOM reload does.
+      findNode('Registration')!.expanded = true;
+      expect(findNode('Registration')?.expanded).toBeTrue(); // not yet corrected — still deferred
+
+      tick(50); // mirrors the component's own RESYNC_DELAY_MS
+
+      expect(findNode('Registration')?.expanded).toBeFalse(); // forced back to the known-good snapshot
+      expect(findNode('Care Management')?.expanded).toBeTrue(); // root itself unaffected
+    }));
+
+    // the resync's own `lastEmittedPositions ?? []` fallback, exercised directly: with nothing ever
+    // known, the correction must collapse everything rather than throwing on a null Set source
+    it('should collapse every node when the resync fires with no known baseline at all', fakeAsync(() => {
+      component.ngOnChanges();
+      (component as any).lastEmittedPositions = null;
+
+      (component as any).scheduleFullResync();
+      tick(50);
+
+      expect(findNode('Care Management')?.expanded).toBeFalse();
+      expect(findNode('Registration')?.expanded).toBeFalse();
+    }));
+
+    // destroying the component cancels a pending resync so it can never fire against a torn-down view
+    it('should cancel a pending resync on destroy', fakeAsync(() => {
+      component.active = false;
+      component.ngOnChanges();
+      component.active = true;
+      component.ngOnChanges(); // schedules the resync
+
+      findNode('Registration')!.expanded = true;
+      component.ngOnDestroy();
+
+      tick(200);
+
+      expect(findNode('Registration')?.expanded).toBeTrue(); // resync never ran
+    }));
+
+    // ngOnDestroy must be a no-op (not throw) when nothing was ever scheduled
+    it('should not throw when destroyed with no pending resync', () => {
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('onNodeToggle (suspect-toggle guard, AB#1809346)', () => {
+    let node: TreeNode;
+
+    beforeEach(() => {
+      node = { label: 'Care Management', expanded: false } as TreeNode;
+      (node as { __positionKey?: string }).__positionKey = '0>10';
+      (component as any).nodesByOID = new Map<number, TreeNode[]>([[10, [node]]]);
+    });
+
+    // active and well outside the suspect window -> a real click, accepted and emitted as-is
+    it('should accept a genuine toggle outside the suspect window and emit', () => {
+      component.active = true;
+      (component as any).activatedAt = Date.now() - 10_000;
+      (component as any).lastEmittedPositions = ['0>10'];
+      node.expanded = false;
+
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component['onNodeToggle']({ node });
+
+      expect(node.expanded).toBeFalse();
+      expect(emissions).toEqual([[]]);
+    });
+
+    // within the suspect window, with a known-good value -> reverted, not accepted
+    it('should revert a toggle inside the suspect window back to the known-good value', () => {
+      component.active = true;
+      (component as any).activatedAt = Date.now();
+      (component as any).lastEmittedPositions = ['0>10'];
+      node.expanded = false;
+
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component['onNodeToggle']({ node });
+
+      expect(node.expanded).toBeTrue();
+      expect(emissions.length).toBe(0);
+    });
+
+    // a toggle on a tab that is not active is always suspect, regardless of timing
+    it('should revert a toggle on a non-active tab regardless of timing', () => {
+      component.active = false;
+      (component as any).activatedAt = undefined;
+      (component as any).lastEmittedPositions = ['0>10'];
+      node.expanded = false;
+
+      component['onNodeToggle']({ node });
+
+      expect(node.expanded).toBeTrue();
+    });
+
+    // suspect, but nothing known yet -> nothing to revert to, so the toggle is accepted
+    it('should accept a suspect toggle when no known baseline exists yet', () => {
+      component.active = false;
+      (component as any).lastEmittedPositions = null;
+      node.expanded = true;
+
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component['onNodeToggle']({ node });
+
+      expect(node.expanded).toBeTrue();
+      expect(emissions.length).toBe(1);
+    });
+
+    // a node with no position key can never be matched against a known-good value, so it always
+    // falls through to the normal emit path
+    it('should fall through to emitIfChanged when the node carries no position key', () => {
+      const adhoc = { expanded: true } as TreeNode;
+      component.active = true;
+      (component as any).activatedAt = Date.now();
+      (component as any).lastEmittedPositions = ['0>10'];
+
+      const emissions: string[][] = [];
+      component.expandedPositionsChange.subscribe((value) => emissions.push(value));
+      component['onNodeToggle']({ node: adhoc });
+
+      expect(emissions.length).toBe(1);
+    });
+
+    // an event with no node at all (or no event) must not throw and must fall through to a plain emit check
+    it('should not throw when the event carries no node', () => {
+      component.active = true;
+      (component as any).lastEmittedPositions = ['0>10'];
+      expect(() => component['onNodeToggle'](undefined)).not.toThrow();
+      expect(() => component['onNodeToggle']({})).not.toThrow();
     });
   });
 
