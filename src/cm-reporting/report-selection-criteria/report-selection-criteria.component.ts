@@ -1259,11 +1259,21 @@ export class ReportSelectionCriteriaComponent {
     this.emitValidity();
   }
 
+  /**
+   * A mandatory dictionary is filled by an added entry (InList/NotInList, `multiDictEntries`) or by its
+   * single picked term (EqualTo/NotEqualTo, on the formly control) — Bug 1808574. The control is only read for
+   * single-value fields, so a stale term can never stand in for an empty InList/NotInList list (as
+   * user-report-processing.component.ts isDictFieldEmpty). Group items pass their own `entries` and keep the
+   * entries-only check, matching hasEmptyGroupItemSelectionCriteria.
+   */
   public isDictFieldEmpty(field: FormlyFieldConfig, entries?: Record<string, DictTerm[]>): boolean {
     if (!field.props?.mandatory) return false;
     const key = field.key?.toString();
     const dict = entries || this.multiDictEntries;
-    return !dict[key] || dict[key].length === 0;
+    if (dict[key]?.length) return false;
+    if (entries || field.props?.multiple) return true;
+    const single = field.formControl?.value as DictTerm | null | undefined;
+    return !(single?.OID || single?.Name);
   }
 
   public isIndicatorField(field: FormlyFieldConfig): boolean {
@@ -1599,10 +1609,8 @@ export class ReportSelectionCriteriaComponent {
       }
     }
     for (const field of this.selectionCriteriaFields()) {
-      if (field.type === 'cm-formly-dictionary' && field.props?.mandatory && !field.props?.indicatorParam) {
-        const key = field.key?.toString();
-        const entries = this.multiDictEntries[key];
-        if (!entries || entries.length === 0) return true;
+      if (field.type === 'cm-formly-dictionary' && !field.props?.indicatorParam && this.isDictFieldEmpty(field)) {
+        return true;
       }
     }
     return false;

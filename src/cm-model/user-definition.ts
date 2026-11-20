@@ -396,5 +396,22 @@ export interface UserDefinitionStorageEntity extends PillEntity {
     securities: UserDefnSystemSecurity[];
     treeDefinitions: UserDefnTreeNodeDefinition[];
     hasPasswordSecurityOnly: boolean;
+    /**
+     * The System/Worklist tree's own expand/collapse state (position keys, `${parentOID}>${childOID}`) as
+     * of the moment this pill lost focus — see `SystemSecurityTreeComponent.initialExpandedPositions`'s doc
+     * comment (AB#1809346). `undefined` (an older stored pill, or a password-only admin who never rendered
+     * the tree) means "no restore, use the tree's own first-build default", not "collapse everything".
+     *
+     * **`V2`, not the original name** — this mechanism went through several revisions while this bug was
+     * being fixed (the suspect-toggle guard that protects it from a `sympl-tabs` `MutationObserver` churn
+     * landed partway through), and any pill a tester had already opened before that landed has the
+     * original key sitting in its `sessionStorage` entry with a corrupted value (root missing). That
+     * entry is never rewritten until the pill is actually closed, so restoring it would keep reproducing
+     * the bug under the fixed code forever. Renaming the key is what makes every such pre-existing entry
+     * read back as `undefined` — "no restore" — without requiring every open tester session to manually
+     * clear storage.
+     */
+    systemTreeExpandedPositionsV2?: string[];
+    worklistTreeExpandedPositionsV2?: string[];
   };
 }

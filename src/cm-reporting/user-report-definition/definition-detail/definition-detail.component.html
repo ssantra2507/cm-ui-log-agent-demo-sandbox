@@ -53,6 +53,7 @@
            the critical colour (`cm-core/styles/controls.scss`:12) and shares the two neighbours' metrics. -->
       <label class="field-label required" for="rpd-report-type">Report Type</label>
       <cm-staticdropdown
+        #reportTypeDropdown
         Id="rpd-report-type"
         [optionList]="reportTypeOptions"
         [value]="reportType()"

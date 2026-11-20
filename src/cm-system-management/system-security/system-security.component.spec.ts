@@ -113,6 +113,15 @@ describe('SystemSecurityComponent', () => {
   };
 
   beforeEach(() => {
+    // `AccessLogRowsService` (providedIn: 'root', not mocked here) persists its open-row ledger to
+    // real browser `sessionStorage` (`AccessLogOpenRows`) and reloads it in its constructor
+    // (`restoreOpenRows`) — storage Karma never clears between specs or even between test files in the
+    // same run. Without this, a row any earlier test opened (via `ngOnInit`/`persist`) and never
+    // explicitly closed (most of the specs below only assert on `addAuditLog` calls and never reach
+    // `cleanupPage`) is restored into THIS test's freshly-injected service instance and gets closed
+    // alongside its own rows the next time something here calls `closeScope` — inflating the exit
+    // count with every prior test's leftovers instead of just this test's own.
+    sessionStorage.removeItem('AccessLogOpenRows');
     onHide = new Subject<void>();
 
     patientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'getPatDemo'], { expanded: false });
@@ -341,6 +350,12 @@ describe('SystemSecurityComponent', () => {
     // `cm-comment`'s own ngOnInit then fails under ChromeHeadless and takes the whole karma run down
     // with it. Everything asserted here is class logic, so the view would add only flake.
     TestBed.overrideComponent(SystemSecurityComponent, { set: { template: '', imports: [], styles: [] } });
+  });
+
+  // Mirrors the `beforeEach` cleanup — leaving this file's own open rows in `sessionStorage` would
+  // otherwise leak into whichever spec file Karma happens to run next.
+  afterEach(() => {
+    sessionStorage.removeItem('AccessLogOpenRows');
   });
 
   const create = (launchCode = 'SD') => {

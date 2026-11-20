@@ -51,7 +51,16 @@ export class UserDefinitionWorklistTabComponent extends MidasTabComponent<UserDe
   @Input() reviewers: UserDefinitionLookupItem[] = [];
   @Input() hasPasswordSecurityOnly = false;
 
+  /** Passed straight through to the tree — see that Input's own doc comment (AB#1809346). */
+  @Input() initialExpandedPositions: string[] | null = null;
+
+  /** Passed straight through to the tree — see that Input's own doc comment (AB#1809346). */
+  @Input() active = false;
+
   @Output() treeBuildIncomplete = new EventEmitter<string>();
+
+  /** Relayed straight from the tree — see that Output's own doc comment (AB#1809346). */
+  @Output() expandedPositionsChange = new EventEmitter<string[]>();
 
   /**
    * Exposed so the parent's payload builder can read each granted node's loaded `SubLevelSecurity` back

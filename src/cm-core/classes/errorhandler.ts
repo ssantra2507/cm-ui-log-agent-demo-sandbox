@@ -16,7 +16,6 @@ export class GlobalErrorHandler implements ErrorHandler {
   private toaster: ToastrService;
   private errorLoggingService: ErrorLoggingService;
 
-
   constructor(
     private injector: Injector,
     private coreService: CoreService,
@@ -75,7 +74,26 @@ export class GlobalErrorHandler implements ErrorHandler {
   }
 
   private showErrorToast(error: HttpErrorResponse) {
-    if ((error as any).error?.Error) {
+    // AB#1807737: a status of 0 (or the keep-alive ping itself failing) means the request never reached
+    // the server at all — the browser-level "connection lost" case the legacy client shows its own
+    // dedicated "Midas Server Connection Lost" dialog for (MidasErrors.vb:18-26's LostConnectionToServer),
+    // including the Session ID. The generic "Server Error" wording below is for a request that *did*
+    // reach the server and got a real error back — a different, more specific case keeps its own message.
+    if (this.isConnectionLost(error)) {
+      let sessionId: number | undefined;
+      try {
+        sessionId = this.authenticationService?.getSessionId();
+      } catch {
+        sessionId = undefined;
+      }
+      this.ToastNotification.genericToast(
+        'Connection Lost',
+        `Your connection to the Midas server has been lost.${sessionId ? `\nSession ID: ${sessionId}` : ''}`,
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    } else if ((error as any).error?.Error) {
       this.ToastNotification.genericToast(
         'Server Error',
         `${(error as any).error?.Error} ${error.url}`,
@@ -92,6 +110,13 @@ export class GlobalErrorHandler implements ErrorHandler {
         error
       );
     }
+  }
+
+  /** AB#1807737: status 0 means the browser never got a response at all (server down, DNS failure, no
+   * network) — the same condition legacy's LostConnectionToServer handles. Real server responses
+   * (e.g. 500, 503, 403), including those from the keep-alive ping, are not connection losses. */
+  private isConnectionLost(error: HttpErrorResponse): boolean {
+    return error.status === 0;
   }
 
   public static logError(error, throwError: boolean): void {

@@ -17,6 +17,8 @@
     [propagateSelectionUp]="true"
     emptyMessage="No securities to display."
     (selectionChange)="onSelectionChange($event)"
+    (onNodeExpand)="onNodeToggle($event)"
+    (onNodeCollapse)="onNodeToggle($event)"
     [attr.data-testid]="testId || null"
   >
     <ng-template pTemplate="default" let-node>

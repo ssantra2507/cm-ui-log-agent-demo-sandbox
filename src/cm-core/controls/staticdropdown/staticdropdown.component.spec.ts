@@ -123,4 +123,20 @@ describe('StaticdropdownComponent', () => {
       expect(component.dropdownValueChanged.emit).toHaveBeenCalledWith(null);
     });
   });
+
+  // AB#1808881 — `forceValue` must write straight onto the native `sympl-dropdown` element, not just the
+  // component's own `@Input() value`, since a normal `[value]` re-binding can be a no-op from Angular's
+  // own change-detection diffing when the logical value hasn't changed (see the method's doc comment).
+  describe('forceValue', () => {
+    it('should update the value input', () => {
+      component.forceValue('option2');
+      expect(component.value).toEqual('option2');
+    });
+
+    it('should write the value directly onto the native sympl-dropdown element', () => {
+      component.forceValue('option2');
+      const dropdownEl: HTMLElement & { value: unknown } = fixture.nativeElement.querySelector('sympl-dropdown');
+      expect(dropdownEl.value).toEqual('option2');
+    });
+  });
 });
