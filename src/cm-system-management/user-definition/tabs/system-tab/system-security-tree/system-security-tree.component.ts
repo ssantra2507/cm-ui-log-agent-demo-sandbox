@@ -591,13 +591,20 @@ export class SystemSecurityTreeComponent implements OnChanges {
     // branch, this child correctly shows up wherever the parent does, each via its own node instance
     // rather than one object shared across positions.
     const roots: TreeNode[] = [];
+    const attachedEdges = new Set<string>();
     for (const definition of ordered) {
       const childOID = definition?.ChildOID ?? 0;
       if (childOID <= 0 || excludedEdges.has(edgeKey(definition))) {
         continue;
       }
       const parentOID = definition?.ParentOID ?? 0;
-      const node = nodesByPosition.get(`${parentOID}>${childOID}`);
+      const positionKey = `${parentOID}>${childOID}`;
+      if (attachedEdges.has(positionKey)) {
+        // Same edge repeated verbatim — Pass 1 already deduped the node; skip to avoid a duplicate child.
+        continue;
+      }
+      attachedEdges.add(positionKey);
+      const node = nodesByPosition.get(positionKey);
       if (!node) {
         continue;
       }
