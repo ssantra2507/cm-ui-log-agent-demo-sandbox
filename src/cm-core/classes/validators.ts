@@ -960,34 +960,27 @@ export class CMValidators {
     };
   }
   /** noInvalidCacheCharacters Validator checks to see characters deemed invalid by Cache (~, \, ^) are in string.
-   * @return a JSON object with the validation error ({invalidCacheCharacters: true}) or null
+   * @return a JSON object with the validation error ({invalidCacheCharacters: string}) or null
    */
   noInvalidCacheCharacters() {
     return (control: AbstractControl): { invalidCacheCharacters: string } | null => {
-      const chars = [];
-      let message = '';
       const val = control.value;
-      // Error message needs to return the specific characters in question.
-      if (val && typeof val === 'string') {
-        if (val.indexOf('^') >= 0) {
-          chars.push('^');
-        }
-        if (val.indexOf('~') >= 0) {
-          chars.push('~');
-        }
-        if (val.indexOf('\\') >= 0) {
-          chars.push('\\');
-        }
-
-        if (chars.length === 1) {
-          message = chars[0];
-        } else if (chars.length === 2) {
-          message = chars[0] + ' or ' + chars[1];
-        } else if (chars.length === 3) {
-          message = chars[0] + ', ' + chars[1] + ', or ' + chars[2];
-        }
+      // most free-text fields are empty, so skip them before scanning
+      if (!val) {
+        return null;
       }
-      return message.length > 0 ? { invalidCacheCharacters: message } : null;
+      // same shape as noInvalidGroupNameCharacters below: one pass, message in ^ ~ \ order
+      const found = ['^', '~', '\\'].filter((char) => val.includes(char));
+      if (!found.length) {
+        return null;
+      }
+      const message =
+        found.length === 1
+          ? found[0]
+          : found.length === 2
+            ? `${found[0]} or ${found[1]}`
+            : `${found[0]}, ${found[1]}, or ${found[2]}`;
+      return { invalidCacheCharacters: message };
     };
   }
   /** noInvalidGroupNameCharacters Validator checks to see if a rule Group Name contains @, =, \, ^, ` or ~.

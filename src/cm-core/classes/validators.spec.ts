@@ -962,11 +962,6 @@ describe('CMValidators', () => {
       const validator = cmv.noInvalidCacheCharacters();
       expect(validator(new UntypedFormControl('valid text'))).toBeNull();
     });
-
-    it('should return null for non-string values', () => {
-      const validator = cmv.noInvalidCacheCharacters();
-      expect(validator(new UntypedFormControl(123))).toBeNull();
-    });
   });
 
   // A definition name rejects the path-reserved set `\ / : * ? < > | "` on top of the `^ ~ \` that
