@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { BehaviorSubject } from 'rxjs';
 import { NotificationMessage } from 'src/cm-model/notification-message.model';
@@ -7,6 +7,7 @@ import { NotificationMessage } from 'src/cm-model/notification-message.model';
   providedIn: 'root',
 })
 export class SignalRNotificationService {
+  private readonly ngZone = inject(NgZone);
   private hubConnection!: signalR.HubConnection;
   private notificationSubject = new BehaviorSubject<NotificationMessage | null>(null);
 
@@ -30,9 +31,15 @@ export class SignalRNotificationService {
       .catch((err) => console.log('Error while starting connection: ' + err));
   };
 
+  /**
+   * Re-enter the Angular zone for every notification. When the server can't upgrade to WebSockets, SignalR falls back
+   * to Server-Sent Events, and zone.js does not patch `EventSource` — so without `ngZone.run` the callback (and every
+   * timer/HTTP call a subscriber starts from it) runs outside the zone and the view only refreshes on the next unrelated
+   * zone tick (the 15s SignalR keep-alive), e.g. the document viewer sitting at 100% for up to 15s after completion.
+   */
   private listenForNotifications(): void {
     this.hubConnection.on('broadcastnotification', (notification: NotificationMessage) => {
-      this.notificationSubject.next(notification);
+      this.ngZone.run(() => this.notificationSubject.next(notification));
     });
   }
   getConnectionState(): signalR.HubConnectionState {

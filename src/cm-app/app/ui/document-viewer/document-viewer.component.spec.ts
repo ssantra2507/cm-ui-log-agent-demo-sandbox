@@ -2957,6 +2957,64 @@ describe('DocumentViewerComponent', () => {
       );
       expect(component.loading).toBeFalse();
     }));
+
+    // AB#1807971 single-pdf early return: loader must clear via markForCheck (safe if the view is already destroyed).
+    it('should markForCheck (not detectChanges) on the single-pdf direct-download path', fakeAsync(() => {
+      const pdfParamMap = {
+        get: (key: string) =>
+          (({ type: 'single', userId: '5', sessionID: '100', name: 'TestDoc', functionCode: 'FC', outputOption: 'pdf' }) as any)[
+            key
+          ] || null,
+      };
+      component['route'] = { queryParamMap: of(pdfParamMap), snapshot: { queryParamMap: pdfParamMap } } as any;
+      docViewerServiceMock.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 0, ReportItems: [], Message: '', Name: 'test' } })
+      );
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['only.pdf']));
+      spyOn<any>(component, 'downloadMergedPdf').and.returnValue(Promise.resolve());
+
+      component.ngOnInit();
+      tick();
+      const markSpy = spyOn(component['cd'], 'markForCheck');
+      const detectSpy = spyOn(component['cd'], 'detectChanges');
+
+      notificationsSubject.next({ percent: 100, status: 'Completed', type: 1, message: 'Done' } as any);
+      detectSpy.calls.reset(); // the notification handler itself calls detectChanges; only the fetch callback matters
+      tick(1100);
+
+      expect(component['downloadMergedPdf']).toHaveBeenCalledWith(['only.pdf']);
+      expect(component.loading).toBeFalse();
+      expect(markSpy).toHaveBeenCalled();
+      expect(detectSpy).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('ngOnInit - completion render scheduling', () => {
+    // The document fetch runs after a 1s timer + HTTP call; it must schedule a render with markForCheck so the loader
+    // clears immediately (not on the next SignalR keep-alive), without detectChanges on a possibly-destroyed view.
+    it('should set the iframe source and markForCheck (not detectChanges) once the generated documents load', fakeAsync(() => {
+      docViewerServiceMock.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 2, ReportItems: [], Message: '', Name: 'test' } })
+      );
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.and.returnValue(of(['file1.docx']));
+
+      component.ngOnInit();
+      tick();
+      const markSpy = spyOn(component['cd'], 'markForCheck');
+      const detectSpy = spyOn(component['cd'], 'detectChanges');
+
+      notificationsSubject.next({ percent: 100, status: 'Completed', type: 1, message: 'Done' } as any);
+      detectSpy.calls.reset(); // the notification handler itself calls detectChanges; only the fetch callback matters
+      expect(markSpy).not.toHaveBeenCalled();
+      tick(1100);
+
+      expect(component.loading).toBeFalse();
+      expect(component.frameSource).toBeTruthy();
+      expect(markSpy).toHaveBeenCalled();
+      expect(detectSpy).not.toHaveBeenCalled();
+    }));
   });
 
   describe('ngOnInit - !isDocTypeWordDocument direct download', () => {

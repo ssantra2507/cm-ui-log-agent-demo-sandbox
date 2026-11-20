@@ -1,3 +1,4 @@
+import { NgZone } from '@angular/core';
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import * as signalR from '@microsoft/signalr';
 
@@ -164,6 +165,36 @@ describe('SignalRNotificationService', () => {
       let emitted: any;
       service.notifications$.subscribe((v) => (emitted = v));
       expect(emitted).toBe(notif2);
+    }));
+
+    // SSE transport (EventSource) is not patched by zone.js, so the hub callback arrives outside the Angular zone;
+    // subscribers must still run inside it or their view updates wait for an unrelated zone tick.
+    it('should emit inside the Angular zone even when the hub callback fires outside it', fakeAsync(() => {
+      // Assert against `ngZone.run` itself rather than `NgZone.isInAngularZone()`, which depends on the
+      // NgZone flavour the TestBed environment provides (it is false under a noop/zoneless zone).
+      const ngZone = TestBed.inject(NgZone);
+      let insideRun = false;
+      const runSpy = spyOn(ngZone, 'run').and.callFake(((fn: () => unknown) => {
+        insideRun = true;
+        try {
+          return fn();
+        } finally {
+          insideRun = false;
+        }
+      }) as any);
+
+      service.startConnection('https://hub.test', 'group1');
+      flushMicrotasks();
+      const notifyCallback = mockHubConnection.on.calls.mostRecent().args[1] as Function;
+
+      let emittedInsideRun: boolean | undefined;
+      service.notifications$.subscribe((v) => {
+        if (v) emittedInsideRun = insideRun;
+      });
+
+      ngZone.runOutsideAngular(() => notifyCallback({ message: 'sse' } as any));
+      expect(runSpy).toHaveBeenCalled();
+      expect(emittedInsideRun).toBeTrue();
     }));
   });
 
