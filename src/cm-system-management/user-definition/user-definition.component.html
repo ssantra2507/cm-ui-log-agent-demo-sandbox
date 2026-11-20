@@ -345,6 +345,9 @@
                     [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
                     [refreshTrigger]="formPatchRevision()"
                     [isDistributedEARole]="isDistributedEARole()"
+                    [initialExpandedPositions]="systemTreeExpandedPositions"
+                    [active]="activeTabId() === allTabs()[1].id"
+                    (expandedPositionsChange)="systemTreeExpandedPositions = $event"
                     (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
                   ></cm-user-definition-system-tab>
                 </sympl-tab>
@@ -417,6 +420,9 @@
                     [excludedNamePrefixes]="excludedTreeBranches"
                     [hasPasswordSecurityOnly]="hasPasswordSecurityOnly()"
                     [reviewers]="reviewers()"
+                    [initialExpandedPositions]="worklistTreeExpandedPositions"
+                    [active]="activeTabId() === allTabs()[5].id"
+                    (expandedPositionsChange)="worklistTreeExpandedPositions = $event"
                     (treeBuildIncomplete)="onTreeBuildIncomplete($event)"
                   ></cm-user-definition-worklist-tab>
                 </sympl-tab>

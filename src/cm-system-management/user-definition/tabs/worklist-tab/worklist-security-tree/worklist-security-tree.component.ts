@@ -34,8 +34,11 @@ import { SystemSecurityTreeComponent } from '../../system-tab/system-security-tr
       [disabled]="disabled"
       [excludedNamePrefixes]="excludedNamePrefixes"
       [testId]="testId"
+      [initialExpandedPositions]="initialExpandedPositions"
+      [active]="active"
       (selectedSecurityOIDsChange)="selectedSecurityOIDsChange.emit($event)"
       (buildIncomplete)="buildIncomplete.emit($event)"
+      (expandedPositionsChange)="expandedPositionsChange.emit($event)"
     ></cm-system-security-tree>
   `,
   imports: [SystemSecurityTreeComponent],
@@ -48,8 +51,17 @@ export class WorklistSecurityTreeComponent {
   @Input() excludedNamePrefixes: string[] = [];
   @Input() testId = '';
 
+  /** Passed straight through to the inner tree — see that Input's own doc comment (AB#1809346). */
+  @Input() initialExpandedPositions: string[] | null = null;
+
+  /** Passed straight through to the inner tree — see that Input's own doc comment (AB#1809346). */
+  @Input() active = false;
+
   @Output() selectedSecurityOIDsChange = new EventEmitter<number[]>();
   @Output() buildIncomplete = new EventEmitter<string>();
+
+  /** Relayed straight from the inner tree — see that Output's own doc comment (AB#1809346). */
+  @Output() expandedPositionsChange = new EventEmitter<string[]>();
 
   /**
    * The inner tree, so the host can read a node's loaded `SubLevelSecurity` back when building the save

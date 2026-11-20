@@ -182,6 +182,22 @@ export class UserDefinitionComponent
   protected readonly treeDefinitions = signal<UserDefnTreeNodeDefinition[]>([]);
   protected readonly hasPasswordSecurityOnly = signal(false);
 
+  /**
+   * The System/Worklist trees' expand/collapse state — round-tripped the same way
+   * `system-security.component.ts` round-trips `secureCommentsExpandedState` for its own `p-tree`:
+   * bound down via `[initialExpandedPositions]` and kept current via `(expandedPositionsChange)`
+   * reflecting straight back onto this same field. **Deliberately a plain field, not a `signal()`** —
+   * a signal write re-triggers the OnPush tree's own `ngOnChanges` on every emission (a fresh `string[]`
+   * reference every time, even when the values are unchanged), which would re-run `buildTree()` and
+   * re-emit in a loop; a plain field is read fresh on the next ordinary change-detection pass (already
+   * guaranteed by the Angular event binding that invoked this write) without that extra reactive hookup.
+   * `null` until a restore (or the tree's own first build) actually hands one back, so a genuinely
+   * fresh pill still gets the tree's own first-build default (root expanded) instead of an invented
+   * "everything collapsed". See `SystemSecurityTreeComponent.initialExpandedPositions` (AB#1809346).
+   */
+  protected systemTreeExpandedPositions: string[] | null = null;
+  protected worklistTreeExpandedPositions: string[] | null = null;
+
   /** The dictionary-backed pick lists, one signal per surface. */
   protected readonly roles = signal<UserDefinitionLookupItem[]>([]);
   protected readonly users = signal<UserDefinitionLookupItem[]>([]); // For Role context (Users tab)
@@ -2700,6 +2716,16 @@ export class UserDefinitionComponent
         securities: this.securities(),
         treeDefinitions: this.treeDefinitions(),
         hasPasswordSecurityOnly: this.hasPasswordSecurityOnly(),
+        // Read as plain fields, not pulled from the tree via ViewChild at this (destroy-time) moment —
+        // both fields are kept continuously current by `(expandedPositionsChange)` reflecting every
+        // genuine change straight back onto them (see their own doc comment), the same way
+        // `system-security.component.ts` reads `secureCommentsExpandedState` here rather than reaching
+        // into `SecureCommentsComponent` late. A lazy destroy-time pull is exactly what AB#1809346 was:
+        // by the time ngOnDestroy ran, a `sympl-tabs` MutationObserver churn had already corrupted the
+        // live tree without this component ever being told.
+        // `V2` key — see `UserDefinitionStorageEntity.referenceData`'s own doc comment for why.
+        systemTreeExpandedPositionsV2: this.systemTreeExpandedPositions ?? undefined,
+        worklistTreeExpandedPositionsV2: this.worklistTreeExpandedPositions ?? undefined,
       },
     } as UserDefinitionStorageEntity;
   }
@@ -2754,6 +2780,12 @@ export class UserDefinitionComponent
       this.securities.set(stored.referenceData.securities ?? []);
       this.treeDefinitions.set(stored.referenceData.treeDefinitions ?? []);
       this.hasPasswordSecurityOnly.set(stored.referenceData.hasPasswordSecurityOnly ?? false);
+      // `?? null`, not `?? []`: an older stored pill (saved before this fix) or a tab that was never
+      // rendered this visit has no entry here, and must fall back to the tree's own first-build default
+      // rather than being read as "collapse everything" — see AB#1809346. `V2` key — see
+      // `UserDefinitionStorageEntity.referenceData`'s own doc comment for why.
+      this.systemTreeExpandedPositions = stored.referenceData.systemTreeExpandedPositionsV2 ?? null;
+      this.worklistTreeExpandedPositions = stored.referenceData.worklistTreeExpandedPositionsV2 ?? null;
       // Mark reference data as loaded so patchForm() will sort the lists immediately
       this.referenceDataLoaded.set(true);
       // Mark all tabs as loaded since we restored everything from storage

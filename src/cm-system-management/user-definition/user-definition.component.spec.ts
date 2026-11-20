@@ -892,6 +892,91 @@ describe('UserDefinitionComponent (shell)', () => {
     });
   });
 
+  describe('getDataToStore / assignDataFromStorage — System/Worklist tree expand positions (AB#1809346)', () => {
+    beforeEach(() => {
+      routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };
+      create();
+    });
+
+    // the two plain fields (deliberately not signals — see their own doc comment on the loop risk)
+    // round-trip through the storage payload under the `V2` key
+    it('should write the current systemTreeExpandedPositions/worklistTreeExpandedPositions under the V2 key', () => {
+      (component as any).systemTreeExpandedPositions = ['0>10'];
+      (component as any).worklistTreeExpandedPositions = [];
+      const stored = component['getDataToStore']();
+      expect(stored.referenceData.systemTreeExpandedPositionsV2).toEqual(['0>10']);
+      expect(stored.referenceData.worklistTreeExpandedPositionsV2).toEqual([]);
+    });
+
+    // `null` (never rendered / never restored) must serialise as `undefined`, not `null` — a stored
+    // `[]` means something different ("genuinely nothing expanded") from "nothing known at all"
+    it('should write undefined, not null, when a field has never been populated', () => {
+      (component as any).systemTreeExpandedPositions = null;
+      (component as any).worklistTreeExpandedPositions = null;
+      const stored = component['getDataToStore']();
+      expect(stored.referenceData.systemTreeExpandedPositionsV2).toBeUndefined();
+      expect(stored.referenceData.worklistTreeExpandedPositionsV2).toBeUndefined();
+    });
+
+    // restoring a stored V2 snapshot assigns it straight onto the plain fields
+    it('should restore systemTreeExpandedPositions/worklistTreeExpandedPositions from the V2 key', () => {
+      component['assignDataFromStorage']({
+        theData: { OID: 10 },
+        loaded: true,
+        referenceData: {
+          roles: [],
+          users: [],
+          dashboards: [],
+          facilities: [],
+          payers: [],
+          indicators: [],
+          focusStudies: [],
+          emailGroups: [],
+          reviewers: [],
+          securities: [],
+          treeDefinitions: [],
+          hasPasswordSecurityOnly: false,
+          systemTreeExpandedPositionsV2: ['0>10', '10>20'],
+          worklistTreeExpandedPositionsV2: [],
+        },
+      } as never);
+
+      expect((component as any).systemTreeExpandedPositions).toEqual(['0>10', '10>20']);
+      expect((component as any).worklistTreeExpandedPositions).toEqual([]);
+    });
+
+    // no V2 key in the stored referenceData — either an older pre-rename pill, or one written by an
+    // earlier, now-invalidated revision of this same fix (AB#1809346) — must fall back to `null`, not
+    // `undefined` or a stale value, so the tree's own first-build default applies rather than
+    // reproducing a corrupted collapse
+    it('should fall back to null when the stored referenceData has no V2 key', () => {
+      (component as any).systemTreeExpandedPositions = ['stale'];
+      (component as any).worklistTreeExpandedPositions = ['stale'];
+
+      component['assignDataFromStorage']({
+        theData: { OID: 10 },
+        loaded: true,
+        referenceData: {
+          roles: [],
+          users: [],
+          dashboards: [],
+          facilities: [],
+          payers: [],
+          indicators: [],
+          focusStudies: [],
+          emailGroups: [],
+          reviewers: [],
+          securities: [],
+          treeDefinitions: [],
+          hasPasswordSecurityOnly: false,
+        },
+      } as never);
+
+      expect((component as any).systemTreeExpandedPositions).toBeNull();
+      expect((component as any).worklistTreeExpandedPositions).toBeNull();
+    });
+  });
+
   describe('persist (saveForm success path and server-warning retries)', () => {
     beforeEach(() => {
       routeParamMap = { FunctionCode: MidasFunctions.DP, UserOID: '10' };

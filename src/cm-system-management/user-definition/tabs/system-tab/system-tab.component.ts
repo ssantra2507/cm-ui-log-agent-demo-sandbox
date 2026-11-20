@@ -97,6 +97,12 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
    */
   @Input() isDistributedEARole = false;
 
+  /** Passed straight through to the tree — see that Input's own doc comment (AB#1809346). */
+  @Input() initialExpandedPositions: string[] | null = null;
+
+  /** Passed straight through to the tree — see that Input's own doc comment (AB#1809346). */
+  @Input() active = false;
+
   /**
    * Bumped by the parent (`formPatchRevision`) after every `patchForm()` — including the Duplicate flow's
    * `forkJoin({target, source})` load, which resolves after this tab's own `ngAfterViewInit` has already
@@ -112,6 +118,9 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
 
   /** Raised with the offending node name so the parent shows legacy's incomplete-tree modal. */
   @Output() treeBuildIncomplete = new EventEmitter<string>();
+
+  /** Relayed straight from the tree — see that Output's own doc comment (AB#1809346). */
+  @Output() expandedPositionsChange = new EventEmitter<string[]>();
 
   /**
    * The reference-data load (`securities`/`treeDefinitions`) is a separate HTTP round trip from the user
@@ -251,4 +260,5 @@ export class UserDefinitionSystemTabComponent extends MidasTabComponent<UserDefn
   private treeSecurityOIDs(): number[] {
     return this.tree?.visibleSecurityOIDs() ?? [];
   }
+
 }
