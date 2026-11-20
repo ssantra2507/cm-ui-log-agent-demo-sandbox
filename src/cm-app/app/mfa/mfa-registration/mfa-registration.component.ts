@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, EventEmitter, Input, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, EventEmitter, Input, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
@@ -17,6 +17,7 @@ const emailWithTld: ValidatorFn = (ctrl) => (isValidEmail(ctrl.value) ? null : {
   templateUrl: './mfa-registration.component.html',
   styleUrl: './mfa-registration.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class MfaRegistrationComponent implements OnInit {
   @Input() email = '';

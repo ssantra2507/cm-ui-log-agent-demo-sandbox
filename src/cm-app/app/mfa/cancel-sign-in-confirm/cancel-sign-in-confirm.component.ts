@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Output, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, EventEmitter, Output, ViewChild } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 /** Confirmation dialog shown when the user clicks Cancel during the MFA flow.
@@ -25,6 +25,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
     `:host ::ng-deep .sympl-dialog .sympl-dialog__footer { padding: 0.125rem; }`,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class CancelSignInConfirmComponent {
   /** emitted when the user clicks "Yes, cancel sign in" */
