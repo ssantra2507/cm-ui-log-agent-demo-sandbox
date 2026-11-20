@@ -83,6 +83,16 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   /** Pushed up on every selection change so the host can persist it across a pill hide/restore. */
   readonly selectionChanged = output<string[]>();
 
+  /**
+   * Search term to re-apply on first load, mirroring `restoredSelection` (AB#1807561 reopen — the
+   * original fix persisted the open/closed state and the selection but missed this third piece of
+   * drawer-local state, so typing a search term and navigating Home-and-back lost the filter).
+   */
+  readonly restoredSearchTerm = input<string>('');
+
+  /** Pushed up on every search-term change so the host can persist it across a pill hide/restore. */
+  readonly searchTermChanged = output<string>();
+
   private readonly fileService = inject(CrystalReportFileService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly modalService = inject(BsModalService);
@@ -149,7 +159,10 @@ export class CrystalFileMaintenanceComponent implements OnInit {
 
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
-  /** Set after the first `load()` resolves, so a later reload (rename/delete/import) never re-applies `restoredSelection`. */
+  /**
+   * Set after the first `load()` resolves, so a later reload (rename/delete/import) never re-applies
+   * `restoredSelection` or `restoredSearchTerm` — both are seeded once, at the same point (AB#1807561 reopen).
+   */
   private restoredSelectionApplied = false;
 
   constructor() {
@@ -200,6 +213,12 @@ export class CrystalFileMaintenanceComponent implements OnInit {
           // (after rename/delete/import) must go back to nothing selected, same as before this change,
           // since the files that drove that selection no longer exist as pre-ticked rows the user asked for.
           const toRestore = this.restoredSelectionApplied ? [] : this.restoredSelection();
+          // Search term gets the same first-load-only treatment, but deliberately does NOT reset on a later
+          // reload (AB#1807561 reopen) — unlike selection, the typed filter has nothing to do with the files
+          // a rename/delete/import just changed, so it should still apply to whatever is left.
+          if (!this.restoredSelectionApplied) {
+            this.searchTerm.set(this.restoredSearchTerm());
+          }
           this.restoredSelectionApplied = true;
           this.rows.set(folder.rows.map((row) => ({ ...row, selected: toRestore.includes(row.name) })));
           // Keep the host's cache in sync with what's actually on screen — a reload that wipes selection
@@ -230,6 +249,7 @@ export class CrystalFileMaintenanceComponent implements OnInit {
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value ?? '');
+    this.searchTermChanged.emit(this.searchTerm());
     // The filter is live, so the row set changes under the page window on every keystroke — page 3 of the
     // old set is meaningless against the new one.
     this.currentPage.set(1);
@@ -247,6 +267,7 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   /** `x` inside the search box — drop the filter. No API call: every row is already in `rows`. */
   onSearchCleared(): void {
     this.searchTerm.set('');
+    this.searchTermChanged.emit('');
     this.currentPage.set(1);
   }
 

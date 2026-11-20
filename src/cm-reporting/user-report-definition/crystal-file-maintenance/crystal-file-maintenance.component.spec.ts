@@ -226,6 +226,49 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
     });
   });
 
+  // ---------------------------------------------------------------- restoredSearchTerm (AB#1807561 reopen)
+  describe('restoredSearchTerm', () => {
+    /** Verifies the search term is seeded from the input on the very first load. */
+    it('should seed the search term from restoredSearchTerm on the first load', () => {
+      fixture.componentRef.setInput('restoredSearchTerm', 'alpha');
+      initWithTwoRows();
+
+      expect(component.searchTerm()).toBe('alpha');
+    });
+
+    /** Verifies the default (no restore requested) behaves exactly as before — term stays empty. */
+    it('should leave the search term empty when restoredSearchTerm is left at its default', () => {
+      initWithTwoRows();
+
+      expect(component.searchTerm()).toBe('');
+    });
+
+    /**
+     * Verifies restoration is a one-shot seed, but — UNLIKE restoredSelection — a later reload (e.g. after a
+     * rename) must NOT reset a term the user has since typed: the filter has nothing to do with the files a
+     * rename/delete/import just changed, so it should still apply to whatever is left (AB#1807561 reopen).
+     */
+    it('should NOT reset a user-typed search term on a second load', () => {
+      fixture.componentRef.setInput('restoredSearchTerm', 'alpha');
+      initWithTwoRows();
+      component.onSearchChange('beta');
+
+      component.load();
+
+      expect(component.searchTerm()).toBe('beta');
+    });
+
+    /** Verifies a second load also leaves an unedited, restored term alone — restoration isn't undone either. */
+    it('should leave a restored-but-unedited search term alone on a second load', () => {
+      fixture.componentRef.setInput('restoredSearchTerm', 'alpha');
+      initWithTwoRows();
+
+      component.load();
+
+      expect(component.searchTerm()).toBe('alpha');
+    });
+  });
+
   // ---------------------------------------------------------------- CLIENT-SIDE SEARCH
   describe('search (client-side)', () => {
     const initWithNamedRows = () => {
@@ -341,6 +384,27 @@ describe('CrystalFileMaintenanceComponent (17.1 Crystal File Maintenance drawer)
       component.onSearchChange({} as Event);
 
       expect(component.searchTerm()).toBe('');
+    });
+
+    /** Verifies the host is told about every typed change, so it can persist it (AB#1807561 reopen). */
+    it('should emit searchTermChanged with the new term', () => {
+      const emitted: string[] = [];
+      component.searchTermChanged.subscribe((term) => emitted.push(term));
+
+      component.onSearchChange('abc');
+
+      expect(emitted).toEqual(['abc']);
+    });
+
+    /** Verifies clearing the search box also tells the host, so a stale term isn't persisted after clear. */
+    it('should emit an empty searchTermChanged on clear', () => {
+      component.onSearchChange('abc');
+      const emitted: string[] = [];
+      component.searchTermChanged.subscribe((term) => emitted.push(term));
+
+      component.onSearchCleared();
+
+      expect(emitted).toEqual(['']);
     });
   });
 
