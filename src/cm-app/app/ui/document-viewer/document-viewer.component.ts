@@ -695,7 +695,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                             // AB#1807971: single pdf downloads directly, same as single word export below.
                             if (this.outputOption === 'pdf' && response.length === 1) {
                               this.loading = false;
-                              this.cd.detectChanges();
+                              this.cd.markForCheck();
                               this.downloadMergedPdf([this.files[0]]).catch(() => undefined);
                               return;
                             }
@@ -753,9 +753,11 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                           }
                           this.loading = false;
                           this.spinner.hide();
-                          // Render the iframe now rather than on the next unrelated zone tick (see
-                          // SignalRNotificationService.listenForNotifications).
-                          this.cd.detectChanges();
+                          // Schedule a render now rather than waiting for the next unrelated zone tick (see
+                          // SignalRNotificationService.listenForNotifications). markForCheck, not detectChanges: this
+                          // callback runs after a timer + HTTP call, so the view may already be destroyed — markForCheck
+                          // is a no-op there, and the hybrid scheduler still renders even outside the Angular zone.
+                          this.cd.markForCheck();
                         });
                     }, 1000);
                   }
