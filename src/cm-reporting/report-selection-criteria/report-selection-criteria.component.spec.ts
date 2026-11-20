@@ -709,6 +709,23 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.isValid()).toBeTrue();
       });
 
+      // Bug 1808574: an EqualTo/NotEqualTo facility holds its single pick on the control, not in multiDictEntries.
+      it('passes when a mandatory single-value dictionary has a picked term, and fails once cleared', () => {
+        const control = new FormControl<unknown>({ OID: 7, Name: 'Gladden Hospital', Code: '' });
+        const field = {
+          key: 'd1',
+          type: 'cm-formly-dictionary',
+          props: { mandatory: true },
+          formControl: control,
+        } as FormlyFieldConfig;
+        component.showSelectionCriteria.set(true);
+        component.selectionCriteriaFields.set([field]);
+        expect(component.isValid()).toBeTrue();
+
+        control.setValue({ OID: 0, Name: '', Code: '' });
+        expect(component.isValid()).toBeFalse();
+      });
+
       it('fails when a required single date is empty', () => {
         component.showSelectionCriteria.set(true);
         setPrivate('currentParameters', [{ OID: 9, DataType: 'Date', Operator: 'EqualTo' }]);
@@ -1104,6 +1121,32 @@ describe('ReportSelectionCriteriaComponent', () => {
         expect(component.isDictFieldEmpty(mandatory)).toBeTrue();
         expect(component.isDictFieldEmpty(mandatory, { d: [{ OID: 1, Name: 'One', Code: '' }] })).toBeFalse();
         expect(component.isDictFieldEmpty(mandatory, { d: [] })).toBeTrue();
+      });
+
+      it('isDictFieldEmpty treats a single picked term on the control as filled (Bug 1808574)', () => {
+        const control = new FormControl<unknown>({ OID: 7, Name: 'Gladden Hospital', Code: '' });
+        const single = { key: 'd', props: { mandatory: true }, formControl: control } as FormlyFieldConfig;
+        expect(component.isDictFieldEmpty(single)).toBeFalse();
+
+        control.setValue(null);
+        expect(component.isDictFieldEmpty(single)).toBeTrue();
+        control.setValue({ OID: 0, Name: '', Code: '' });
+        expect(component.isDictFieldEmpty(single)).toBeTrue();
+      });
+
+      it('isDictFieldEmpty ignores a stale control term on an InList/NotInList (multiple) field', () => {
+        const control = new FormControl<unknown>({ OID: 7, Name: 'Gladden Hospital', Code: '' });
+        const multi = { key: 'd', props: { mandatory: true, multiple: true }, formControl: control } as FormlyFieldConfig;
+        expect(component.isDictFieldEmpty(multi)).toBeTrue();
+
+        component.multiDictEntries = { d: [{ OID: 7, Name: 'Gladden Hospital', Code: '' }] };
+        expect(component.isDictFieldEmpty(multi)).toBeFalse();
+      });
+
+      it('isDictFieldEmpty keeps the entries-only check when a group item passes its entries', () => {
+        const control = new FormControl<unknown>({ OID: 7, Name: 'Gladden Hospital', Code: '' });
+        const single = { key: 'd', props: { mandatory: true }, formControl: control } as FormlyFieldConfig;
+        expect(component.isDictFieldEmpty(single, {})).toBeTrue();
       });
 
       it('getIndicatorName prefers data.indicatorName, else the label', () => {
