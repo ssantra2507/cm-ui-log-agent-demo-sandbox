@@ -2675,6 +2675,20 @@ describe('FormDefinitionComponent', () => {
       component['validateSubtab']();
       expect(component['validateElaps']).not.toHaveBeenCalled();
     });
+
+    it('should not stay subscribed to the root selectMultiple subject (memory leak)', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(formDefinitionService, 'triggercustomization');
+      spyOn(component as any, 'validateElaps');
+      component['isSaved'] = true;
+      const subject = new BehaviorSubject<boolean>(false);
+      fieldTabService.selectMultiple = subject as any;
+      component['validateSubtab']();
+      expect(subject.observed).toBeFalse();
+      // a later emission must not reach this (possibly destroyed) component again
+      subject.next(false);
+      expect(component['validateElaps']).toHaveBeenCalledTimes(1);
+    });
   });
 
   // ====== validateElaps ======
@@ -3647,6 +3661,47 @@ describe('FormDefinitionComponent', () => {
       fieldTabService.explorerLookUpStatus = new BehaviorSubject<boolean>(false) as any;
       spyOn(component, 'saveDefinition');
       component['validateExplorerLookup']('Lookup');
+      expect(component.saveDefinition).not.toHaveBeenCalled();
+    });
+
+    it('should unsubscribe after a synchronous true (no warning modal) - memory leak', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'getExplorerLookupPopupWarning');
+      const subject = new BehaviorSubject<boolean>(true);
+      fieldTabService.explorerLookUpStatus = subject as any;
+      spyOn(component, 'saveDefinition');
+      component['validateExplorerLookup']('Explorer');
+      expect(component.saveDefinition).toHaveBeenCalledTimes(1);
+      expect(subject.observed).toBeFalse();
+      // another screen's later `true` must not save this one again
+      subject.next(true);
+      expect(component.saveDefinition).toHaveBeenCalledTimes(1);
+    });
+
+    it('should wait for the warning-modal answer, save on OK, then unsubscribe', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'getExplorerLookupPopupWarning');
+      const subject = new BehaviorSubject<boolean>(false);
+      fieldTabService.explorerLookUpStatus = subject as any;
+      spyOn(component, 'saveDefinition');
+      component['validateExplorerLookup']('Explorer');
+      expect(component.saveDefinition).not.toHaveBeenCalled();
+      expect(subject.observed).toBeTrue();
+      subject.next(true); // user answered OK
+      expect(component.saveDefinition).toHaveBeenCalledTimes(1);
+      expect(subject.observed).toBeFalse();
+    });
+
+    it('should stop waiting after the warning modal is cancelled', () => {
+      const fieldTabService = TestBed.inject(FieldTabService);
+      spyOn(fieldTabService, 'getExplorerLookupPopupWarning');
+      const subject = new BehaviorSubject<boolean>(false);
+      fieldTabService.explorerLookUpStatus = subject as any;
+      spyOn(component, 'saveDefinition');
+      component['validateExplorerLookup']('Explorer');
+      subject.next(false); // user cancelled
+      expect(subject.observed).toBeFalse();
+      subject.next(true);
       expect(component.saveDefinition).not.toHaveBeenCalled();
     });
   });

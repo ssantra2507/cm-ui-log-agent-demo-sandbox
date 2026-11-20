@@ -1189,19 +1189,40 @@ export class FormDefinitionComponent
   }
 
   private validateExplorerLookup(tabType) {
-    let explorerLookUpStatus;
     this.fieldTabService?.getExplorerLookupPopupWarning(
       this.theForm?.get('fieldsTab'),
       this.theForm?.value?.focusDefnType,
       tabType
     );
 
+    // `explorerLookUpStatus` is a BehaviorSubject on a root service, so `subscribe()` replays its current
+    // value synchronously. With no warning modal that value is already the decision (`true`); with the modal
+    // it is the stale `false` and the decision arrives when the user answers. An `unsubscribe()` from inside
+    // the callback ran before the subscription was assigned, so the synchronous case never unsubscribed:
+    // every save left the screen subscribed to the root service for the session (retaining the whole
+    // component) and re-ran `saveDefinition()` on it whenever another screen emitted `true`.
+    // Finish after a decisive value — the synchronous `true`, or whatever comes after the modal — and bound
+    // the subscription to this component's lifetime through `subSink`.
+    // Declared before `subscribe()` (not `const x = …subscribe()`): the synchronous replay runs the callback
+    // before the assignment, and touching a `const` there throws a TDZ ReferenceError.
+    let sync = true;
+    let finished = false;
+    let explorerLookUpStatus: Subscription | undefined;
     explorerLookUpStatus = this.fieldTabService?.explorerLookUpStatus?.subscribe((data) => {
       if (data) {
         this.saveDefinition();
       }
-      explorerLookUpStatus?.unsubscribe();
+      if (data || !sync) {
+        finished = true;
+        explorerLookUpStatus?.unsubscribe();
+      }
     });
+    sync = false;
+    if (finished) {
+      explorerLookUpStatus?.unsubscribe();
+    } else if (explorerLookUpStatus) {
+      this.subSink.sink = explorerLookUpStatus;
+    }
   }
   /**
    * This method is for saving for-definition after Elaps waring
@@ -1240,13 +1261,16 @@ export class FormDefinitionComponent
    */
   private validateSubtab() {
     this.formDefinitionService?.triggercustomization();
-    let selectMultiple;
     if (this.isSaved) {
-      selectMultiple = this.fieldTabService.selectMultiple.subscribe((data) => {
+      // One-shot read of the current value. `selectMultiple` is a BehaviorSubject on a root service, so it
+      // emits synchronously inside `subscribe()` — an `unsubscribe()` from within the callback ran before the
+      // subscription was assigned and was a no-op, leaving every saved Form Definition screen subscribed to
+      // the root service for the rest of the session (its whole `theForm` retained, ~90 MB on a large
+      // definition) and re-running `validateElaps()` on dead components on every later emission.
+      this.fieldTabService.selectMultiple.pipe(take(1)).subscribe((data) => {
         if (!data) {
           this.validateElaps();
         }
-        selectMultiple?.unsubscribe();
       });
     }
   }

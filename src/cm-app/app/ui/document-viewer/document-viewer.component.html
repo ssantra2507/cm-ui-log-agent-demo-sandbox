@@ -104,7 +104,9 @@
     <div class="col-12">
       <div>
         <div class="frame-container">
+          @if (frameSource) {
           <iframe id="iFrame" [src]="frameSource" class="frame" #devExpressIframe> </iframe>
+          }
         </div>
       </div>
     </div>
