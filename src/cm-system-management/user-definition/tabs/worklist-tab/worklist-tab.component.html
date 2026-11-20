@@ -24,8 +24,11 @@
           [disabled]="isInquiry"
           [excludedNamePrefixes]="excludedNamePrefixes"
           [testId]="testIds.tree"
+          [initialExpandedPositions]="initialExpandedPositions"
+          [active]="active"
           (selectedSecurityOIDsChange)="onWorklistChange($event)"
           (buildIncomplete)="treeBuildIncomplete.emit($event)"
+          (expandedPositionsChange)="expandedPositionsChange.emit($event)"
         ></cm-worklist-security-tree>
         }
       </div>

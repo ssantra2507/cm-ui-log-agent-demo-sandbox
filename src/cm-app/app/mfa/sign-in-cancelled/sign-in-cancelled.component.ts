@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -11,6 +11,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './sign-in-cancelled.component.html',
   styleUrl: './sign-in-cancelled.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 
 /** Shown when the user abandons the MFA challenge (e.g. closes the verification step).

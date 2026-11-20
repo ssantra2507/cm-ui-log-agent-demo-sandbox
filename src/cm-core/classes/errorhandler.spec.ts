@@ -24,7 +24,7 @@ describe('GlobalErrorHandler', () => {
     coreServiceSpy = jasmine.createSpyObj('CoreService', ['saveErrorEntry']);
     toastNotificationSpy = jasmine.createSpyObj('ToastNotificationService', ['genericToast']);
     commonServiceSpy = jasmine.createSpyObj('CommonService', ['getCommonCodes']);
-    authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['logout'], {
+    authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['logout', 'getSessionId'], {
       isUserLoggedIn: true
     });
     toastrSpy = jasmine.createSpyObj('ToastrService', ['error']);
@@ -190,7 +190,9 @@ describe('GlobalErrorHandler', () => {
       expect(toastNotificationSpy.genericToast).toHaveBeenCalled();
     });
 
-    it('should skip keepSessionAlive for keepsessionalive URLs', () => {
+    it('should skip keepSessionAlive for keepsessionalive URLs and show a Connection Lost toast (AB#1807737)', () => {
+      authServiceSpy.getSessionId.and.returnValue(441258);
+
       const error = new HttpErrorResponse({
         status: 500,
         statusText: 'Internal Server Error',
@@ -202,7 +204,13 @@ describe('GlobalErrorHandler', () => {
       handler.handleError(error);
 
       expect(homeServiceSpy.keepSessionAlive).not.toHaveBeenCalled();
-      expect(toastNotificationSpy.genericToast).toHaveBeenCalled();
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Connection Lost',
+        'Your connection to the Midas server has been lost.\nSession ID: 441258',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
     });
 
     it('should skip keepSessionAlive when user is not logged in', () => {
@@ -336,6 +344,106 @@ describe('GlobalErrorHandler', () => {
       expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
         'Server Error',
         'Server Error /api/fail',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    });
+  });
+
+  describe('showErrorToast — Connection Lost (AB#1807737)', () => {
+    it('should show a Connection Lost toast with Session ID when status is 0', () => {
+      authServiceSpy.getSessionId.and.returnValue(441322);
+
+      const error = new HttpErrorResponse({
+        status: 0,
+        statusText: 'Unknown Error',
+        url: '/api/data'
+      });
+
+      (handler as any).showErrorToast(error);
+
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Connection Lost',
+        'Your connection to the Midas server has been lost.\nSession ID: 441322',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    });
+
+    it('should show a Connection Lost toast when the URL contains keepsessionalive, regardless of status', () => {
+      authServiceSpy.getSessionId.and.returnValue(441322);
+
+      const error = new HttpErrorResponse({
+        status: 500,
+        statusText: 'Internal Server Error',
+        url: 'https://host/api/home/keepsessionalive/'
+      });
+
+      (handler as any).showErrorToast(error);
+
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Connection Lost',
+        'Your connection to the Midas server has been lost.\nSession ID: 441322',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    });
+
+    it('should omit the Session ID line when no session id is available', () => {
+      authServiceSpy.getSessionId.and.returnValue(null);
+
+      const error = new HttpErrorResponse({
+        status: 0,
+        statusText: 'Unknown Error',
+        url: '/api/data'
+      });
+
+      (handler as any).showErrorToast(error);
+
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Connection Lost',
+        'Your connection to the Midas server has been lost.',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    });
+
+    it('should omit the Session ID line when authenticationService is unavailable', () => {
+      (handler as any).authenticationService = null;
+
+      const error = new HttpErrorResponse({
+        status: 0,
+        statusText: 'Unknown Error',
+        url: '/api/data'
+      });
+
+      (handler as any).showErrorToast(error);
+
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Connection Lost',
+        'Your connection to the Midas server has been lost.',
+        'error',
+        'Click to copy details to clipboard',
+        error
+      );
+    });
+
+    it('should NOT show Connection Lost wording for a non-zero status, non-keepsessionalive error', () => {
+      const error = new HttpErrorResponse({
+        status: 404,
+        statusText: 'Not Found',
+        url: '/api/missing'
+      });
+
+      (handler as any).showErrorToast(error);
+
+      expect(toastNotificationSpy.genericToast).toHaveBeenCalledWith(
+        'Server Error',
+        'Not Found /api/missing',
         'error',
         'Click to copy details to clipboard',
         error

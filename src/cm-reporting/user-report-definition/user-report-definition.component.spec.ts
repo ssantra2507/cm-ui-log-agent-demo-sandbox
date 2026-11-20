@@ -470,6 +470,30 @@ describe('UserReportDefinitionComponent', () => {
       component.onDrawerSelectionChanged(['a.rpt', 'b.rpt']);
       expect(component.drawerSelection()).toEqual(['a.rpt', 'b.rpt']);
     });
+
+    // --- Drawer search term (AB#1807561 reopen) ----------------------------------------------------
+
+    /** Verifies a fresh, user-initiated open never carries over a prior search term. */
+    it('should clear any leftover search term on a fresh open', () => {
+      component.drawerSearchTerm.set('stale');
+      component.onFileMaintenanceRequested();
+      expect(component.drawerSearchTerm()).toBe('');
+    });
+
+    /** Verifies closing the drawer also drops whatever search term it was carrying. */
+    it('should clear the search term on close', () => {
+      component.onFileMaintenanceRequested();
+      component.drawerSearchTerm.set('alpha');
+      component.onDrawerClosed();
+      expect(component.drawerSearchTerm()).toBe('');
+    });
+
+    /** Verifies the drawer's emitted search term is cached onto the host. */
+    it('should cache the search term pushed up by onDrawerSearchTermChanged', () => {
+      component.onFileMaintenanceRequested();
+      component.onDrawerSearchTermChanged('alpha');
+      expect(component.drawerSearchTerm()).toBe('alpha');
+    });
   });
 
   describe('help and teardown', () => {
@@ -660,6 +684,34 @@ describe('UserReportDefinitionComponent', () => {
       expect(component.drawerOpen()).toBeFalse();
       expect(component.drawerSelection()).toEqual([]);
     });
+
+    /** Verifies the drawer's search term round-trips alongside drawerOpen (AB#1807561 reopen). */
+    it('should restore the drawer search term alongside drawerOpen', () => {
+      withExistingPill({
+        functionCode: 'RPD',
+        searchTerm: '',
+        pageNumber: 1,
+        viewMode: 'list',
+        drawerOpen: true,
+        drawerSearchTerm: 'alpha',
+      });
+      fixture.detectChanges();
+      expect(component.drawerSearchTerm()).toBe('alpha');
+    });
+
+    /** Verifies a stored search term is NOT applied when the drawer itself wasn't open. */
+    it('should ignore a stored drawer search term when drawerOpen is false', () => {
+      withExistingPill({
+        functionCode: 'RPD',
+        searchTerm: '',
+        pageNumber: 1,
+        viewMode: 'list',
+        drawerSearchTerm: 'alpha',
+      });
+      fixture.detectChanges();
+      expect(component.drawerOpen()).toBeFalse();
+      expect(component.drawerSearchTerm()).toBe('');
+    });
   });
 
   describe('getDataToStore (drawer persistence, AB#1807561)', () => {
@@ -679,6 +731,20 @@ describe('UserReportDefinitionComponent', () => {
       const stored = (component as any).getDataToStore();
       expect(stored.drawerOpen).toBeFalse();
       expect(stored.drawerSelection).toEqual([]);
+    });
+
+    /** Verifies the open drawer's search term is captured for the next pill hide/restore (AB#1807561 reopen). */
+    it('should persist the drawer search term when the drawer is open', () => {
+      component.onFileMaintenanceRequested();
+      component.onDrawerSearchTermChanged('alpha');
+      const stored = (component as any).getDataToStore();
+      expect(stored.drawerSearchTerm).toBe('alpha');
+    });
+
+    /** Verifies a closed drawer persists with no leftover search term. */
+    it('should persist an empty search term when the drawer is closed', () => {
+      const stored = (component as any).getDataToStore();
+      expect(stored.drawerSearchTerm).toBe('');
     });
   });
 

@@ -71,8 +71,11 @@
       [excludedNamePrefixes]="excludedNamePrefixes"
       [showSubLevelSecurity]="true"
       [testId]="testIds.tree"
+      [initialExpandedPositions]="initialExpandedPositions"
+      [active]="active"
       (selectedSecurityOIDsChange)="onSecuritiesChange($event)"
       (buildIncomplete)="treeBuildIncomplete.emit($event)"
+      (expandedPositionsChange)="expandedPositionsChange.emit($event)"
     ></cm-system-security-tree>
   </div>
   }
