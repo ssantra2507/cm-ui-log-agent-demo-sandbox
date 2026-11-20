@@ -80,7 +80,12 @@ export class GlobalErrorHandler implements ErrorHandler {
     // including the Session ID. The generic "Server Error" wording below is for a request that *did*
     // reach the server and got a real error back — a different, more specific case keeps its own message.
     if (this.isConnectionLost(error)) {
-      const sessionId = this.authenticationService?.getSessionId();
+      let sessionId: number | undefined;
+      try {
+        sessionId = this.authenticationService?.getSessionId();
+      } catch {
+        sessionId = undefined;
+      }
       this.ToastNotification.genericToast(
         'Connection Lost',
         `Your connection to the Midas server has been lost.${sessionId ? `\nSession ID: ${sessionId}` : ''}`,
@@ -108,11 +113,10 @@ export class GlobalErrorHandler implements ErrorHandler {
   }
 
   /** AB#1807737: status 0 means the browser never got a response at all (server down, DNS failure, no
-   * network) — the same condition legacy's LostConnectionToServer handles. The keep-alive ping's own URL
-   * is included even if it somehow comes back with a different status, since a failed heartbeat is itself
-   * evidence the connection just dropped. */
+   * network) — the same condition legacy's LostConnectionToServer handles. Real server responses
+   * (e.g. 500, 503, 403), including those from the keep-alive ping, are not connection losses. */
   private isConnectionLost(error: HttpErrorResponse): boolean {
-    return error.status === 0 || error.url?.toLowerCase().indexOf('keepsessionalive') >= 0;
+    return error.status === 0;
   }
 
   public static logError(error, throwError: boolean): void {

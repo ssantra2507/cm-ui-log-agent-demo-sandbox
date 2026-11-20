@@ -5,7 +5,7 @@
 // severity div is Alloy's own light-DOM child, outside this component's view encapsulation.
 // Safe app-wide: every other existing toast message is a flat, single-line string with no embedded
 // "\n", so `pre-line` (vs. the default `normal`) only changes rendering where a "\n" is actually present.
-::ng-deep .sympl-toast-item__secondary-text,
-::ng-deep .sympl-toast-item__detail-text {
+:host ::ng-deep .sympl-toast-item__secondary-text,
+:host ::ng-deep .sympl-toast-item__detail-text {
   white-space: pre-line;
 }
