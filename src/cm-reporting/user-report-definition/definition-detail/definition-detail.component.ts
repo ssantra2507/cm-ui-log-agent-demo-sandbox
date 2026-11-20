@@ -10,6 +10,7 @@ import {
   output,
   signal,
   untracked,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -38,6 +39,7 @@ import { DictionaryConfigs, DictionaryEnum } from 'src/cm-core/classes/dictionar
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
+import { StaticdropdownComponent } from 'src/cm-core/controls/staticdropdown/staticdropdown.component';
 import {
   MessageAction,
   MessageButtonType,
@@ -156,6 +158,9 @@ export class DefinitionDetailComponent {
   private readonly caseManagementService = inject(CmCaseManagementService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly customValidators = new CMValidators();
+
+  /** AB#1808881 — lets `restorePreviousReportType` force a resync; see `StaticdropdownComponent.forceValue`. */
+  @ViewChild('reportTypeDropdown') private reportTypeDropdown?: StaticdropdownComponent;
 
   readonly testIds = UserReportDefinitionTestIds;
   readonly asterisksMessage = constantRDE.asterisksMessage;
@@ -937,10 +942,25 @@ export class DefinitionDetailComponent {
     this.publishState();
   }
 
+  /**
+   * AB#1808881: `cm-staticdropdown`/`sympl-dropdown` is event-based, NOT a CVA (see the template's note
+   * at the `cm-staticdropdown` binding) — its own click handler mutates its internal `value` Prop the
+   * instant the user picks an option, bypassing the `(dropdownValueChanged)` round-trip entirely. Because
+   * `onReportTypeChanged` never calls `commitReportType` before this confirm modal resolves, `reportType`
+   * (and `theForm`'s control) never actually left the previous type on the Angular side — so writing them
+   * back to the SAME value they already held is a no-op from Angular's own change-detection diffing: the
+   * `[value]="reportType()"` binding never re-fires, and the dropdown's self-mutated, now-stale display
+   * never gets corrected. `forceValue` writes the native element's property directly, bypassing that
+   * dirty-check, so the resync happens in one synchronous step — no transient value, no flicker. The
+   * sibling `cm-dictionary`-based restore (`group-sheet.component.ts`'s `restorePreviousFunction`)
+   * doesn't need this: a CVA's `writeValue()` is always called by `setValue`/`patchValue`, with no such
+   * dirty-check skip.
+   */
   private restorePreviousReportType(): void {
     this.suppressReportTypeChange = true;
     this.theForm.get('reportType')?.setValue(this.previousReportType, { emitEvent: false });
     this.reportType.set(this.previousReportType);
+    this.reportTypeDropdown?.forceValue(this.previousReportType);
     this.suppressReportTypeChange = false;
     this.applyMode();
   }

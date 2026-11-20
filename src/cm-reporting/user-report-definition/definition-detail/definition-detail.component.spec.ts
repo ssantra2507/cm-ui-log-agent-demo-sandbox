@@ -939,6 +939,24 @@ describe('DefinitionDetailComponent', () => {
       expect(component.userQuestions.length).toBe(1);
     });
 
+    /**
+     * AB#1808881 — `sympl-dropdown` self-mutates its own displayed value on click, bypassing the Angular
+     * model entirely; since the model never actually changed in this flow, the normal `[value]` binding
+     * never re-fires on Cancel, so the restore must force the native element directly via `forceValue`.
+     */
+    it('should force the native dropdown element back to the previous type on Cancel', () => {
+      component.onReportTypeChanged('Crystal');
+      TestBed.inject(CmCaseManagementService).setNewRow({ length: 0, pTableId: 'UserReportQuestions' });
+      const hidden = modalRefWith('Cancel');
+      const forceValue = jasmine.createSpy('forceValue');
+      (component as any).reportTypeDropdown = { forceValue };
+
+      component.onReportTypeChanged('ReporTrack Group');
+      hidden.next({});
+
+      expect(forceValue).toHaveBeenCalledWith('Crystal');
+    });
+
     it('should switch straight out of Crystal when there are no question rows', () => {
       component.onReportTypeChanged('Crystal');
 
