@@ -1,0 +1,11 @@
+// AB#1807737: `sympl-toast-item` (Alloy, third-party) renders `secondaryText`/`detailText` as a plain
+// text child of its own <div> — no `innerHTML`, so `<br>` shows as literal text — and that div has no
+// `white-space: pre-line` rule of its own, so an embedded "\n" (e.g. the Connection-Lost toast's
+// sentence + Session ID) silently collapses to a single space. `::ng-deep` is needed because the
+// severity div is Alloy's own light-DOM child, outside this component's view encapsulation.
+// Safe app-wide: every other existing toast message is a flat, single-line string with no embedded
+// "\n", so `pre-line` (vs. the default `normal`) only changes rendering where a "\n" is actually present.
+::ng-deep .sympl-toast-item__secondary-text,
+::ng-deep .sympl-toast-item__detail-text {
+  white-space: pre-line;
+}
