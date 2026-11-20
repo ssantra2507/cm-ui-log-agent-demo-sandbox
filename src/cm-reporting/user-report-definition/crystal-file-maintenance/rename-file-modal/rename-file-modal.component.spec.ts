@@ -43,9 +43,9 @@ describe('RenameFileModalComponent', () => {
     expect(component.nameControl.value).toBe('');
   });
 
-  /** Verifies the field is capped at the 256-character Cache storage limit (AB#1809493). */
-  it('should cap the name at 256 characters', () => {
-    expect(component.maxLength).toBe(256);
+  /** Verifies the field is capped at legacy's 259 characters (AB#1807573). */
+  it('should cap the name at 259 characters', () => {
+    expect(component.maxLength).toBe(259);
   });
 
   /** Verifies Confirm emits the trimmed name and closes. */
@@ -130,26 +130,26 @@ describe('RenameFileModalComponent', () => {
   });
 
   /** Verifies a seeded name already past the limit cannot be confirmed (typing is hard-stopped by maxlength). */
-  it('should refuse to confirm a name longer than 256 characters', () => {
+  it('should refuse to confirm a name longer than 259 characters', () => {
     fixture.detectChanges();
-    component.nameControl.setValue('a'.repeat(257));
+    component.nameControl.setValue('a'.repeat(260));
 
     component.confirm();
 
     // The refusal is never silent: the over-length reason is shown under the field.
-    expect(component.validationMessage).toBe('Cannot exceed 256 characters.');
+    expect(component.validationMessage).toBe('Cannot exceed 259 characters.');
     expect(emitted).toEqual([]);
     expect(modalRef.hide).not.toHaveBeenCalled();
   });
 
-  /** Verifies a 256-character name is accepted. */
-  it('should confirm a name of exactly 256 characters', () => {
+  /** Verifies a 259-character name is accepted. */
+  it('should confirm a name of exactly 259 characters', () => {
     fixture.detectChanges();
-    component.nameControl.setValue('a'.repeat(256));
+    component.nameControl.setValue('a'.repeat(259));
 
     component.confirm();
 
-    expect(emitted).toEqual(['a'.repeat(256)]);
+    expect(emitted).toEqual(['a'.repeat(259)]);
   });
 
   /** Verifies Cancel/X hides without emitting — the caller must never rename on a dismissal (CF-008). */

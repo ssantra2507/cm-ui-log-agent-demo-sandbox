@@ -7,11 +7,10 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 /**
- * AB#1809493 — the Cache file store keeps only the first 256 characters of a name and silently drops the rest
- * (AB#1807573 originally used legacy's 259 ListView label-edit cap, which lost the last 3). The server refuses
- * anything longer too; this cap stops the user typing characters that could never be saved.
+ * AB#1807573 — legacy parity: `Utilities/FileManager.vb` renames via the ListView's in-place label edit, which
+ * Windows caps at 259 characters. The server does not check length, so this is the only limit.
  */
-const RENAME_FILE_NAME_MAX_LENGTH = 256;
+const RENAME_FILE_NAME_MAX_LENGTH = 259;
 
 /** Initial state handed in through `ModalOptions.initialState`. */
 export interface RenameFileModalData {
@@ -45,7 +44,7 @@ export class RenameFileModalComponent implements OnInit, OnDestroy {
   /** Emits the trimmed new name. Nothing is emitted when the dialog is cancelled or closed. */
   readonly confirmed = new EventEmitter<string>();
 
-  /** Cache storage limit (256, AB#1809493) — `cm-text` hard-stops input at it. */
+  /** Legacy parity (259) — `cm-text` hard-stops input at it. */
   readonly maxLength = RENAME_FILE_NAME_MAX_LENGTH;
 
   /** The file-name character rule (`^ ~ \` plus the Windows-reserved set), as the sibling name modals use. */
