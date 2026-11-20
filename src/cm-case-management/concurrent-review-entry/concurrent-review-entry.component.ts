@@ -617,11 +617,17 @@ export class ConcurrentReviewEntryComponent
     }
   }
 
+  // AB#1808539: base spread leaves nested InterQualMRS stale; InterQual tab ngOnChanges rebuilds its grid from it.
+  public override updateModelFromForm(): void {
+    super.updateModelFromForm();
+    const interQualMRS = this.theForm?.get('InterQualMRS');
+    if (interQualMRS && this.theData?.ConcurrentReviews?.[0]) {
+      this.theData.ConcurrentReviews[0].InterQualMRS = interQualMRS.value;
+    }
+  }
+
   public getDataToStore(): string | HCMConcurrentReviewStorageEntity {
     this.updateModelFromForm();
-    if (this.theData?.ConcurrentReviews[0]) {
-      this.theData.ConcurrentReviews[0].InterQualMRS = this.theForm?.get('InterQualMRS')?.value;
-    }
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
