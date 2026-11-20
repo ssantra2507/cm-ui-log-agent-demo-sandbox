@@ -103,7 +103,9 @@
     @if (drawerOpen()) {
       <cm-crystal-file-maintenance
         [restoredSelection]="drawerSelection()"
+        [restoredSearchTerm]="drawerSearchTerm()"
         (selectionChanged)="onDrawerSelectionChanged($event)"
+        (searchTermChanged)="onDrawerSearchTermChanged($event)"
         (closed)="onDrawerClosed()"
       ></cm-crystal-file-maintenance>
     }

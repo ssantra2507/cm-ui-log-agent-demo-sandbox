@@ -78,6 +78,13 @@ export interface UserReportDefinitionPillState extends PillEntity {
   drawerOpen?: boolean;
   /** Drawer's selected filenames, when `drawerOpen` is true (AB#1807561 follow-up). */
   drawerSelection?: string[];
+  /**
+   * Drawer's typed search term, when `drawerOpen` is true (AB#1807561 reopen).
+   *
+   * Named distinctly from the list's own `searchTerm` above — the two filter different grids and must
+   * not be confused.
+   */
+  drawerSearchTerm?: string;
 }
 
 /**
@@ -175,6 +182,9 @@ export class UserReportDefinitionComponent
    * the only place this can survive a pill hide/restore.
    */
   readonly drawerSelection = signal<string[]>([]);
+
+  /** Drawer's typed search term, surviving a pill hide/restore the same way as `drawerSelection` (AB#1807561 reopen). */
+  readonly drawerSearchTerm = signal('');
 
   /**
    * The live detail surface, when one is showing.
@@ -359,6 +369,7 @@ export class UserReportDefinitionComponent
       return;
     }
     this.drawerSelection.set(storedData.drawerSelection ?? []);
+    this.drawerSearchTerm.set(storedData.drawerSearchTerm ?? '');
     this.drawerOpen.set(true);
     this.sidebarService.setScheduleSidebarStatus(true);
   }
@@ -366,6 +377,11 @@ export class UserReportDefinitionComponent
   /** Pushed up by the drawer on every selection change, so it survives a pill hide/restore. */
   onDrawerSelectionChanged(fileNames: string[]): void {
     this.drawerSelection.set(fileNames);
+  }
+
+  /** Pushed up by the drawer on every search-term change, so it survives a pill hide/restore (AB#1807561 reopen). */
+  onDrawerSearchTermChanged(term: string): void {
+    this.drawerSearchTerm.set(term);
   }
 
   // --- List -------------------------------------------------------------------------------------
@@ -628,9 +644,10 @@ export class UserReportDefinitionComponent
       this.onDrawerClosed();
       return;
     }
-    // A fresh, user-initiated open (as opposed to `restoreDrawer`) always starts with nothing selected —
-    // clear whatever a prior open/close in this same page lifetime left behind.
+    // A fresh, user-initiated open (as opposed to `restoreDrawer`) always starts with nothing selected and
+    // no filter — clear whatever a prior open/close in this same page lifetime left behind.
     this.drawerSelection.set([]);
+    this.drawerSearchTerm.set('');
     this.drawerOpen.set(true);
     // Claim the rail in the same breath as opening. This is what closes an already-open Favorites rail —
     // without it both render over each other and the drawer's own chrome wins only by z-order.
@@ -656,6 +673,7 @@ export class UserReportDefinitionComponent
   onDrawerClosed(): void {
     this.drawerOpen.set(false);
     this.drawerSelection.set([]);
+    this.drawerSearchTerm.set('');
     // Hand the rail back, so the layout can restore a Favorites rail this drawer displaced.
     this.sidebarService.setScheduleSidebarStatus(false);
     this.reportingService.primeCrystalReports().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
@@ -731,6 +749,9 @@ export class UserReportDefinitionComponent
       // Same reasoning — `drawerSelection` is only ever cleared by `onDrawerClosed`/`onFileMaintenanceRequested`,
       // never by teardown, so it's safe to read live here too (AB#1807561 follow-up).
       drawerSelection: this.drawerSelection(),
+      // Same reasoning again (AB#1807561 reopen) — and deliberately NOT cleared by the drawer's own
+      // rename/delete/import reload, since the user never navigated away in that case.
+      drawerSearchTerm: this.drawerSearchTerm(),
     } as UserReportDefinitionPillState;
   }
 }
