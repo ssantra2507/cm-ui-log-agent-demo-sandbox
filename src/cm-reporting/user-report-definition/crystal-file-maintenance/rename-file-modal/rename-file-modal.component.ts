@@ -7,10 +7,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 /**
- * AB#1807573 — legacy parity: `Utilities/FileManager.vb` renames via the ListView's in-place label edit, which
- * Windows caps at 259 characters. The server does not check length, so this is the only limit.
+ * AB#1809493 — the IRIS file store keeps only the first 256 characters of a name: a 259-character rename is
+ * sent in full, reported as succeeded, and comes back from the folder reload 3 characters short. AB#1807573
+ * used legacy's 259 ListView label-edit cap; this cap stops the user typing characters that are never saved.
  */
-const RENAME_FILE_NAME_MAX_LENGTH = 259;
+const RENAME_FILE_NAME_MAX_LENGTH = 256;
 
 /** Initial state handed in through `ModalOptions.initialState`. */
 export interface RenameFileModalData {
@@ -44,7 +45,7 @@ export class RenameFileModalComponent implements OnInit, OnDestroy {
   /** Emits the trimmed new name. Nothing is emitted when the dialog is cancelled or closed. */
   readonly confirmed = new EventEmitter<string>();
 
-  /** Legacy parity (259) — `cm-text` hard-stops input at it. */
+  /** Cache storage limit (256, AB#1809493) — `cm-text` hard-stops input at it. */
   readonly maxLength = RENAME_FILE_NAME_MAX_LENGTH;
 
   /** The file-name character rule (`^ ~ \` plus the Windows-reserved set), as the sibling name modals use. */
