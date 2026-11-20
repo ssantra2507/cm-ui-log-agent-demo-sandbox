@@ -151,7 +151,8 @@ describe('NeonatalComponent', () => {
     (mockPatientService as any).expanded = false;
     (mockPatientService as any).patientLookupDetails = new BehaviorSubject<any>(null);
 
-    mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
+    mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'getModalsCount']);
+    mockModalService.getModalsCount.and.returnValue(0);
     (mockModalService as any).onHidden = new Subject();
     (mockModalService as any).onHide = new Subject();
 
